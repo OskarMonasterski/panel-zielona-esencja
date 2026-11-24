@@ -1,0 +1,1 @@
+ALTER TABLE `fbaSheetsConfigs` ADD `autocompleteTabName` varchar(128) DEFAULT 'Katalog_Pojedyńcze' NOT NULL;
