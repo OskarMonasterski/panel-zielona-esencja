@@ -8,13 +8,15 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Fba from "./pages/Fba";
 import OrdersDE from "./pages/OrdersDE";
 import Home from "./pages/Home";
+import Dashboard from "./pages/Dashboard";
 import Returns from "./pages/Returns";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
   return (
     <Switch>
-      <Route path={"/"} component={Home} />
+      <Route path={"/"} component={Dashboard} />
+      <Route path={"/reklamacje"} component={Home} />
       <Route path={"/niemcy-fba"} component={Fba} />
       <Route path={"/zamowienia-de"} component={OrdersDE} />
       <Route path={"/zwroty"} component={Returns} />
