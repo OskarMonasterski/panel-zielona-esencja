@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
-import { AlertTriangle, ArrowRight, Boxes, CircleCheck, ClipboardList, Clock3, Loader2, PackageSearch, RefreshCw, RotateCcw, ShieldAlert, Undo2, Wallet } from "lucide-react";
+import { ArrowRight, CalendarCheck, CircleCheck, Clock3, Hourglass, Loader2, RefreshCw, ShieldAlert, Wallet } from "lucide-react";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 const money = (value: number, currency: "PLN" | "EUR") => value.toLocaleString("pl-PL", { style: "currency", currency });
@@ -33,8 +33,6 @@ function daysLabel(days: number) {
   return `${days} dni`;
 }
 
-const kindLabel = { reklamacja: "Reklamacja", zwrot: "Zwrot", zamowienie: "Zamówienie DE" } as const;
-const kindHref = { reklamacja: "/reklamacje", zwrot: "/zwroty", zamowienie: "/zamowienia-de" } as const;
 
 export default function Dashboard() {
   const { loading, isAuthenticated } = useAuth();
@@ -61,13 +59,13 @@ export default function Dashboard() {
       <Link href="/reklamacje" className="dash-kpi dash-kpi-main">
         <span className="dash-kpi-label"><ShieldAlert size={15} />Otwarte reklamacje</span>
         <strong>{k ? pad(k.openClaims) : "—"}</strong>
-        <span className="dash-kpi-foot">{k ? `${k.newClaims} nowe · ${k.monthClaims} w tym miesiącu` : "Wczytywanie…"}</span>
+        <span className="dash-kpi-foot">{k ? `${k.newClaims} nowe · ${k.inProgressClaims} w trakcie` : "Wczytywanie…"}</span>
         <ArrowRight className="dash-kpi-arrow" size={18} />
       </Link>
-      <Link href="/zwroty" className="dash-kpi">
-        <span className="dash-kpi-label"><Undo2 size={15} />Otwarte zwroty</span>
-        <strong>{k ? pad(k.openReturns) : "—"}</strong>
-        <span className="dash-kpi-foot">{k ? `${k.newReturns} nowe · ${k.monthReturns} w tym miesiącu` : "Wczytywanie…"}</span>
+      <Link href="/reklamacje" className={`dash-kpi ${k?.lateClaims ? "dash-kpi-alert" : ""}`}>
+        <span className="dash-kpi-label"><Hourglass size={15} />Czekają ponad 7 dni</span>
+        <strong>{k ? pad(k.lateClaims) : "—"}</strong>
+        <span className="dash-kpi-foot">{k ? (k.lateClaims ? "wymagają pilnej reakcji" : "brak zaległości") : "Wczytywanie…"}</span>
         <ArrowRight className="dash-kpi-arrow" size={18} />
       </Link>
       <Link href="/reklamacje" className="dash-kpi">
@@ -76,10 +74,10 @@ export default function Dashboard() {
         <span className="dash-kpi-foot dash-kpi-eur">{k ? `+ ${money(k.monthEur, "EUR")}` : "Wczytywanie…"}</span>
         <ArrowRight className="dash-kpi-arrow" size={18} />
       </Link>
-      <Link href="/zamowienia-de" className={`dash-kpi ${k?.ordersNeedingAttention ? "dash-kpi-alert" : ""}`}>
-        <span className="dash-kpi-label"><ClipboardList size={15} />Zamówienia DE</span>
-        <strong>{k ? pad(k.activeOrders) : "—"}</strong>
-        <span className="dash-kpi-foot">{k ? (k.ordersNeedingAttention ? `${k.ordersNeedingAttention} wymaga uwagi` : "Wszystko dostępne") : "Wczytywanie…"}</span>
+      <Link href="/reklamacje" className="dash-kpi">
+        <span className="dash-kpi-label"><CalendarCheck size={15} />Zgłoszenia · {monthLabel}</span>
+        <strong>{k ? pad(k.monthClaims) : "—"}</strong>
+        <span className="dash-kpi-foot">{k ? `${k.monthResolved} załatwionych` : "Wczytywanie…"}</span>
         <ArrowRight className="dash-kpi-arrow" size={18} />
       </Link>
     </section>
@@ -87,12 +85,12 @@ export default function Dashboard() {
     <div className="dash-grid">
       <section className="dash-card dash-todo">
         <div className="dash-card-head"><div><div className="eyebrow">DO ZROBIENIA</div><h2>Otwarte sprawy</h2></div><span className="dash-count">{data ? data.todoTotal : "…"}</span></div>
-        <p className="dash-hint">Reklamacje i zwroty ze statusem „Nowe” lub „W trakcie”. Najdłużej czekające na górze.</p>
+        <p className="dash-hint">Reklamacje ze statusem „Nowe” lub „W trakcie”. Najdłużej czekające na górze.</p>
         {summaryQuery.isLoading ? <div className="dash-empty"><Loader2 className="spin" size={20} />Wczytywanie…</div>
-          : !data?.todoTickets.length ? <div className="dash-empty"><CircleCheck size={26} /><strong>Wszystko załatwione</strong><span>Brak otwartych reklamacji i zwrotów.</span></div>
+          : !data?.todoTickets.length ? <div className="dash-empty"><CircleCheck size={26} /><strong>Wszystko załatwione</strong><span>Brak otwartych reklamacji.</span></div>
           : <ul className="dash-todo-list">{data.todoTickets.map(item => <li key={item.id}>
-            <Link href={kindHref[item.recordType]} className="dash-todo-item">
-              <span className={`dash-type ${item.recordType}`}>{item.recordType === "zwrot" ? <RotateCcw size={13} /> : <ShieldAlert size={13} />}{kindLabel[item.recordType]}</span>
+            <Link href="/reklamacje" className="dash-todo-item">
+              <span className="dash-type reklamacja"><ShieldAlert size={13} />Reklamacja</span>
               <span className="dash-todo-main"><strong>{item.orderNumber || item.claimNumber || "Bez numeru"}</strong><small>{[item.product, item.caseType].filter(Boolean).join(" · ") || "Brak opisu"}</small></span>
               <span className={`dash-status ${item.status === "W trakcie" ? "progress" : "new"}`}>{item.status}</span>
               <span className={`dash-age ${item.daysOpen >= 7 ? "late" : ""}`}><Clock3 size={13} />{daysLabel(item.daysOpen)}</span>
@@ -100,10 +98,6 @@ export default function Dashboard() {
           </li>)}</ul>}
         {data && data.todoTotal > data.todoTickets.length && <div className="dash-more"><Link href="/reklamacje">Pokaż wszystkie ({data.todoTotal}) <ArrowRight size={14} /></Link></div>}
 
-        {!!data?.attentionOrders.length && <div className="dash-subsection">
-          <div className="dash-sub-head"><AlertTriangle size={15} /><span>Zamówienia DE wymagające uwagi</span></div>
-          <ul className="dash-order-list">{data.attentionOrders.map(order => <li key={order.id}><Link href="/zamowienia-de" className="dash-order-item"><span className="dash-order-sku">{order.productSku}</span><span className="dash-order-name">{order.productName || "—"}</span><span className="dash-order-qty">{order.quantity} szt.</span><span className={`dash-status ${order.status === "Trzeba zamówić" ? "progress" : "blocked"}`}>{order.status}</span></Link></li>)}</ul>
-        </div>}
       </section>
 
       <aside className="dash-side">
@@ -112,8 +106,8 @@ export default function Dashboard() {
           {summaryQuery.isLoading ? <div className="dash-empty"><Loader2 className="spin" size={20} /></div>
             : !data?.activity.length ? <div className="dash-empty"><span>Jeszcze nic się nie wydarzyło.</span></div>
             : <ol className="dash-activity">{data.activity.map(entry => <li key={entry.key}>
-              <span className={`dash-dot ${entry.kind}`} />
-              <div><p><Link href={kindHref[entry.kind]}><strong>{entry.title}</strong></Link> <span>{entry.action === "dodano" ? "dodano" : "zmieniono"} · {kindLabel[entry.kind]}</span></p><small>{entry.detail}{entry.who ? ` · ${entry.who}` : ""} · {relativeTime(entry.at)}</small></div>
+              <span className="dash-dot reklamacja" />
+              <div><p><Link href="/reklamacje"><strong>{entry.title}</strong></Link> <span>{entry.action} · Reklamacja</span></p><small>{entry.detail}{entry.who ? ` · ${entry.who}` : ""} · {relativeTime(entry.at)}</small></div>
             </li>)}</ol>}
         </section>
 
@@ -122,9 +116,6 @@ export default function Dashboard() {
           {online.length ? <ul className="dash-team-list">{online.map(member => <li key={member.id}><span className="dash-avatar">{(member.name || "?").slice(0, 1).toUpperCase()}</span><span>{member.name || "Bez nazwy"}</span><span className="presence-dot active" /></li>)}</ul> : <p className="dash-hint">Nikt nie jest teraz zalogowany.</p>}
         </section>
 
-        <section className="dash-card dash-catalog">
-          <Link href="/niemcy-fba" className="dash-catalog-link"><PackageSearch size={20} /><span><strong>Magazyn DE</strong><small>{k ? `${k.catalogSingles} produktów · ${k.catalogBundles} zestawów w katalogu` : "Wczytywanie…"}</small></span><Boxes size={18} className="dash-catalog-icon" /></Link>
-        </section>
       </aside>
     </div>
   </main>;

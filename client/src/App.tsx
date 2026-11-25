@@ -5,11 +5,8 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { AppShell } from "./components/GlobalSidebar";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Fba from "./pages/Fba";
-import OrdersDE from "./pages/OrdersDE";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
-import Returns from "./pages/Returns";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -17,9 +14,6 @@ function Router() {
     <Switch>
       <Route path={"/"} component={Dashboard} />
       <Route path={"/reklamacje"} component={Home} />
-      <Route path={"/niemcy-fba"} component={Fba} />
-      <Route path={"/zamowienia-de"} component={OrdersDE} />
-      <Route path={"/zwroty"} component={Returns} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
