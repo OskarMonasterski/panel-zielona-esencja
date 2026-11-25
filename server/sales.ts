@@ -87,8 +87,8 @@ export function startSalesScheduler(userIdResolver: () => Promise<number | null>
       if (last === today) return;
       const userId = await userIdResolver();
       if (!userId) return;
-      await setSetting("sales.lastAutoSyncDay", today);
       await syncSales(userId);
+      await setSetting("sales.lastAutoSyncDay", today); // przy błędzie spróbujemy ponownie za 10 minut
       console.log(`[Sprzedaż] Pobrano dane z arkusza (${today}).`);
     } catch (error) {
       await setSetting("sales.lastError", error instanceof Error ? error.message : String(error)).catch(() => undefined);
@@ -116,6 +116,8 @@ export const salesRouter = router({
     return {
       spreadsheetId: (await getSetting("sales.spreadsheetId")) || DEFAULT_SALES_SHEET,
       hasCredentials: !!config,
+      serviceAccountEmail: (() => { try { return config ? (JSON.parse(config.credentialJson).client_email as string) ?? null : null; } catch { return null; } })(),
+      ticketsSheetIsSalesSheet: !!config && (await getSheetsConfig(ctx.user.id))?.spreadsheetId === ((await getSetting("sales.spreadsheetId")) || DEFAULT_SALES_SHEET),
       lastSync: lastSync ? JSON.parse(lastSync) as { rows: number; days: number; latestDay: string | null; at: string } : null,
       lastError: (await getSetting("sales.lastError")) || null,
       params: await getSalesParams(),
@@ -128,7 +130,9 @@ export const salesRouter = router({
   }),
   sync: protectedProcedure.mutation(async ({ ctx }) => {
     try {
-      return await syncSales(ctx.user.id);
+      const result = await syncSales(ctx.user.id);
+      await setSetting("sales.lastAutoSyncDay", new Date().toLocaleDateString("sv-SE"));
+      return result;
     } catch (error) {
       await setSetting("sales.lastError", error instanceof Error ? error.message : String(error));
       throw error;

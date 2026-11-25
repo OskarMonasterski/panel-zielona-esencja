@@ -348,3 +348,4 @@ html.dark .drawer-stats span { color: #a4baa9; }
 html.dark .drawer-stats b { color: #e4f3e0; }
 html.dark .drawer-stats small { color: #879d8c; }
 html.dark .drawer-grid dt { color: #a4baa9; }
+html.dark .sales-error { background: rgba(235,95,95,.17); color: #f39193; }

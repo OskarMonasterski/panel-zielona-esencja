@@ -5,7 +5,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { addTeamMember, createTicket, deleteTicket, findTicketBySheetReference, getSheetsConfig, getTicketById, listTeamMembers, listTeamPresence, listTickets, saveSheetsConfig, touchUserPresence, updateTicket } from "./db";
 import { dashboardRouter } from "./dashboard";
-import { salesRouter } from "./sales";
+import { DEFAULT_SALES_SHEET, salesRouter } from "./sales";
 import { appendTicketToSheet, extractSheetRow, getSheetTabName, readTicketsFromSheet, testSheetsConnection, updateTicketInSheet, writeTechnicalIdToSheet } from "./sheets";
 
 const textField = z.string().optional().nullable();
@@ -43,9 +43,14 @@ function normalizeTicket(input: z.infer<typeof ticketFields>) {
   };
 }
 
+/** Ochrona: reklamacje nie mogą zapisywać się do arkusza sprzedaży „Braki”. */
+const SALES_SHEET_GUARD = "W ustawieniach Arkusza Google wpisany jest arkusz sprzedaży „Braki”. Wskaż arkusz z reklamacjami – zgłoszenie zapisano tylko w panelu.";
+const isSalesSheet = (id: string) => id === DEFAULT_SALES_SHEET;
+
 async function syncTicket(userId: number, ticket: NonNullable<Awaited<ReturnType<typeof getTicketById>>>) {
   const config = await getSheetsConfig(userId);
   if (!config) return ticket;
+  if (isSalesSheet(config.spreadsheetId)) return updateTicket(ticket.id, userId, { syncStatus: "błąd", syncError: SALES_SHEET_GUARD });
   try {
     const response = ticket.sheetRow ? await updateTicketInSheet(config, ticket) : await appendTicketToSheet(config, ticket);
     return await updateTicket(ticket.id, userId, {
@@ -62,6 +67,7 @@ async function syncTicket(userId: number, ticket: NonNullable<Awaited<ReturnType
 async function refreshTicketsFromSheets(userId: number) {
   const config = await getSheetsConfig(userId);
   if (!config) return { imported: 0, error: null as string | null };
+  if (isSalesSheet(config.spreadsheetId)) return { imported: 0, error: SALES_SHEET_GUARD };
   try {
     const rows = await readTicketsFromSheet(config);
     for (const row of rows) {

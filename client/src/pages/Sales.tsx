@@ -145,6 +145,8 @@ export default function Sales() {
             <div className="sales-settings-row"><button className="text-action" onClick={() => saveSheet.mutate({ spreadsheetId: sheetId })}>Zapisz</button><a className="text-action" href={`https://docs.google.com/spreadsheets/d/${st.spreadsheetId}/edit`} target="_blank" rel="noreferrer">Otwórz arkusz <ExternalLink size={12} /></a></div>
             <p>Zakładki: <b>Historia</b> (A:M) i <b>Ustawienia</b>. Automatyczne pobieranie codziennie po 7:45, gdy panel jest włączony.</p>
             <p className={st.hasCredentials ? "ok" : "warn"}>{st.hasCredentials ? "Klucz konta serwisowego: zapisany (z ustawień Arkusza Google)." : "Brak klucza konta serwisowego – wpisz go w Rejestrze zgłoszeń → ustawienia Arkusza Google."}</p>
+            {st.serviceAccountEmail && <p>Udostępnij arkusz (Wyświetlający) adresowi:<br /><b className="mono">{st.serviceAccountEmail}</b></p>}
+            {st.ticketsSheetIsSalesSheet && <p className="warn">Uwaga: w ustawieniach Rejestru zgłoszeń wpisany jest arkusz „Braki”. Reklamacje powinny wskazywać swój arkusz „Reklamacje”.</p>}
             {st.lastError && <p className="warn">Ostatni błąd: {st.lastError}</p>}
           </div>}
         </div>
@@ -163,7 +165,7 @@ export default function Sales() {
 
     <section className="sc-widget sales-table-wrap">
       {productsQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>
-        : empty ? <div className="sales-empty"><strong>Brak danych sprzedaży</strong><p>Kliknij „Pobierz z arkusza”. Potrzebny jest klucz konta serwisowego Google z dostępem do arkusza „Braki”.</p></div>
+        : empty ? <div className="sales-empty"><strong>Brak danych sprzedaży</strong><p>Kliknij „Pobierz z arkusza”. Potrzebny jest klucz konta serwisowego Google z dostępem do arkusza „Braki”.</p>{st?.lastError && <p className="sales-error">Ostatni błąd: {st.lastError}</p>}<button className="button primary" onClick={() => sync.mutate()} disabled={sync.isPending}><RefreshCw size={15} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz z arkusza"}</button></div>
         : <div className="table-scroll"><table className="sales-table">
           <thead><tr><th>Kat.<br /><small>FBA/FBM</small></th>{th("namePl", "Produkt")}{th("salesFba30", "FBA 30 dni", "num")}{th("salesFbm30", "FBM 30 dni", "num")}{th("salesTotal30", "Razem", "num")}{th("delta7", "Zmiana 7 dni", "num")}{th("share", "Udział", "num")}{th("coverageFbaWithInbound", "Pokrycie FBA", "num")}{th("coverageFbm", "Pokrycie FBM", "num")}{th("fbaToShip", "Wysłać na FBA", "num")}{th("fbmToOrder", "Zamówić", "num")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.ean} onClick={() => setSelected(p)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setSelected(p); }}>

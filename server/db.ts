@@ -153,7 +153,12 @@ export async function getSheetsConfig(userId: number) {
   if (!db) return undefined;
   const row = (await db.select().from(sheetsConfigs).where(eq(sheetsConfigs.userId, userId)).limit(1))[0];
   const sharedRow = row ?? (await db.select().from(sheetsConfigs).limit(1))[0];
-  return sharedRow ? { ...sharedRow, credentialJson: decryptSecret(sharedRow.credentialJson) } : undefined;
+  return sharedRow ? { ...sharedRow, spreadsheetId: normalizeSpreadsheetId(sharedRow.spreadsheetId), credentialJson: decryptSecret(sharedRow.credentialJson) } : undefined;
+}
+
+/** Przyjmuje samo ID albo pełny link do arkusza Google i zwraca ID. */
+export function normalizeSpreadsheetId(value: string) {
+  return value.trim().match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1] ?? value.trim();
 }
 
 export async function touchUserPresence(userId: number) {
@@ -172,7 +177,7 @@ export async function listTeamPresence() {
 export async function saveSheetsConfig(data: InsertSheetsConfig) {
   const db = await getDb();
   if (!db) throw new Error("Baza danych jest niedostępna");
-  const normalized = { ...data, sheetName: data.sheetName || "Automatycznie", credentialJson: encryptSecret(data.credentialJson) };
+  const normalized = { ...data, spreadsheetId: normalizeSpreadsheetId(data.spreadsheetId), sheetName: data.sheetName || "Automatycznie", credentialJson: encryptSecret(data.credentialJson) };
   await db.insert(sheetsConfigs).values(normalized).onConflictDoUpdate({
     target: sheetsConfigs.userId,
     set: {
