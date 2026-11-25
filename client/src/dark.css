@@ -206,3 +206,76 @@ html.dark .dash-catalog-link { color: #e4f3e0; }
 html.dark .dash-catalog-link:hover { background: rgba(123,207,33,.16); }
 html.dark .dash-catalog-link small { color: #9cb3a2; }
 html.dark .dash-catalog-icon { color: #7bcf21; }
+html.dark .app-shell { background: #0c1712; }
+html.dark .topbar-search-menu { border: 1px solid #26392d; background: #12221a; }
+html.dark .topbar-search-menu button { color: #e3ebe5; }
+html.dark .topbar-search-menu button.active, html.dark .topbar-search-menu button:hover { background: rgba(123,207,33,.16); }
+html.dark .topbar-search-menu button svg { color: #8fd94a; }
+html.dark .topbar-search-menu small { color: #9cb3a2; }
+html.dark .topbar-search-empty { color: #9cb3a2; }
+html.dark .topbar-badge { color: #e4f3e0; }
+html.dark .topbar-avatar { color: #e4f3e0; }
+html.dark .shortcut-edit-menu { border: 1px solid #26392d; background: #12221a; color: #e3ebe5; }
+html.dark .shortcut-edit-menu strong { color: #e4f3e0; }
+html.dark .shortcut-edit-menu label svg { color: #8fd94a; }
+html.dark .menu-item svg { color: #7bcf21; }
+html.dark .sc-actions { border-right: 1px solid #26392d; background: #212617; }
+html.dark .sc-actions-head h2 { color: #e4f3e0; }
+html.dark .sc-icon-btn { border: 1px solid #26392d; background: #12221a; color: #e4f3e0; }
+html.dark .sc-pill-count.neutral { background: rgba(123,207,33,.16); color: #a6e48a; }
+html.dark .sc-action { border: 1px solid #26392d; background: #12221a; color: #e3ebe5; }
+html.dark .sc-action:hover { border-color: #2d4026; }
+html.dark .sc-action-note { color: #a4baa9; }
+html.dark .sc-action-note b { color: #e3ebe5; }
+html.dark .sc-level.high { background: rgba(235,95,95,.17); color: #f39193; }
+html.dark .sc-level.medium { background: rgba(235,165,50,.16); color: #f1b452; }
+html.dark .sc-actions-sub { border-top: 1px solid #26392d; color: #9cb3a2; }
+html.dark .sc-actions-rail { color: #e4f3e0; }
+html.dark .sc-muted { color: #9cb3a2; }
+html.dark .sc-kpi-strip { border: 1px solid #26392d; background: #12221a; }
+html.dark .sc-kpi { color: #e3ebe5; }
+html.dark .sc-kpi + .sc-kpi { border-left: 1px solid #26392d; }
+html.dark a.sc-kpi:hover { background: rgba(123,207,33,.16); }
+html.dark .sc-kpi span { color: #e4f3e0; }
+html.dark .sc-kpi small { color: #9cb3a2; }
+html.dark .sc-kpi strong { color: #e4f3e0; }
+html.dark .sc-kpi strong em { color: #93bdf3; }
+html.dark .sc-kpi.alert strong { color: #f39193; }
+html.dark .sc-chip { border: 1px solid #2d3e28; background: #12221a; color: #e4f3e0; }
+html.dark .sc-chip:hover { background: rgba(123,207,33,.16); }
+html.dark .sc-link-btn { color: #8fd94a; }
+html.dark .sc-widget { border: 1px solid #26392d; background: #12221a; }
+html.dark .sc-widget h3 { color: #e4f3e0; }
+html.dark .sc-widget-link { color: #8fd94a; }
+html.dark .sc-soon-tag { background: #172b21; color: #9cb3a2; }
+html.dark .sc-status-row-title { border-bottom: 1px solid #26392d; color: #e3ebe5; }
+html.dark .sc-status-cell span { color: #a4baa9; }
+html.dark .sc-status-cell b { color: #8fd94a; }
+html.dark .sc-table th { border-bottom: 1px solid #26392d; color: #a4baa9; }
+html.dark .sc-table td { border-bottom: 1px solid #26392d; color: #e3ebe5; }
+html.dark .sc-table tbody tr:hover { background: #1d2617; }
+html.dark .sc-table td.num { color: #a4baa9; }
+html.dark .sc-table td.num.late { color: #f39193; }
+html.dark .sc-table-link { color: #8fd94a; }
+html.dark .sc-ellipsis { color: #a4baa9; }
+html.dark .sc-empty { color: #9cb3a2; }
+html.dark .sc-empty svg { color: #8fd94a; }
+html.dark .sc-feed li > svg { color: #8fd94a; }
+html.dark .sc-feed a { color: #e3ebe5; }
+html.dark .sc-feed a:hover { color: #8fd94a; }
+html.dark .sc-feed span { color: #9cb3a2; }
+html.dark .sc-feed small { color: #879d8c; }
+html.dark .sc-deadline { color: #e3ebe5; }
+html.dark .sc-deadline svg { color: #ecc68e; }
+html.dark .sc-deadline b { color: #e4f3e0; }
+html.dark .sc-deadline small { color: #9cb3a2; }
+@media (max-width: 1280px) {
+  html.dark .sc-kpi:nth-child(n+4) { border-top: 1px solid #26392d; }
+}
+@media (max-width: 980px) {
+  html.dark .sc-actions { border-bottom: 1px solid #26392d; }
+}
+@media (max-width: 560px) {
+  html.dark .sc-kpi:nth-child(n+3) { border-top: 1px solid #26392d; }
+  html.dark .sc-kpi:nth-child(4) { border-left: 1px solid #26392d; }
+}

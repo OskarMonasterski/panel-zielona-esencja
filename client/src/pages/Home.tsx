@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearch } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
@@ -126,9 +127,17 @@ export function TicketModule({ recordType = "reklamacja" }: { recordType?: "rekl
   const { user, loading: authLoading, isAuthenticated, logout } = useAuth();
   const utils = trpc.useUtils();
   const formRef = useRef<HTMLElement>(null);
+  // Skrót „Dodaj reklamację” (?nowe=1) przewija do formularza; ?q= z wyszukiwarki ustawia filtr.
+  const search = useSearch();
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    const q = params.get("q");
+    if (q !== null) setQuery(q);
+    if (params.has("nowe")) window.setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+  }, [search]);
   const [monthFilter, setMonthFilter] = useState("");
   const [yearFilter, setYearFilter] = useState(String(new Date().getFullYear()));
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? ""));
   const [needsSheetRefresh, setNeedsSheetRefresh] = useState(true);
   const [selectedAuthor, setSelectedAuthor] = useState("");
   const [draft, setDraft] = useState<TicketDraft>(() => emptyDraft());
@@ -298,7 +307,7 @@ export function TicketModule({ recordType = "reklamacja" }: { recordType?: "rekl
 
       <section className="overview-grid"><article className="overview-card overview-main"><div><span className="overview-label">Zgłoszenia w widoku</span><strong>{String(filteredTickets.length).padStart(2, "0")}</strong><p>{monthFilter ? `${MONTHS[Number(monthFilter) - 1]} ${yearFilter}` : `Wszystkie miesiące ${yearFilter}`}</p></div><div className="leaf-orbit" aria-hidden="true">●</div></article><article className="overview-card currency-card pln"><span className="overview-label">Suma PLN</span><strong>{totals.pln.toLocaleString("pl-PL", { style: "currency", currency: "PLN" })}</strong><span>wartość zgłoszeń</span></article><article className="overview-card currency-card eur"><span className="overview-label">Suma EUR</span><strong>{totals.eur.toLocaleString("pl-PL", { style: "currency", currency: "EUR" })}</strong><span>wartość zgłoszeń</span></article></section>
 
-      <section className="ticket-workspace" ref={formRef}><div className="section-title-row"><div><div className="eyebrow">{editingId ? "EDYCJA ZGŁOSZENIA" : "NOWE ZGŁOSZENIE"}</div><h3>{editingId ? "Zaktualizuj sprawę" : "Dodaj sprawę"}</h3></div>{editingId && <button className="text-action" onClick={resetForm}><X size={16} /> Anuluj edycję</button>}</div>
+      <section className="ticket-workspace" id="nowe" ref={formRef}><div className="section-title-row"><div><div className="eyebrow">{editingId ? "EDYCJA ZGŁOSZENIA" : "NOWE ZGŁOSZENIE"}</div><h3>{editingId ? "Zaktualizuj sprawę" : "Dodaj sprawę"}</h3></div>{editingId && <button className="text-action" onClick={resetForm}><X size={16} /> Anuluj edycję</button>}</div>
         <div className="ticket-form">
           <label className="field-control"><span>Data zgłoszenia</span><div className="input-with-icon"><CalendarDays size={16} /><input type="date" value={draft.ticketDate} onChange={event => setDraftValue("ticketDate", event.target.value)} /></div></label>
           <label className="field-control"><span>Numer zamówienia</span><input value={draft.orderNumber} onChange={event => setDraftValue("orderNumber", event.target.value)} placeholder="np. 028-5459335" /></label>

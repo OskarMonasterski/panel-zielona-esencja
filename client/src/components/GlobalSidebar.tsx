@@ -1,16 +1,80 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowLeftToLine, ArrowRightToLine, LayoutDashboard, Menu, Moon, RotateCw, Sun } from "lucide-react";
+import { Bell, Boxes, Check, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Pencil, Plus, Search, ShieldAlert, Sun, Truck, X } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 
+/** Moduły panelu. `soon` = moduł w przygotowaniu (pokazywany w menu jako „wkrótce”). */
+export const MODULES = [
+  { href: "/", label: "Pulpit", icon: LayoutDashboard },
+  { href: "/reklamacje", label: "Rejestr zgłoszeń", icon: ShieldAlert },
+  { href: "/fba", label: "FBA", icon: Boxes, soon: true },
+  { href: "/fbm", label: "FBM", icon: Truck, soon: true },
+] as const;
+
+const SHORTCUTS = [
+  { id: "pulpit", href: "/", label: "Pulpit" },
+  { id: "reklamacje", href: "/reklamacje", label: "Rejestr zgłoszeń" },
+  { id: "nowa", href: "/reklamacje?nowe=1", label: "Dodaj reklamację" },
+] as const;
+const DEFAULT_SHORTCUTS = SHORTCUTS.map(s => s.id) as string[];
+
+function loadShortcuts(): string[] {
+  try {
+    const raw = localStorage.getItem("shortcuts");
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? parsed : DEFAULT_SHORTCUTS;
+  } catch {
+    return DEFAULT_SHORTCUTS;
+  }
+}
+
+function GlobalSearch() {
+  const [, navigate] = useLocation();
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const ticketsQuery = trpc.tickets.list.useQuery({ recordType: "reklamacja" }, { enabled: open || query.length > 0, staleTime: 15_000 });
+  const results = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase("pl-PL");
+    if (q.length < 2) return [];
+    return (ticketsQuery.data?.items ?? [])
+      .filter(t => [t.orderNumber, t.claimNumber, t.product, t.author, t.caseType].some(v => v?.toLocaleLowerCase("pl-PL").includes(q)))
+      .slice(0, 7);
+  }, [query, ticketsQuery.data]);
+  const go = (q: string) => { setOpen(false); navigate(`/reklamacje?q=${encodeURIComponent(q)}`); };
+  return <div className="topbar-search" onBlur={() => window.setTimeout(() => setOpen(false), 150)}>
+    <Search size={16} />
+    <input value={query} onFocus={() => setOpen(true)} onChange={e => { setQuery(e.target.value); setOpen(true); setActive(0); }}
+      onKeyDown={e => {
+        if (e.key === "ArrowDown") { e.preventDefault(); setActive(i => Math.min(i + 1, results.length)); }
+        if (e.key === "ArrowUp") { e.preventDefault(); setActive(i => Math.max(i - 1, 0)); }
+        if (e.key === "Enter" && query.trim()) { const hit = results[active - 1]; go(hit ? (hit.orderNumber || hit.claimNumber || query) : query.trim()); }
+        if (e.key === "Escape") setOpen(false);
+      }}
+      placeholder="Szukaj wszędzie: numer zamówienia, reklamacji, produkt…" aria-label="Szukaj w panelu" />
+    {open && query.trim().length >= 2 && <div className="topbar-search-menu" role="listbox">
+      <button type="button" className={active === 0 ? "active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => go(query.trim())}><Search size={14} /><span>Szukaj „{query.trim()}” w rejestrze zgłoszeń</span></button>
+      {results.map((t, i) => <button type="button" key={t.id} className={active === i + 1 ? "active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => go(t.orderNumber || t.claimNumber || query.trim())}>
+        <ShieldAlert size={14} /><span><strong>{t.orderNumber || t.claimNumber || `Zgłoszenie #${t.id}`}</strong><small>{[t.product, t.status || "Nowe"].filter(Boolean).join(" · ")}</small></span>
+      </button>)}
+      {!results.length && !ticketsQuery.isLoading && <div className="topbar-search-empty">Brak dopasowań wśród reklamacji</div>}
+    </div>}
+  </div>;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { loading, isAuthenticated } = useAuth();
+  const { loading, isAuthenticated, user } = useAuth();
   const [location] = useLocation();
-  const [hidden, setHidden] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [editShortcuts, setEditShortcuts] = useState(false);
+  const [shortcuts, setShortcuts] = useState<string[]>(loadShortcuts);
+  const editRef = useRef<HTMLDivElement>(null);
   const presenceQuery = trpc.team.presence.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 30_000, refetchOnWindowFocus: true });
+  const configQuery = trpc.sheets.getConfig.useQuery(undefined, { enabled: isAuthenticated });
+  const summaryQuery = trpc.dashboard.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 30_000 });
   const heartbeat = trpc.team.heartbeat.useMutation();
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -19,11 +83,61 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const timer = window.setInterval(send, 45_000);
     return () => window.clearInterval(timer);
   }, [isAuthenticated]);
+  useEffect(() => { setMenuOpen(false); }, [location]);
+  useEffect(() => { try { localStorage.setItem("shortcuts", JSON.stringify(shortcuts)); } catch { /* brak dostępu do pamięci */ } }, [shortcuts]);
   if (loading || !isAuthenticated) return <>{children}</>;
-  const presence = (presenceQuery.data ?? []).slice(0, 4);
-  return <div className={`global-shell ${hidden ? "sidebar-hidden" : ""}`}>
-    {!hidden && <aside className="global-sidebar"><div className="sidebar-brand"><span className="brand-leaf">●</span><span className="brand-copy"><strong>Zielona</strong><br />Esencja</span></div><div className="sidebar-rule" /><div className="sidebar-section-label">PANEL OPERACYJNY</div><nav className="sidebar-nav"><Link href="/" className={`sidebar-link ${location === "/" ? "active" : ""}`}><span className="nav-icon"><LayoutDashboard size={18} /></span><span>Pulpit</span></Link><Link href="/reklamacje" className={`sidebar-link ${location === "/reklamacje" ? "active" : ""}`}><span className="nav-icon"><Menu size={18} /></span><span>Rejestr zgłoszeń</span></Link></nav><div className="sidebar-presence"><div className="sidebar-presence-title"><span>ZESPÓŁ ONLINE</span><button onClick={() => presenceQuery.refetch()} aria-label="Odśwież obecność"><RotateCw size={12} className={presenceQuery.isFetching ? "spin" : ""} /></button></div>{presence.length ? presence.map(member => <div className="presence-member" key={member.id}><span className={`presence-dot ${member.active ? "active" : ""}`} /><span>{member.name || "Bez nazwy"}</span></div>) : <span className="presence-empty">Brak aktywnych profili</span>}</div><button type="button" className="sidebar-link theme-toggle" onClick={toggleTheme} aria-label={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"} title={theme === "dark" ? "Tryb jasny" : "Tryb ciemny"}><span className="nav-icon">{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</span><span>{theme === "dark" ? "Tryb jasny" : "Tryb ciemny"}</span></button><div className="sidebar-bottom"><div className="live-state"><span className="live-dot" /><span>System aktywny</span></div><p>2026 · Zielona Esencja</p></div><button className="sidebar-toggle" onClick={() => setHidden(true)} aria-label="Ukryj panel boczny"><ArrowLeftToLine size={17} /></button></aside>}
-    {hidden && <button className="global-sidebar-reveal" onClick={() => setHidden(false)} aria-label="Pokaż panel boczny"><ArrowRightToLine size={17} /></button>}
-    <div className="global-shell-content">{children}</div>
+
+  const online = (presenceQuery.data ?? []).filter(m => m.active);
+  const todo = summaryQuery.data?.kpis.openClaims ?? 0;
+  const late = summaryQuery.data?.kpis.lateClaims ?? 0;
+  const sheetsReady = !!configQuery.data;
+  const isActive = (href: string) => href === "/" ? location === "/" : location.startsWith(href.split(/[?#]/)[0]);
+  const initial = (user?.name || "Z").slice(0, 1).toUpperCase();
+
+  return <div className="app-shell">
+    <header className="topbar">
+      <div className="topbar-left">
+        <button className="topbar-icon" onClick={() => setMenuOpen(true)} aria-label="Otwórz menu" title="Menu"><Menu size={20} /></button>
+        <Link href="/" className="topbar-brand"><span className="brand-leaf">●</span><span>Zielona <strong>Esencja</strong></span></Link>
+        <span className="topbar-divider" />
+        <span className="topbar-account" title="Konto zespołu"><span className="topbar-account-dot" />{user?.name || "Zespół BOK"}<ChevronDown size={14} /></span>
+        <span className={`topbar-status ${sheetsReady ? "ok" : "warn"}`} title={sheetsReady ? "Arkusz Google połączony" : "Arkusz Google nie jest skonfigurowany"}><CloudCog size={13} />Sheets <b>{sheetsReady ? "Połączony" : "Brak"}</b></span>
+      </div>
+      <GlobalSearch />
+      <div className="topbar-right">
+        <Link href="/" className="topbar-icon topbar-bell" aria-label={`Do zrobienia: ${todo}`} title={`Do zrobienia: ${todo}${late ? `, po terminie: ${late}` : ""}`}><Bell size={18} />{todo > 0 && <span className={`topbar-badge ${late ? "late" : ""}`}>{todo}</span>}</Link>
+        <button className="topbar-icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"} title={theme === "dark" ? "Tryb jasny" : "Tryb ciemny"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
+        <span className="topbar-avatar" title={user?.name || ""}>{initial}</span>
+      </div>
+    </header>
+
+    <nav className="shortcut-bar" aria-label="Skróty">
+      {SHORTCUTS.filter(s => shortcuts.includes(s.id)).map(s => <Link key={s.id} href={s.href} className={`shortcut ${isActive(s.href) && !s.href.includes("?") ? "active" : ""}`}>{s.id === "nowa" && <Plus size={13} />}{s.label}</Link>)}
+      <div className="shortcut-edit" ref={editRef}>
+        <button className="shortcut-edit-btn" onClick={() => setEditShortcuts(v => !v)} aria-label="Edytuj skróty" title="Edytuj skróty"><Pencil size={13} /></button>
+        {editShortcuts && <div className="shortcut-edit-menu">
+          <strong>Skróty na pasku</strong>
+          {SHORTCUTS.map(s => <label key={s.id}><input type="checkbox" checked={shortcuts.includes(s.id)} onChange={e => setShortcuts(cur => e.target.checked ? [...cur, s.id] : cur.filter(id => id !== s.id))} /><span>{s.label}</span>{shortcuts.includes(s.id) && <Check size={13} />}</label>)}
+          <button className="text-action" onClick={() => setEditShortcuts(false)}>Gotowe</button>
+        </div>}
+      </div>
+    </nav>
+
+    {menuOpen && <div className="menu-overlay" onClick={() => setMenuOpen(false)} />}
+    <aside className={`menu-drawer ${menuOpen ? "open" : ""}`} aria-hidden={!menuOpen}>
+      <div className="menu-drawer-head"><span className="topbar-brand"><span className="brand-leaf">●</span><span>Zielona <strong>Esencja</strong></span></span><button className="topbar-icon" onClick={() => setMenuOpen(false)} aria-label="Zamknij menu"><X size={18} /></button></div>
+      <div className="menu-section">MODUŁY</div>
+      <nav className="menu-list">{MODULES.map(m => {
+        const Icon = m.icon;
+        return "soon" in m && m.soon
+          ? <span key={m.href} className="menu-item soon"><Icon size={18} /><span>{m.label}</span><em>wkrótce</em></span>
+          : <Link key={m.href} href={m.href} className={`menu-item ${isActive(m.href) ? "active" : ""}`}><Icon size={18} /><span>{m.label}</span></Link>;
+      })}</nav>
+      <div className="menu-section">ZESPÓŁ ONLINE · {online.length}</div>
+      <div className="menu-team">{online.length ? online.map(m => <div key={m.id}><span className="presence-dot active" />{m.name || "Bez nazwy"}</div>) : <span>Nikt nie jest teraz zalogowany.</span>}</div>
+      <div className="menu-foot">2026 · Zielona Esencja · panel lokalny</div>
+    </aside>
+
+    <div className="app-content">{children}</div>
   </div>;
 }

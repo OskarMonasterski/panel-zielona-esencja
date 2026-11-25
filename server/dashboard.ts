@@ -63,6 +63,12 @@ export function buildDashboardSummary(input: { tickets: TicketLike[] }, now = ne
     }))
     .sort((a, b) => b.daysOpen - a.daysOpen || a.id - b.id);
 
+  const statusCounts = ["Nowe", "W trakcie", "Załatwione", "Odrzucone"].map(status => ({
+    status,
+    total: claims.filter(t => (t.status || "Nowe") === status).length,
+    month: monthClaims.filter(t => (t.status || "Nowe") === status).length,
+  }));
+
   const kpis = {
     openClaims: open.length,
     newClaims: open.filter(t => t.status === "Nowe").length,
@@ -87,7 +93,7 @@ export function buildDashboardSummary(input: { tickets: TicketLike[] }, now = ne
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, 10);
 
-  return { kpis, todoTickets: open.slice(0, 8), todoTotal: open.length, activity, generatedAt: now };
+  return { kpis, statusCounts, todoTickets: open.slice(0, 8), todoTotal: open.length, activity, generatedAt: now };
 }
 
 export const dashboardRouter = router({
