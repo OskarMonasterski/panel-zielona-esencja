@@ -141,7 +141,7 @@ export const appRouter = router({
       const config = await getSheetsConfig(ctx.user.id);
       return config ? { ...config, credentialJson: "" } : null;
     }),
-    saveConfig: protectedProcedure.input(z.object({ spreadsheetId: z.string().trim().min(1), credentialType: z.enum(["apiKey", "serviceAccount"]), credentialJson: z.string().trim().min(1) })).mutation(({ ctx, input }) => saveSheetsConfig({ ...input, sheetName: "Automatycznie", userId: ctx.user.id })),
+    saveConfig: protectedProcedure.input(z.object({ spreadsheetId: z.string().trim().min(1), credentialType: z.enum(["apiKey", "serviceAccount"]), credentialJson: z.string().trim().min(1) })).mutation(async ({ ctx, input }) => { const saved = await saveSheetsConfig({ ...input, sheetName: "Automatycznie", userId: ctx.user.id }); return saved ? { ...saved, credentialJson: "" } : saved; }),
     test: protectedProcedure.mutation(async ({ ctx }) => {
       const config = await getSheetsConfig(ctx.user.id);
       if (!config) throw new Error("Najpierw zapisz konfigurację Google Sheets");
