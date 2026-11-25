@@ -84,7 +84,7 @@ export function startSalesScheduler(userIdResolver: () => Promise<number | null>
       if (now.getHours() < SYNC_AFTER.hour || (now.getHours() === SYNC_AFTER.hour && now.getMinutes() < SYNC_AFTER.minute)) return;
       const today = now.toLocaleDateString("sv-SE");
       const last = await getSetting("sales.lastAutoSyncDay");
-      if (last === today) return;
+      if (last === today && !(await getSetting("sales.lastError"))) return; // po błędzie ponawiamy co 10 minut
       const userId = await userIdResolver();
       if (!userId) return;
       await syncSales(userId);
