@@ -10,6 +10,24 @@ import "./index.css";
 
 const queryClient = new QueryClient();
 
+// Automatyczne odświeżenie strony po aktualizacji panelu (zmiana wersji na serwerze).
+(function watchForUpdates() {
+  let known: string | null = null;
+  const check = async () => {
+    try {
+      const response = await fetch("/api/version", { cache: "no-store" });
+      if (!response.ok) return;
+      const { version } = await response.json();
+      if (known && version !== known) window.location.reload();
+      known = version;
+    } catch {
+      // serwer chwilowo niedostępny (np. restart po aktualizacji) – spróbujemy ponownie
+    }
+  };
+  check();
+  window.setInterval(check, 10_000);
+})();
+
 const redirectToLoginIfUnauthorized = (error: unknown) => {
   if (!(error instanceof TRPCClientError)) return;
   if (typeof window === "undefined") return;

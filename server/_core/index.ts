@@ -8,6 +8,19 @@ import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+
+/** Wersja strony = skrót index.html. Zmienia się po każdej aktualizacji plików; przeglądarka wtedy sama się odświeża. */
+function currentVersion() {
+  try {
+    const file = path.resolve(import.meta.dirname, "public", "index.html");
+    return createHash("sha1").update(fs.readFileSync(file)).digest("hex").slice(0, 12);
+  } catch {
+    return "dev";
+  }
+}
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -36,6 +49,7 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+  app.get("/api/version", (_req, res) => { res.set("Cache-Control", "no-store"); res.json({ version: currentVersion() }); });
   // tRPC API
   app.use(
     "/api/trpc",
