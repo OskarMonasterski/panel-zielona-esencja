@@ -279,3 +279,72 @@ html.dark .sc-deadline small { color: #9cb3a2; }
   html.dark .sc-kpi:nth-child(n+3) { border-top: 1px solid #26392d; }
   html.dark .sc-kpi:nth-child(4) { border-left: 1px solid #26392d; }
 }
+html.dark .chart-legend { color: #e3ebe5; }
+html.dark .chart-legend b { color: #a4baa9; }
+html.dark .chart-tooltip { border: 1px solid #26392d; background: #12221a; color: #e3ebe5; }
+html.dark .chart-tooltip-total { border-top: 1px solid #26392d; color: #a4baa9; }
+html.dark .trend-note { background: rgba(123,207,33,.16); color: #b4cdba; }
+html.dark .seg { border: 1px solid #26392d; background: #1f2617; }
+html.dark .seg button { color: #a4baa9; }
+html.dark .seg button.on { background: #12221a; color: #e4f3e0; }
+html.dark .kpi-delta { color: #9cb3a2; }
+html.dark .kpi-delta.up { color: #8fd94a; }
+html.dark .kpi-delta.down { color: #f39193; }
+html.dark .kpi-delta.none { color: #879d8c; }
+html.dark .sc-data-note { color: #9cb3a2; }
+html.dark .sc-data-note b { color: #e3ebe5; }
+html.dark .sc-action-group-title { color: #9cb3a2; }
+html.dark .cat-b { background: rgba(123,207,33,.16); color: #a6e48a; }
+html.dark .cat-c { background: #172b21; color: #a4baa9; }
+html.dark .cat-d { background: #0c1712; border: 1px solid #26392d; }
+html.dark .delta.up { color: #8fd94a; }
+html.dark .delta.down { color: #f39193; }
+html.dark .delta.flat, html.dark .delta.none { color: #879d8c; }
+html.dark .cov.warn { background: rgba(235,95,95,.17); color: #f39193; }
+html.dark .cov.ok { background: rgba(123,207,33,.16); color: #a6e48a; }
+html.dark .cov.high { background: rgba(110,160,235,.16); color: #93bdf3; }
+html.dark .decision.act { background: rgba(235,165,50,.16); color: #f1b452; }
+html.dark .decision.act.fbm { background: rgba(110,160,235,.16); color: #93bdf3; }
+html.dark .decision.ok { color: #879d8c; }
+html.dark .sc-table td.muted, html.dark .sales-table td.muted { color: #9cb3a2; }
+html.dark .sc-table-link.plain { color: #e3ebe5; }
+html.dark .sc-table-link.plain:hover { color: #8fd94a; }
+html.dark .risk-list a:hover { background: rgba(123,207,33,.16); }
+html.dark .risk-list li + li { border-top: 1px solid #26392d; }
+html.dark .risk-name { color: #e3ebe5; }
+html.dark .topbar-search-group { color: #9cb3a2; }
+html.dark .sales-head h1 { color: #e4f3e0; }
+html.dark .sales-head p { color: #9cb3a2; }
+html.dark .sales-head p b { color: #e3ebe5; }
+html.dark .sales-settings { border: 1px solid #26392d; background: #12221a; color: #e3ebe5; }
+html.dark .sales-settings strong { color: #e4f3e0; }
+html.dark .sales-settings label { color: #a4baa9; }
+html.dark .sales-settings input { border: 1px solid #26392d; background: #172b21; color: #e3ebe5; }
+html.dark .sales-settings p { color: #a4baa9; }
+html.dark .sales-settings p.ok { color: #a6e48a; }
+html.dark .sales-settings p.warn { color: #f39193; }
+html.dark .sales-settings .text-action { color: #8fd94a; }
+html.dark .sales-search { border: 1px solid #26392d; background: #12221a; color: #9cb3a2; }
+html.dark .sales-search input { color: #e3ebe5; }
+html.dark .sales-search button { color: #9cb3a2; }
+html.dark .sales-filters select { border: 1px solid #26392d; background: #12221a; color: #e3ebe5; }
+html.dark .sales-check { color: #b4cdba; }
+html.dark .sales-summary-line { color: #a4baa9; }
+html.dark .sales-summary-line b { color: #e3ebe5; }
+html.dark .sales-table th { border-bottom: 1px solid #26392d; background: #12221a; color: #a4baa9; }
+html.dark .sales-table th.sortable:hover { color: #e4f3e0; }
+html.dark .sales-table td { border-bottom: 1px solid #26392d; color: #e3ebe5; }
+html.dark .sales-table tbody tr:hover, html.dark .sales-table tbody tr:focus-visible { background: rgba(123,207,33,.16); }
+html.dark .prod-ean { color: #879d8c; }
+html.dark .sales-empty { color: #a4baa9; }
+html.dark .sales-empty strong { color: #e4f3e0; }
+html.dark .sales-drawer { background: #12221a; color: #e3ebe5; }
+html.dark .sales-drawer h2 { color: #e4f3e0; }
+html.dark .sales-drawer h3 { color: #e4f3e0; }
+html.dark .sales-drawer-cats { color: #a4baa9; }
+html.dark .drawer-stats { border: 1px solid #26392d; }
+html.dark .drawer-stats > div + div { border-left: 1px solid #26392d; }
+html.dark .drawer-stats span { color: #a4baa9; }
+html.dark .drawer-stats b { color: #e4f3e0; }
+html.dark .drawer-stats small { color: #879d8c; }
+html.dark .drawer-grid dt { color: #a4baa9; }

@@ -5,6 +5,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { addTeamMember, createTicket, deleteTicket, findTicketBySheetReference, getSheetsConfig, getTicketById, listTeamMembers, listTeamPresence, listTickets, saveSheetsConfig, touchUserPresence, updateTicket } from "./db";
 import { dashboardRouter } from "./dashboard";
+import { salesRouter } from "./sales";
 import { appendTicketToSheet, extractSheetRow, getSheetTabName, readTicketsFromSheet, testSheetsConnection, updateTicketInSheet, writeTechnicalIdToSheet } from "./sheets";
 
 const textField = z.string().optional().nullable();
@@ -143,6 +144,7 @@ export const appRouter = router({
     testConfig: protectedProcedure.input(z.object({ spreadsheetId: z.string().trim().min(1), credentialType: z.enum(["apiKey", "serviceAccount"]), credentialJson: z.string().trim().min(1) })).mutation(({ input }) => testSheetsConnection({ ...input, sheetName: "Automatycznie", id: 0, userId: 0, updatedAt: new Date() } as any)),
   }),
   dashboard: dashboardRouter,
+  sales: salesRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -8,3 +8,6 @@ html.dark .dash-dot { border-color: #12221a; box-shadow: 0 0 0 1px #2c4535; }
 html.dark .dash-avatar { background: #1A791F; color: #e9ffe3; }
 html.dark .dash-count { color: #b8f09c; }
 html.dark .dash-topbar h1 span { color: #7BCF21; }
+html.dark .cat-a { background: #2f8f2a; color: #fff; }
+html.dark .seg button.on { background: #24382c; color: #e4f3e0; }
+html.dark .chart-legend { color: #e3ebe5; }

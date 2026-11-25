@@ -1,0 +1,137 @@
+import { z } from "zod";
+import { eq, inArray, sql } from "drizzle-orm";
+import { appSettings, salesHistory, type InsertSalesHistoryRow, type SalesHistoryRow } from "../drizzle/schema";
+import { protectedProcedure, router } from "./_core/trpc";
+import { getDb, getSheetsConfig } from "./db";
+import { readSheetValues } from "./sheets";
+import { buildProducts, buildSalesSummary, DEFAULT_PARAMS, parseHistory, parseSettings, type SalesParams } from "./salesLogic";
+
+/** Domyślny arkusz „Braki” (aktualizowany codziennie o 7:30). */
+export const DEFAULT_SALES_SHEET = "ID_ARKUSZA_GOOGLE";
+const SYNC_AFTER = { hour: 7, minute: 45 };
+
+async function getSetting(key: string) {
+  const db = await getDb();
+  if (!db) return null;
+  return (await db.select().from(appSettings).where(eq(appSettings.key, key)).limit(1))[0]?.value ?? null;
+}
+
+async function setSetting(key: string, value: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Baza danych jest niedostępna");
+  await db.insert(appSettings).values({ key, value }).onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } });
+}
+
+export async function getSalesParams(): Promise<SalesParams> {
+  const raw = await getSetting("sales.params");
+  try { return raw ? { ...DEFAULT_PARAMS, ...JSON.parse(raw) } : DEFAULT_PARAMS; } catch { return DEFAULT_PARAMS; }
+}
+
+/** Konfiguracja odczytu: ID arkusza + klucz konta serwisowego (własny albo ten z Reklamacji). */
+async function getSalesSheetsConfig(userId: number) {
+  const spreadsheetId = (await getSetting("sales.spreadsheetId")) || DEFAULT_SALES_SHEET;
+  const ticketsConfig = await getSheetsConfig(userId);
+  if (!ticketsConfig || ticketsConfig.credentialType !== "serviceAccount") return null;
+  return { ...ticketsConfig, spreadsheetId };
+}
+
+export async function upsertHistory(rows: InsertSalesHistoryRow[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Baza danych jest niedostępna");
+  for (let i = 0; i < rows.length; i += 200) {
+    const chunk = rows.slice(i, i + 200);
+    await db.insert(salesHistory).values(chunk).onConflictDoUpdate({
+      target: [salesHistory.day, salesHistory.ean],
+      set: {
+        namePl: sql`excluded.namePl`, catFba: sql`excluded.catFba`, catFbm: sql`excluded.catFbm`,
+        salesFba30: sql`excluded.salesFba30`, salesFbm30: sql`excluded.salesFbm30`, salesTotal30: sql`excluded.salesTotal30`,
+        availFba: sql`excluded.availFba`, inboundFba: sql`excluded.inboundFba`, reservedFba: sql`excluded.reservedFba`,
+        stockFbm: sql`excluded.stockFbm`, stockTotal: sql`excluded.stockTotal`,
+      },
+    });
+  }
+}
+
+export async function syncSales(userId: number) {
+  const config = await getSalesSheetsConfig(userId);
+  if (!config) throw new Error("Brak klucza konta serwisowego Google. Wpisz go w ustawieniach Arkusza Google (Rejestr zgłoszeń) i udostępnij arkusz „Braki” adresowi tego konta.");
+  const [historyValues, settingsValues] = await Promise.all([
+    readSheetValues(config, "Historia!A:M"),
+    readSheetValues(config, "Ustawienia!A:C").catch(() => [] as unknown[][]),
+  ]);
+  const rows = parseHistory(historyValues);
+  if (!rows.length) throw new Error("Zakładka Historia jest pusta albo ma nieznane nagłówki.");
+  await upsertHistory(rows);
+  if (settingsValues.length) await setSetting("sales.params", JSON.stringify(parseSettings(settingsValues)));
+  const days = Array.from(new Set(rows.map(r => r.day))).sort();
+  const result = { rows: rows.length, days: days.length, latestDay: days.at(-1) ?? null, at: new Date().toISOString() };
+  await setSetting("sales.lastSync", JSON.stringify(result));
+  await setSetting("sales.lastError", "");
+  return result;
+}
+
+async function loadHistory(): Promise<SalesHistoryRow[]> {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(salesHistory);
+}
+
+/** Automatyczne pobieranie: raz dziennie, po 7:45 (arkusz aktualizuje się o 7:30). */
+export function startSalesScheduler(userIdResolver: () => Promise<number | null>) {
+  const tick = async () => {
+    try {
+      const now = new Date();
+      if (now.getHours() < SYNC_AFTER.hour || (now.getHours() === SYNC_AFTER.hour && now.getMinutes() < SYNC_AFTER.minute)) return;
+      const today = now.toLocaleDateString("sv-SE");
+      const last = await getSetting("sales.lastAutoSyncDay");
+      if (last === today) return;
+      const userId = await userIdResolver();
+      if (!userId) return;
+      await setSetting("sales.lastAutoSyncDay", today);
+      await syncSales(userId);
+      console.log(`[Sprzedaż] Pobrano dane z arkusza (${today}).`);
+    } catch (error) {
+      await setSetting("sales.lastError", error instanceof Error ? error.message : String(error)).catch(() => undefined);
+    }
+  };
+  setTimeout(tick, 15_000);
+  setInterval(tick, 10 * 60_000);
+}
+
+export const salesRouter = router({
+  summary: protectedProcedure.query(async () => buildSalesSummary(await loadHistory(), await getSalesParams())),
+  products: protectedProcedure.query(async () => {
+    const { latestDay, days, products } = buildProducts(await loadHistory(), await getSalesParams());
+    return { latestDay, daysCount: days.length, products };
+  }),
+  productHistory: protectedProcedure.input(z.object({ ean: z.string().min(1) })).query(async ({ input }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const rows = await db.select().from(salesHistory).where(inArray(salesHistory.ean, [input.ean]));
+    return rows.sort((a, b) => a.day.localeCompare(b.day));
+  }),
+  status: protectedProcedure.query(async ({ ctx }) => {
+    const lastSync = await getSetting("sales.lastSync");
+    const config = await getSalesSheetsConfig(ctx.user.id);
+    return {
+      spreadsheetId: (await getSetting("sales.spreadsheetId")) || DEFAULT_SALES_SHEET,
+      hasCredentials: !!config,
+      lastSync: lastSync ? JSON.parse(lastSync) as { rows: number; days: number; latestDay: string | null; at: string } : null,
+      lastError: (await getSetting("sales.lastError")) || null,
+      params: await getSalesParams(),
+    };
+  }),
+  saveSpreadsheet: protectedProcedure.input(z.object({ spreadsheetId: z.string().trim().min(10) })).mutation(async ({ input }) => {
+    const id = input.spreadsheetId.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1] ?? input.spreadsheetId;
+    await setSetting("sales.spreadsheetId", id);
+    return { spreadsheetId: id };
+  }),
+  sync: protectedProcedure.mutation(async ({ ctx }) => {
+    try {
+      return await syncSales(ctx.user.id);
+    } catch (error) {
+      await setSetting("sales.lastError", error instanceof Error ? error.message : String(error));
+      throw error;
+    }
+  }),
+});

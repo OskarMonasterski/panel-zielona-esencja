@@ -71,7 +71,7 @@ async function authQuery(config: SheetsConfig) {
     : `access_token=${encodeURIComponent(await serviceAccountToken(config))}`;
 }
 
-async function sheetsRequest(config: SheetsConfig, path: string, init?: RequestInit) {
+export async function sheetsRequest(config: SheetsConfig, path: string, init?: RequestInit) {
   const auth = await authQuery(config);
   const response = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${config.spreadsheetId}${path}${path.includes("?") ? "&" : "?"}${auth}`, {
     ...init,
@@ -183,4 +183,10 @@ export async function testSheetsConnection(config: SheetsConfig) {
 export function extractSheetRow(updatedRange?: string) {
   const match = updatedRange?.match(/![A-Z]+(\d+):/);
   return match ? Number(match[1]) : undefined;
+}
+
+/** Odczyt zakresu wartości (np. "Historia!A:M") z dowolnego arkusza. */
+export async function readSheetValues(config: SheetsConfig, range: string) {
+  const body = await sheetsRequest(config, `/values/${encodeURIComponent(range)}`);
+  return (body.values ?? []) as unknown[][];
 }

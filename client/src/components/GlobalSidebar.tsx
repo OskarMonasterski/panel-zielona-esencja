@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Bell, Boxes, Check, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Pencil, Plus, Search, ShieldAlert, Sun, Truck, X } from "lucide-react";
+import { Bell, Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Plus, Search, ShieldAlert, Sun, X } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -8,13 +8,14 @@ import { trpc } from "@/lib/trpc";
 /** Moduły panelu. `soon` = moduł w przygotowaniu (pokazywany w menu jako „wkrótce”). */
 export const MODULES = [
   { href: "/", label: "Pulpit", icon: LayoutDashboard },
+  { href: "/sprzedaz", label: "Sprzedaż FBA / FBM", icon: ChartLine },
   { href: "/reklamacje", label: "Rejestr zgłoszeń", icon: ShieldAlert },
-  { href: "/fba", label: "FBA", icon: Boxes, soon: true },
-  { href: "/fbm", label: "FBM", icon: Truck, soon: true },
 ] as const;
 
 const SHORTCUTS = [
   { id: "pulpit", href: "/", label: "Pulpit" },
+  { id: "sprzedaz", href: "/sprzedaz", label: "Sprzedaż" },
+  { id: "katA", href: "/sprzedaz?kat=A", label: "Kategoria A" },
   { id: "reklamacje", href: "/reklamacje", label: "Rejestr zgłoszeń" },
   { id: "nowa", href: "/reklamacje?nowe=1", label: "Dodaj reklamację" },
 ] as const;
@@ -36,12 +37,18 @@ function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const ticketsQuery = trpc.tickets.list.useQuery({ recordType: "reklamacja" }, { enabled: open || query.length > 0, staleTime: 15_000 });
+  const productsQuery = trpc.sales.products.useQuery(undefined, { enabled: open || query.length > 0, staleTime: 60_000 });
+  const productHits = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase("pl-PL");
+    if (q.length < 2) return [];
+    return (productsQuery.data?.products ?? []).filter(p => `${p.namePl} ${p.ean}`.toLocaleLowerCase("pl-PL").includes(q)).slice(0, 5);
+  }, [query, productsQuery.data]);
   const results = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("pl-PL");
     if (q.length < 2) return [];
     return (ticketsQuery.data?.items ?? [])
       .filter(t => [t.orderNumber, t.claimNumber, t.product, t.author, t.caseType].some(v => v?.toLocaleLowerCase("pl-PL").includes(q)))
-      .slice(0, 7);
+      .slice(0, 4);
   }, [query, ticketsQuery.data]);
   const go = (q: string) => { setOpen(false); navigate(`/reklamacje?q=${encodeURIComponent(q)}`); };
   return <div className="topbar-search" onBlur={() => window.setTimeout(() => setOpen(false), 150)}>
@@ -53,13 +60,18 @@ function GlobalSearch() {
         if (e.key === "Enter" && query.trim()) { const hit = results[active - 1]; go(hit ? (hit.orderNumber || hit.claimNumber || query) : query.trim()); }
         if (e.key === "Escape") setOpen(false);
       }}
-      placeholder="Szukaj wszędzie: numer zamówienia, reklamacji, produkt…" aria-label="Szukaj w panelu" />
+      placeholder="Szukaj wszędzie: produkt, EAN, numer zamówienia, reklamacji…" aria-label="Szukaj w panelu" />
     {open && query.trim().length >= 2 && <div className="topbar-search-menu" role="listbox">
       <button type="button" className={active === 0 ? "active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => go(query.trim())}><Search size={14} /><span>Szukaj „{query.trim()}” w rejestrze zgłoszeń</span></button>
+      {results.length > 0 && <div className="topbar-search-group">Reklamacje</div>}
       {results.map((t, i) => <button type="button" key={t.id} className={active === i + 1 ? "active" : ""} onMouseDown={e => e.preventDefault()} onClick={() => go(t.orderNumber || t.claimNumber || query.trim())}>
         <ShieldAlert size={14} /><span><strong>{t.orderNumber || t.claimNumber || `Zgłoszenie #${t.id}`}</strong><small>{[t.product, t.status || "Nowe"].filter(Boolean).join(" · ")}</small></span>
       </button>)}
-      {!results.length && !ticketsQuery.isLoading && <div className="topbar-search-empty">Brak dopasowań wśród reklamacji</div>}
+      {productHits.length > 0 && <div className="topbar-search-group">Produkty</div>}
+      {productHits.map(p => <button type="button" key={p.ean} onMouseDown={e => e.preventDefault()} onClick={() => { setOpen(false); navigate(`/sprzedaz?q=${encodeURIComponent(p.ean)}`); }}>
+        <Package size={14} /><span><strong>{p.namePl}</strong><small>EAN {p.ean} · 30 dni: {p.salesTotal30.toLocaleString("pl-PL")} szt.</small></span>
+      </button>)}
+      {!results.length && !productHits.length && !ticketsQuery.isLoading && <div className="topbar-search-empty">Brak dopasowań</div>}
     </div>}
   </div>;
 }

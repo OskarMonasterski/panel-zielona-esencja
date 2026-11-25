@@ -15,6 +15,13 @@
       "when": 1795598739120,
       "tag": "0001_usuniecie_fba",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795612563780,
+      "tag": "0002_sprzedaz",
+      "breakpoints": true
     }
   ]
 }

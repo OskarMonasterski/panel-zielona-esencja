@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // SQLite (lokalna baza). Kolumny dziesiętne trzymamy jako tekst, tak jak zwracał je MySQL.
 const ts = (name: string) => integer(name, { mode: "timestamp" });
@@ -58,6 +58,31 @@ export const teamMembers = sqliteTable("teamMembers", {
   createdAt: ts("createdAt").$defaultFn(() => new Date()).notNull(),
 });
 
+/** Codzienny zrzut sprzedaży z arkusza „Braki”, zakładka Historia (jeden wiersz = produkt w danym dniu). */
+export const salesHistory = sqliteTable("salesHistory", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  day: text("day").notNull(),
+  ean: text("ean").notNull(),
+  namePl: text("namePl").notNull(),
+  catFba: text("catFba"),
+  catFbm: text("catFbm"),
+  salesFba30: integer("salesFba30").notNull().default(0),
+  salesFbm30: integer("salesFbm30").notNull().default(0),
+  salesTotal30: integer("salesTotal30").notNull().default(0),
+  availFba: integer("availFba").notNull().default(0),
+  inboundFba: integer("inboundFba").notNull().default(0),
+  reservedFba: integer("reservedFba").notNull().default(0),
+  stockFbm: integer("stockFbm").notNull().default(0),
+  stockTotal: integer("stockTotal").notNull().default(0),
+}, table => [uniqueIndex("salesHistory_day_ean").on(table.day, table.ean)]);
+
+/** Proste ustawienia aplikacji (klucz → wartość). */
+export const appSettings = sqliteTable("appSettings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 export type Ticket = typeof tickets.$inferSelect;
@@ -66,3 +91,5 @@ export type SheetsConfig = typeof sheetsConfigs.$inferSelect;
 export type InsertSheetsConfig = typeof sheetsConfigs.$inferInsert;
 export type TeamMember = typeof teamMembers.$inferSelect;
 export type InsertTeamMember = typeof teamMembers.$inferInsert;
+export type SalesHistoryRow = typeof salesHistory.$inferSelect;
+export type InsertSalesHistoryRow = typeof salesHistory.$inferInsert;
