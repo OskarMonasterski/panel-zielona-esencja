@@ -158,3 +158,8 @@ button:active { transform: scale(.98); }
 @media (max-width: 420px) { .dash-kpis { grid-template-columns: 1fr; } }
 .dash-kpi-label { padding-right: 26px; }
 .dash-order-item .dash-status { width: fit-content; justify-self: end; }
+
+/* Przełącznik motywu w panelu bocznym */
+.theme-toggle { margin-top: auto; font: inherit; text-align: left; }
+.theme-toggle + .sidebar-bottom { margin-top: 18px; }
+.theme-toggle { font-size: 13px; font-weight: 800; }

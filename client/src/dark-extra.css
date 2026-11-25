@@ -1,0 +1,10 @@
+/* Ręczne poprawki motywu ciemnego (uzupełnienie wygenerowanego dark.css) */
+html.dark .global-sidebar { background: #062a1a; border-right: 1px solid #1b3a28; }
+html.dark .dash-kpi-main { background: #0f4a2c; border-color: #1a6b3d; }
+html.dark .dash-kpi:hover { box-shadow: 0 16px 34px rgba(0,0,0,.35); }
+html.dark .dash-kpi-arrow { color: #5f7d68; }
+html.dark ::placeholder { color: #6f8a77; }
+html.dark .dash-dot { border-color: #12221a; box-shadow: 0 0 0 1px #2c4535; }
+html.dark .dash-avatar { background: #1A791F; color: #e9ffe3; }
+html.dark .dash-count { color: #b8f09c; }
+html.dark .dash-topbar h1 span { color: #7BCF21; }
