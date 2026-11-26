@@ -82,12 +82,10 @@ export async function createAlerts() {
   const db = await getDb();
   if (!db) return 0;
   const candidates = generateAlerts(await loadHistory(), await getSalesParams(), await getAlertParams());
-  let created = 0;
-  for (const alert of candidates) {
-    const res = await db.insert(alerts).values(alert).onConflictDoNothing({ target: alerts.dedupeKey });
-    created += res.rowsAffected ?? 0;
-  }
-  return created;
+  const count = async () => Number((await db.select({ n: sql<number>`count(*)` }).from(alerts))[0]?.n ?? 0);
+  const before = await count();
+  for (const alert of candidates) await db.insert(alerts).values(alert).onConflictDoNothing({ target: alerts.dedupeKey });
+  return (await count()) - before;
 }
 
 async function loadHistory(): Promise<SalesHistoryRow[]> {
