@@ -68,20 +68,23 @@ export function prepareOldSystemSeed(list: OldProduct[]): PreparedSeed {
   return { rawMaterials: Array.from(rawByKey.values()), products };
 }
 
-export type ProductIssue = "noWeight" | "noCarton" | "noPallet" | "noRawStock" | "duplicateEan" | "noNameDe" | "checkNames";
+export type ProductIssue = "noName" | "noEan" | "noWeight" | "noCarton" | "noPallet" | "noRawStock" | "duplicateEan" | "noNameDe" | "checkNames";
 export const ISSUE_LABELS: Record<ProductIssue, string> = {
+  noName: "Brak nazwy PL", noEan: "Brak EAN",
   noWeight: "Brak wagi", noCarton: "Brak szt./karton", noPallet: "Brak kartonów/paletę", noRawStock: "Brak stanu surowca",
   duplicateEan: "Duplikat EAN", noNameDe: "Brak nazwy DE", checkNames: "Sprawdź nazwy",
 };
 
 /** Braki w danych produktu – pokazywane jako znaczniki „Do uzupełnienia”. */
-export function productIssues(p: { ean: string; nameDe: string | null; unitWeightG: number | null; cartonQty: number | null; cartonsPerPallet: number | null; channelFba: boolean; notes: string | null }, raw: { stockKg: number | null } | undefined, duplicateEans: Set<string>): ProductIssue[] {
+export function productIssues(p: { ean: string; namePl: string; nameDe: string | null; unitWeightG: number | null; cartonQty: number | null; cartonsPerPallet: number | null; channelFba: boolean; notes: string | null }, raw: { stockKg: number | null } | undefined, duplicateEans: Set<string>): ProductIssue[] {
   const out: ProductIssue[] = [];
+  if (!p.namePl.trim()) out.push("noName");
+  if (!p.ean.trim()) out.push("noEan");
   if (!p.unitWeightG) out.push("noWeight");
   if (p.channelFba && !p.cartonQty) out.push("noCarton");
   if (p.channelFba && !p.cartonsPerPallet) out.push("noPallet");
   if (!raw || raw.stockKg == null) out.push("noRawStock");
-  if (duplicateEans.has(p.ean)) out.push("duplicateEan");
+  if (p.ean.trim() && duplicateEans.has(p.ean)) out.push("duplicateEan");
   if (!p.nameDe) out.push("noNameDe");
   if (p.notes?.includes("zamienione")) out.push("checkNames");
   return out;
@@ -174,4 +177,18 @@ export function csvRowToProduct(r: Record<string, string>) {
     orderBlockReason: r.orderBlockReason?.trim() || undefined,
     notes: r.notes?.trim() || undefined,
   };
+}
+
+/* ---------- Własne listy statusów (powody wstrzymania, dostępność surowca) ---------- */
+export type SupplyTone = "red" | "orange" | "blue" | "green" | "gray";
+export type SupplyStatus = { id: string; label: string; tone: SupplyTone };
+export const DEFAULT_SUPPLY_STATUSES: SupplyStatus[] = [
+  { id: "brak", label: "Brak towaru", tone: "red" },
+  { id: "dostawa", label: "W dostawie", tone: "blue" },
+  { id: "problem", label: "Problem z towarem", tone: "orange" },
+];
+export function slugId(label: string, taken: string[]) {
+  const base = label.toLocaleLowerCase("pl-PL").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "status";
+  let id = base, i = 2; while (taken.includes(id)) id = `${base}-${i++}`;
+  return id;
 }

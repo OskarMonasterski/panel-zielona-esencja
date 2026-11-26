@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { asc, desc, eq, inArray } from "drizzle-orm";
-import { productChanges, products, rawMaterials, salesHistory, salesMonthly, type ProductRow, type RawMaterialRow } from "../drizzle/schema";
+import { appSettings, productChanges, products, rawMaterials, salesHistory, salesMonthly, type ProductRow, type RawMaterialRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import seed from "./seed/oldSystem.json";
-import { csvRowToProduct, mergedStock, parseCsv, prepareOldSystemSeed, productIssues, rawNameFromProduct, rawUsage, toCsv, unitsFromRaw, type OldProduct } from "./productsLogic";
+import { csvRowToProduct, DEFAULT_SUPPLY_STATUSES, mergedStock, parseCsv, prepareOldSystemSeed, productIssues, rawNameFromProduct, slugId, toCsv, unitsFromRaw, type OldProduct, type SupplyStatus } from "./productsLogic";
 
 /* ---------- Role (do czasu kont: wybierane przełącznikiem „Podgląd jako”) ---------- */
 export const ROLES = ["biuro", "magazyn", "produkcja", "zakupy"] as const;
@@ -44,6 +44,18 @@ export async function seedProductsIfEmpty() {
   return true;
 }
 
+async function getOpt<T>(key: string, fallback: T): Promise<T> {
+  const d = await db();
+  const v = (await d.select().from(appSettings).where(eq(appSettings.key, key)).limit(1))[0]?.value;
+  try { return v ? JSON.parse(v) as T : fallback; } catch { return fallback; }
+}
+async function setOpt(key: string, value: unknown) {
+  const d = await db();
+  const v = JSON.stringify(value);
+  await d.insert(appSettings).values({ key, value: v }).onConflictDoUpdate({ target: appSettings.key, set: { value: v, updatedAt: new Date() } });
+}
+const BLOCK_KEY = "products.blockReasons", SUPPLY_KEY = "raw.supplyStatuses";
+
 async function logChanges(entity: "product" | "raw", entityId: number, before: Record<string, unknown>, after: Record<string, unknown>, who: string) {
   const d = await db();
   const rows = Object.keys(after).filter(k => k !== "updatedAt" && String(before[k] ?? "") !== String(after[k] ?? "")).map(field => ({ entity, entityId, field, oldValue: before[field] == null ? null : String(before[field]), newValue: after[field] == null ? null : String(after[field]), who }));
@@ -64,7 +76,7 @@ async function latestSalesByEan() {
 function view(p: ProductRow, raw: RawMaterialRow | undefined, sales: ReturnType<Map<string, { catFba: string | null; catFbm: string | null; salesFba30: number; salesFbm30: number }>["get"]>, dup: Set<string>, siblings: number) {
   return {
     ...p,
-    rawMaterial: raw ? { id: raw.id, name: raw.name, stockKg: raw.stockKg, stockUpdatedAt: raw.stockUpdatedAt, sharedWith: siblings } : null,
+    rawMaterial: raw ? { id: raw.id, name: raw.name, stockKg: raw.stockKg, stockUpdatedAt: raw.stockUpdatedAt, sharedWith: siblings, supplyStatus: raw.supplyStatus, supplyNote: raw.supplyNote, supplyEta: raw.supplyEta, supplyUpdatedAt: raw.supplyUpdatedAt, supplyUpdatedBy: raw.supplyUpdatedBy } : null,
     unitsFromRaw: unitsFromRaw(raw?.stockKg ?? null, p.unitWeightG),
     catFba: sales?.catFba ?? null, catFbm: sales?.catFbm ?? null,
     salesFba30: sales?.salesFba30 ?? null, salesFbm30: sales?.salesFbm30 ?? null,
@@ -73,14 +85,14 @@ function view(p: ProductRow, raw: RawMaterialRow | undefined, sales: ReturnType<
 }
 
 const productInput = z.object({
-  ean: z.string().trim().min(8, "EAN musi mieć co najmniej 8 znaków").max(20),
-  namePl: z.string().trim().min(2, "Podaj nazwę PL").max(200),
+  ean: z.string().trim().max(20).optional(),
+  namePl: z.string().trim().max(200).optional(),
   nameDe: z.string().trim().max(200).optional().nullable(),
-  qtyPerSet: z.number().int().min(1).max(100),
+  qtyPerSet: z.number().int().min(1).max(100).optional(),
   unitWeightG: z.number().positive().max(100000).optional().nullable(),
-  vatRate: z.number().int().min(0).max(30),
-  channelFba: z.boolean(),
-  channelFbm: z.boolean(),
+  vatRate: z.number().int().min(0).max(30).optional(),
+  channelFba: z.boolean().optional(),
+  channelFbm: z.boolean().optional(),
   cartonQty: z.number().int().min(0).max(10000).optional().nullable(),
   cartonsPerPallet: z.number().int().min(0).max(1000).optional().nullable(),
   rawMaterialId: z.number().int().positive().optional().nullable(),
@@ -112,7 +124,7 @@ export const productsRouter = router({
       d.select().from(salesMonthly).orderBy(asc(salesMonthly.month)),
     ]);
     const rawById = new Map(raws.map(r => [r.id, r]));
-    const counts = new Map<string, number>(); for (const p of all.filter(x => x.status === "active")) counts.set(p.ean, (counts.get(p.ean) ?? 0) + 1);
+    const counts = new Map<string, number>(); for (const p of all.filter(x => x.status === "active" && x.ean.trim())) counts.set(p.ean, (counts.get(p.ean) ?? 0) + 1);
     const dup = new Set(Array.from(counts).filter(([, n]) => n > 1).map(([e]) => e));
     const usage = new Map<number, number>(); for (const p of all) if (p.rawMaterialId) usage.set(p.rawMaterialId, (usage.get(p.rawMaterialId) ?? 0) + 1);
     const months = Array.from(new Set(monthly.map(m => m.month))).sort().slice(-6);
@@ -121,10 +133,9 @@ export const productsRouter = router({
     return {
       months,
       products: all.map(p => ({ ...view(p, p.rawMaterialId ? rawById.get(p.rawMaterialId) : undefined, sales.get(p.ean), dup, p.rawMaterialId ? (usage.get(p.rawMaterialId) ?? 1) - 1 : 0), spark: spark.get(p.ean) ?? null })),
-      rawMaterials: raws.map(r => {
-        const items = all.filter(p => p.rawMaterialId === r.id && p.status === "active").map(p => { const s = sales.get(p.ean); return { sales30: s ? s.salesFba30 + s.salesFbm30 : null, unitWeightG: p.unitWeightG }; });
-        return { ...r, productCount: usage.get(r.id) ?? 0, ...rawUsage(r.stockKg, items) };
-      }).sort((a, b) => a.name.localeCompare(b.name, "pl")),
+      rawMaterials: raws.map(r => ({ ...r, productCount: usage.get(r.id) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name, "pl")),
+      blockReasons: await getOpt<string[]>(BLOCK_KEY, []),
+      supplyStatuses: await getOpt<SupplyStatus[]>(SUPPLY_KEY, DEFAULT_SUPPLY_STATUSES),
     };
   }),
 
@@ -141,15 +152,16 @@ export const productsRouter = router({
     return { ...view(p, raw, sales, new Set(), siblings.length - 1), siblings: siblings.filter(s => s.id !== p.id), changes: changes.filter(c => c.entity === "product"), monthly, daily };
   }),
 
-  create: protectedProcedure.input(productInput).mutation(async ({ ctx, input }) => {
+  create: protectedProcedure.input(productInput.refine(v => !!(v.namePl?.trim() || v.ean?.trim()), { message: "Wpisz chociaż nazwę albo EAN – resztę możesz uzupełnić później" })).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "dodawać produktów");
     const d = await db();
-    const { newRawMaterialName, rawStockKg, ...data } = input;
+    const { newRawMaterialName, rawStockKg, ...rest } = input;
+    const data = { ...rest, ean: rest.ean ?? "", namePl: rest.namePl ?? "", qtyPerSet: rest.qtyPerSet ?? 1, vatRate: rest.vatRate ?? 7, channelFba: rest.channelFba ?? false, channelFbm: rest.channelFbm ?? false };
     // Bez wybranego surowca zakładamy własny surowiec produktu (nazwa z produktu) – wystarczy wpisać kg.
-    const rawMaterialId = (await resolveRaw(input)) ?? (await d.insert(rawMaterials).values({ name: rawNameFromProduct(input.namePl) }).returning({ id: rawMaterials.id }))[0].id;
+    const rawMaterialId = (await resolveRaw(input)) ?? (await d.insert(rawMaterials).values({ name: rawNameFromProduct(input.namePl || `Surowiec ${input.ean ?? ""}`.trim()) }).returning({ id: rawMaterials.id }))[0].id;
     if (rawStockKg != null) await d.update(rawMaterials).set({ stockKg: rawStockKg, stockUpdatedAt: new Date(), stockUpdatedBy: role }).where(eq(rawMaterials.id, rawMaterialId));
     const res = await d.insert(products).values({ ...data, rawMaterialId, source: "panel" }).returning({ id: products.id });
-    await d.insert(productChanges).values({ entity: "product", entityId: res[0].id, field: "utworzono", newValue: input.namePl, who: role });
+    await d.insert(productChanges).values({ entity: "product", entityId: res[0].id, field: "utworzono", newValue: input.namePl || input.ean || "", who: role });
     return { id: res[0].id };
   }),
 
@@ -228,6 +240,32 @@ export const productsRouter = router({
     return { id: target.id, stockKg, merged: sources.length };
   }),
 
+  /** Zakupy: dostępność surowca (status z własnej listy, komentarz, przewidywana dostawa). */
+  setSupply: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: z.string().max(40).nullable(), note: z.string().trim().max(500).nullable().optional(), eta: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional() })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro", "zakupy"], "zmieniać dostępności surowca");
+    const d = await db();
+    const before = (await d.select().from(rawMaterials).where(eq(rawMaterials.id, input.id)).limit(1))[0];
+    if (!before) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono surowca" });
+    const next = input.status ? { supplyStatus: input.status, supplyNote: input.note || null, supplyEta: input.eta || null } : { supplyStatus: null, supplyNote: null, supplyEta: null };
+    await d.update(rawMaterials).set({ ...next, supplyUpdatedAt: new Date(), supplyUpdatedBy: role }).where(eq(rawMaterials.id, input.id));
+    await logChanges("raw", input.id, before, next, role);
+    return { ok: true };
+  }),
+
+  /** Własne listy: powody wstrzymania zamawiania (biuro) i statusy dostępności surowca (biuro, zakupy). */
+  saveBlockReasons: protectedProcedure.input(z.array(z.string().trim().min(1).max(80)).max(50)).mutation(async ({ ctx, input }) => {
+    requireRole(roleFrom(ctx.req), ["biuro"], "zmieniać listy powodów");
+    await setOpt(BLOCK_KEY, Array.from(new Set(input)));
+    return { ok: true };
+  }),
+  saveSupplyStatuses: protectedProcedure.input(z.array(z.object({ id: z.string().max(40).optional(), label: z.string().trim().min(1).max(60), tone: z.enum(["red", "orange", "blue", "green", "gray"]) })).max(30)).mutation(async ({ ctx, input }) => {
+    requireRole(roleFrom(ctx.req), ["biuro", "zakupy"], "zmieniać statusów dostępności");
+    const out: SupplyStatus[] = [];
+    for (const st of input) out.push({ id: st.id || slugId(st.label, out.map(o => o.id)), label: st.label, tone: st.tone });
+    await setOpt(SUPPLY_KEY, out);
+    return out;
+  }),
+
   rawHistory: protectedProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ input }) => {
     const d = await db();
     return (await d.select().from(productChanges).where(eq(productChanges.entityId, input.id)).orderBy(desc(productChanges.at)).limit(30)).filter(c => c.entity === "raw");
@@ -257,13 +295,12 @@ export const productsRouter = router({
       const { rawMaterial, rawStockKg, ...fields } = r;
       const patch = Object.fromEntries(Object.entries(fields).filter(([k, v]) => v !== undefined && k !== "ean")) as Record<string, unknown>;
       if (!existing) {
-        if (!r.namePl) { result.skipped++; result.errors.push(`Wiersz ${i + 2}: nowy produkt bez nazwy PL`); result.preview.push({ ean: r.ean, name: "—", action: "pominięty", fields: [] }); continue; }
-        result.created++; result.preview.push({ ean: r.ean, name: r.namePl, action: "nowy", fields: Object.keys(patch) });
+        result.created++; result.preview.push({ ean: r.ean, name: r.namePl || "(bez nazwy)", action: "nowy", fields: Object.keys(patch) });
         if (input.apply) {
-          const rawName = rawMaterial || rawNameFromProduct(r.namePl);
+          const rawName = rawMaterial || rawNameFromProduct(r.namePl || `Surowiec ${r.ean}`);
           const rawId = (rawMaterial ? rawByName.get(rawMaterial.toLocaleLowerCase("pl-PL"))?.id : undefined) ?? (await d.insert(rawMaterials).values({ name: rawName, stockKg: rawStockKg ?? null, stockUpdatedAt: rawStockKg != null ? new Date() : null, stockUpdatedBy: rawStockKg != null ? role : null }).returning({ id: rawMaterials.id }))[0].id;
-          const res = await d.insert(products).values({ ean: r.ean, namePl: r.namePl, nameDe: r.nameDe ?? null, qtyPerSet: r.qtyPerSet ?? 1, unitWeightG: r.unitWeightG ?? null, vatRate: r.vatRate ?? 7, channelFba: r.channelFba ?? false, channelFbm: r.channelFbm ?? true, cartonQty: r.cartonQty ?? null, cartonsPerPallet: r.cartonsPerPallet ?? null, rawMaterialId: rawId, notes: r.notes ?? null, orderBlocked: r.orderBlocked ?? false, orderBlockReason: r.orderBlockReason ?? null, source: "import CSV" }).returning({ id: products.id });
-          await d.insert(productChanges).values({ entity: "product", entityId: res[0].id, field: "utworzono (import CSV)", newValue: r.namePl, who: role });
+          const res = await d.insert(products).values({ ean: r.ean, namePl: r.namePl ?? "", nameDe: r.nameDe ?? null, qtyPerSet: r.qtyPerSet ?? 1, unitWeightG: r.unitWeightG ?? null, vatRate: r.vatRate ?? 7, channelFba: r.channelFba ?? false, channelFbm: r.channelFbm ?? true, cartonQty: r.cartonQty ?? null, cartonsPerPallet: r.cartonsPerPallet ?? null, rawMaterialId: rawId, notes: r.notes ?? null, orderBlocked: r.orderBlocked ?? false, orderBlockReason: r.orderBlockReason ?? null, source: "import CSV" }).returning({ id: products.id });
+          await d.insert(productChanges).values({ entity: "product", entityId: res[0].id, field: "utworzono (import CSV)", newValue: r.namePl || r.ean, who: role });
         }
         continue;
       }

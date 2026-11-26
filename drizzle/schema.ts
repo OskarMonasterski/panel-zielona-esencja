@@ -97,6 +97,12 @@ export const rawMaterials = sqliteTable("rawMaterials", {
   stockKg: real("stockKg"),
   stockUpdatedAt: ts("stockUpdatedAt"),
   stockUpdatedBy: text("stockUpdatedBy"),
+  /** Dostępność od zakupów: id statusu z listy (np. „W dostawie”), komentarz i przewidywana data dostawy. */
+  supplyStatus: text("supplyStatus"),
+  supplyNote: text("supplyNote"),
+  supplyEta: text("supplyEta"),
+  supplyUpdatedAt: ts("supplyUpdatedAt"),
+  supplyUpdatedBy: text("supplyUpdatedBy"),
   notes: text("notes"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
   updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),

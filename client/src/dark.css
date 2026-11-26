@@ -450,7 +450,7 @@ html.dark .block-banner { border: 1px solid #402926; background: #4b1b16; color:
 html.dark .block-banner span { color: #d9a5a0; }
 html.dark .block-link { color: #e59b95; }
 html.dark .block-form { border: 1px solid #402926; background: #261917; }
-html.dark .block-form input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .block-form > input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
 html.dark .note-box { border: 1px solid #403a26; background: #4b4116; }
 html.dark .note-head { color: #efd48a; }
 html.dark .note-edit { color: #8fd94a; }
@@ -479,3 +479,22 @@ html.dark .raw-foot { color: #9cb3a2; }
 html.dark .raw-table td.cov-ok { color: #8fd94a; }
 html.dark .raw-table td.cov-warn { color: #f5c584; }
 html.dark .raw-table td.cov-bad { color: #e59995; }
+html.dark .tone-red { background: #4b1c16; color: #e59b95; }
+html.dark .tone-orange { background: #4b3616; color: #f5c284; }
+html.dark .tone-blue { background: #162d4b; color: #9bb8de; }
+html.dark .tone-green { background: #23461a; color: #8fd94a; }
+html.dark .tone-gray { background: #1c2617; color: #b8c5bb; }
+html.dark .supply-meta { color: #a7b4aa; }
+html.dark .supply-editor { border: 1px solid #26392d; background: #12221a; }
+html.dark .supply-opt { border: 1px solid #26392d; background: #12221a; color: #bbd0c2; }
+html.dark .supply-fields input, html.dark .status-row input, html.dark .status-row select { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .supply-fields label { color: #b4c6b9; }
+html.dark .reason-chip { border: 1px solid #26392d; background: #12221a; }
+html.dark .reason-chip button { color: #bbd0c2; }
+html.dark .reason-chip .x { border-left: 1px solid #26392d; color: #a2afa5; }
+html.dark .reason-chip .x:hover { color: #e59995; background: #4b1b16; }
+html.dark .reason-chip.on { background: #23461a; }
+html.dark .block-remember { color: #b4c6b9; }
+html.dark .pf-optional { color: #a4baa9; }
+html.dark .raw-prod b { color: #a9d0b4; }
+html.dark .prod-name.muted { color: #a2afa5; }

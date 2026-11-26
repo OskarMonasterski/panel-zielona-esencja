@@ -38,7 +38,7 @@ describe("pomocnicze", () => {
     expect(unitsFromRaw(null, 500)).toBeNull();
   });
   it("braki w danych", () => {
-    const issues = productIssues({ ean: "1", nameDe: null, unitWeightG: null, cartonQty: null, cartonsPerPallet: 8, channelFba: true, notes: null }, { stockKg: null }, new Set(["1"]));
+    const issues = productIssues({ ean: "1", namePl: "Mąka", nameDe: null, unitWeightG: null, cartonQty: null, cartonsPerPallet: 8, channelFba: true, notes: null }, { stockKg: null }, new Set(["1"]));
     expect(issues).toEqual(["noWeight", "noCarton", "noRawStock", "duplicateEan", "noNameDe"]);
   });
   it("CSV: eksport i ponowny import dają te same dane", () => {
@@ -53,4 +53,14 @@ describe("surowce i trendy", () => {
   it("sumuje stany przy łączeniu", () => { expect(mergedStock([10, null, 5.5])).toBe(15.5); expect(mergedStock([null, null])).toBeNull(); });
   it("liczy zmianę m/m", () => { expect(monthChanges([100, 120, 90, 0, 50])).toEqual([null, 20, -25, -100, null]); });
   it("liczy zużycie i pokrycie", () => { expect(rawUsage(300, [{ sales30: 200, unitWeightG: 1000 }, { sales30: 50, unitWeightG: 3000 }])).toEqual({ usage30Kg: 350, coverageDays: 25 }); expect(rawUsage(null, [{ sales30: 1, unitWeightG: 1 }]).coverageDays).toBeNull(); });
+});
+
+describe("statusy", () => {
+  it("tworzy id z polskiej nazwy bez kolizji", async () => { const { slugId } = await import("./productsLogic"); expect(slugId("Brak dokumentów", [])).toBe("brak-dokumentow"); expect(slugId("Brak dokumentów", ["brak-dokumentow"])).toBe("brak-dokumentow-2"); expect(slugId("Łódź", [])).toBe("lodz"); });
+});
+
+describe("opcjonalne pola", () => {
+  it("pusty produkt dostaje braki nazwy i EAN, bez duplikatu", () => {
+    expect(productIssues({ ean: "", namePl: "", nameDe: "x", unitWeightG: 1, cartonQty: 1, cartonsPerPallet: 1, channelFba: false, notes: null }, { stockKg: 1 }, new Set([""]))).toEqual(["noName", "noEan"]);
+  });
 });

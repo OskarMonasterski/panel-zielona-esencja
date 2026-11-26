@@ -13,3 +13,8 @@ html.dark .seg button.on { background: #24382c; color: #e4f3e0; }
 html.dark .chart-legend { color: #e3ebe5; }
 html.dark .spark i { background: #4f7f57; }
 html.dark .spark i:last-child { background: #7cc84a; }
+html.dark .tone-red { background: #4a1f1b; color: #ffb4ab; }
+html.dark .tone-orange { background: #47300f; color: #ffc98a; }
+html.dark .tone-blue { background: #1c2f4a; color: #a9c7f5; }
+html.dark .tone-green { background: #1d3a20; color: #9fdc8a; }
+html.dark .tone-gray { background: #2a312c; color: #c3ccc5; }

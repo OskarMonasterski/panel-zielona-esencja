@@ -621,7 +621,7 @@ a.sc-kpi:hover { background: #f4faf1; }
 .block-link:hover { text-decoration: underline; }
 .block-form { margin: 0 0 12px; padding: 12px; border: 1px solid #f3c2bc; border-radius: 12px; background: #fff8f7; font-size: 12.5px; }
 .block-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.block-form input { width: 100%; padding: 8px 10px; border: 1px solid #d5e0d1; border-radius: 9px; background: #fff; color: #102120; font: inherit; font-size: 13px; }
+.block-form > input { width: 100%; padding: 8px 10px; border: 1px solid #d5e0d1; border-radius: 9px; background: #fff; color: #102120; font: inherit; font-size: 13px; }
 .block-form .pc-actions { margin-top: 10px; }
 .note-box { margin: 0 0 12px; padding: 11px 13px; border: 1px solid #f0e2b0; border-radius: 12px; background: #fffbea; font-size: 12.5px; }
 .note-head { display: flex; align-items: center; gap: 6px; color: #6d5106; font-size: 12px; }
@@ -662,3 +662,40 @@ a.sc-kpi:hover { background: #f4faf1; }
 @media (max-width: 720px) { .raw-kpis { grid-template-columns: 1fr; } }
 .block-link { display: flex; width: max-content; margin: 0 0 12px; }
 .raw-table td.cov-ok { color: #1A791F; } .raw-table td.cov-warn { color: #a35d00; } .raw-table td.cov-bad { color: #b3261e; }
+
+/* ---- Dostępność surowca, własne statusy ---- */
+.supply-badge { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.supply-badge em { font-style: normal; font-weight: 600; }
+td .supply-badge { margin-top: 3px; }
+.tone-red { background: #fde4e1; color: #a1251b; }
+.tone-orange { background: #fdebd0; color: #8a4b00; }
+.tone-blue { background: #e2ebf7; color: #234f8a; }
+.tone-green { background: #e3f3df; color: #1A791F; }
+.tone-gray { background: #eceeeb; color: #4b5a4f; }
+.supply-cell { min-width: 230px; }
+.supply-cell .note-edit { margin-left: 8px; }
+.supply-meta { display: block; margin-top: 3px; color: #7a8d7e; font-size: 10.5px; }
+.supply-editor { margin-top: 8px; padding: 10px; border: 1px solid #dce7d9; border-radius: 10px; background: #fff; }
+.supply-cell .supply-editor { margin-top: 0; min-width: 320px; }
+.supply-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.supply-opt { padding: 5px 10px; border: 1px solid #dce7d9; border-radius: 8px; background: #fff; color: #33493a; font-size: 12px; font-weight: 800; cursor: pointer; }
+.supply-opt.on { outline: 2px solid #1A791F; outline-offset: 1px; }
+.supply-fields { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.supply-fields > input { flex: 1 1 220px; }
+.supply-fields input, .status-row input, .status-row select { height: 32px; padding: 0 9px; border: 1px solid #d5e0d1; border-radius: 8px; background: #fff; color: #102120; font: inherit; font-size: 12.5px; }
+.supply-fields label { display: inline-flex; align-items: center; gap: 6px; color: #4b6352; font-size: 12px; font-weight: 700; }
+.supply-editor .pc-actions { margin-top: 8px; }
+.pc-supply { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.status-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.status-row { display: grid; grid-template-columns: 170px minmax(0,1fr) 140px 34px; align-items: center; gap: 8px; }
+.reason-chip { display: inline-flex; align-items: center; border: 1px solid #dce7d9; border-radius: 8px; background: #fff; overflow: hidden; }
+.reason-chip button { padding: 5px 9px; border: 0; background: transparent; color: #33493a; font-size: 12px; font-weight: 800; cursor: pointer; }
+.reason-chip .x { padding: 5px 6px; border-left: 1px solid #edf1eb; color: #8a9a8e; }
+.reason-chip .x:hover { color: #b3261e; background: #fdecea; }
+.reason-chip.on { border-color: #1A791F; background: #e3f3df; }
+.block-empty { display: block; margin: 6px 0 8px; }
+.block-remember { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: #4b6352; font-size: 12px; font-weight: 700; }
+.pf-optional { margin-right: auto; color: #5d7564; font-size: 11.5px; }
+.raw-prod b { font-weight: 800; color: #1d3b25; }
+.prod-name.muted { color: #8a9a8e; font-style: italic; }
+@media (max-width: 720px) { .status-row { grid-template-columns: 1fr 1fr; } }
