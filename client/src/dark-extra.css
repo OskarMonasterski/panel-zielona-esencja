@@ -11,3 +11,5 @@ html.dark .dash-topbar h1 span { color: #7BCF21; }
 html.dark .cat-a { background: #2f8f2a; color: #fff; }
 html.dark .seg button.on { background: #24382c; color: #e4f3e0; }
 html.dark .chart-legend { color: #e3ebe5; }
+html.dark .spark i { background: #4f7f57; }
+html.dark .spark i:last-child { background: #7cc84a; }

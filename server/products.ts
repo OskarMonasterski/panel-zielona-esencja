@@ -5,7 +5,7 @@ import { productChanges, products, rawMaterials, salesHistory, salesMonthly, typ
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import seed from "./seed/oldSystem.json";
-import { csvRowToProduct, parseCsv, prepareOldSystemSeed, productIssues, toCsv, unitsFromRaw, type OldProduct } from "./productsLogic";
+import { csvRowToProduct, mergedStock, parseCsv, prepareOldSystemSeed, productIssues, rawNameFromProduct, rawUsage, toCsv, unitsFromRaw, type OldProduct } from "./productsLogic";
 
 /* ---------- Role (do czasu kont: wybierane przełącznikiem „Podgląd jako”) ---------- */
 export const ROLES = ["biuro", "magazyn", "produkcja", "zakupy"] as const;
@@ -31,7 +31,8 @@ export async function seedProductsIfEmpty() {
   const prepared = prepareOldSystemSeed(seed.products as OldProduct[]);
   const rawIds = new Map<string, number>();
   for (const r of prepared.rawMaterials) {
-    const res = await d.insert(rawMaterials).values({ name: r.name, stockKg: r.stockKg, stockUpdatedBy: r.stockKg != null ? "stara strona" : null, stockUpdatedAt: r.stockKg != null ? new Date("2026-11-26T08:00:00") : null }).returning({ id: rawMaterials.id });
+    // Stany surowca celowo puste – zespół wpisuje je od nowa (decyzja z 26.11).
+    const res = await d.insert(rawMaterials).values({ name: r.name, stockKg: null }).returning({ id: rawMaterials.id });
     rawIds.set(r.key, res[0].id);
   }
   for (let i = 0; i < prepared.products.length; i += 100) {
@@ -85,6 +86,10 @@ const productInput = z.object({
   rawMaterialId: z.number().int().positive().optional().nullable(),
   newRawMaterialName: z.string().trim().max(200).optional().nullable(),
   notes: z.string().trim().max(2000).optional().nullable(),
+  orderBlocked: z.boolean().optional(),
+  orderBlockReason: z.string().trim().max(500).optional().nullable(),
+  /** Stan surowca w kg wpisany od razu przy produkcie (opcjonalnie). */
+  rawStockKg: z.number().min(0).max(1_000_000).optional().nullable(),
 });
 
 async function resolveRaw(input: { rawMaterialId?: number | null; newRawMaterialName?: string | null }) {
@@ -116,7 +121,10 @@ export const productsRouter = router({
     return {
       months,
       products: all.map(p => ({ ...view(p, p.rawMaterialId ? rawById.get(p.rawMaterialId) : undefined, sales.get(p.ean), dup, p.rawMaterialId ? (usage.get(p.rawMaterialId) ?? 1) - 1 : 0), spark: spark.get(p.ean) ?? null })),
-      rawMaterials: raws.map(r => ({ ...r, productCount: usage.get(r.id) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name, "pl")),
+      rawMaterials: raws.map(r => {
+        const items = all.filter(p => p.rawMaterialId === r.id && p.status === "active").map(p => { const s = sales.get(p.ean); return { sales30: s ? s.salesFba30 + s.salesFbm30 : null, unitWeightG: p.unitWeightG }; });
+        return { ...r, productCount: usage.get(r.id) ?? 0, ...rawUsage(r.stockKg, items) };
+      }).sort((a, b) => a.name.localeCompare(b.name, "pl")),
     };
   }),
 
@@ -136,8 +144,10 @@ export const productsRouter = router({
   create: protectedProcedure.input(productInput).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "dodawać produktów");
     const d = await db();
-    const { newRawMaterialName, ...data } = input;
-    const rawMaterialId = await resolveRaw(input);
+    const { newRawMaterialName, rawStockKg, ...data } = input;
+    // Bez wybranego surowca zakładamy własny surowiec produktu (nazwa z produktu) – wystarczy wpisać kg.
+    const rawMaterialId = (await resolveRaw(input)) ?? (await d.insert(rawMaterials).values({ name: rawNameFromProduct(input.namePl) }).returning({ id: rawMaterials.id }))[0].id;
+    if (rawStockKg != null) await d.update(rawMaterials).set({ stockKg: rawStockKg, stockUpdatedAt: new Date(), stockUpdatedBy: role }).where(eq(rawMaterials.id, rawMaterialId));
     const res = await d.insert(products).values({ ...data, rawMaterialId, source: "panel" }).returning({ id: products.id });
     await d.insert(productChanges).values({ entity: "product", entityId: res[0].id, field: "utworzono", newValue: input.namePl, who: role });
     return { id: res[0].id };
@@ -148,8 +158,9 @@ export const productsRouter = router({
     const d = await db();
     const before = (await d.select().from(products).where(eq(products.id, input.id)).limit(1))[0];
     if (!before) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono produktu" });
-    const { id, newRawMaterialName, ...patch } = input;
+    const { id, newRawMaterialName, rawStockKg, ...patch } = input;
     const next: Record<string, unknown> = { ...patch };
+    if (patch.orderBlocked === false) next.orderBlockReason = null;
     if (newRawMaterialName || input.rawMaterialId !== undefined) next.rawMaterialId = await resolveRaw(input);
     await d.update(products).set(next).where(eq(products.id, id));
     const changed = await logChanges("product", id, before, next, role);
@@ -186,6 +197,37 @@ export const productsRouter = router({
     return { id: res[0].id };
   }),
 
+  /** Wstrzymanie / wznowienie zamawiania produktu z powodem. */
+  setOrderBlock: protectedProcedure.input(z.object({ id: z.number().int().positive(), blocked: z.boolean(), reason: z.string().trim().max(500).optional().nullable() })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "wstrzymywać zamawiania");
+    const d = await db();
+    const before = (await d.select().from(products).where(eq(products.id, input.id)).limit(1))[0];
+    if (!before) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono produktu" });
+    const next = { orderBlocked: input.blocked, orderBlockReason: input.blocked ? (input.reason || null) : null };
+    await d.update(products).set(next).where(eq(products.id, input.id));
+    await logChanges("product", input.id, before, next, role);
+    return { ok: true };
+  }),
+
+  /** Łączenie zdublowanych surowców: produkty przechodzą do surowca docelowego, stany się sumują. */
+  mergeRaw: protectedProcedure.input(z.object({ targetId: z.number().int().positive(), sourceIds: z.array(z.number().int().positive()).min(1).max(50), name: z.string().trim().min(2).max(200).optional() })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro", "zakupy"], "łączyć surowców");
+    const d = await db();
+    const ids = Array.from(new Set([input.targetId, ...input.sourceIds]));
+    const rows = await d.select().from(rawMaterials).where(inArray(rawMaterials.id, ids));
+    const target = rows.find(r => r.id === input.targetId);
+    if (!target || rows.length !== ids.length) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono któregoś surowca" });
+    const sources = rows.filter(r => r.id !== target.id);
+    if (!sources.length) throw new TRPCError({ code: "BAD_REQUEST", message: "Zaznacz co najmniej dwa surowce" });
+    const stockKg = mergedStock(rows.map(r => r.stockKg));
+    const name = input.name || target.name;
+    await d.update(products).set({ rawMaterialId: target.id }).where(inArray(products.rawMaterialId, sources.map(s => s.id)));
+    await d.update(rawMaterials).set({ name, stockKg, stockUpdatedAt: stockKg != target.stockKg ? new Date() : target.stockUpdatedAt, stockUpdatedBy: stockKg != target.stockKg ? role : target.stockUpdatedBy }).where(eq(rawMaterials.id, target.id));
+    await d.delete(rawMaterials).where(inArray(rawMaterials.id, sources.map(s => s.id)));
+    await d.insert(productChanges).values({ entity: "raw", entityId: target.id, field: "połączono", oldValue: sources.map(s => `${s.name}${s.stockKg != null ? ` (${s.stockKg} kg)` : ""}`).join(", "), newValue: `${name}${stockKg != null ? ` (${stockKg} kg)` : ""}`, who: role });
+    return { id: target.id, stockKg, merged: sources.length };
+  }),
+
   rawHistory: protectedProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ input }) => {
     const d = await db();
     return (await d.select().from(productChanges).where(eq(productChanges.entityId, input.id)).orderBy(desc(productChanges.at)).limit(30)).filter(c => c.entity === "raw");
@@ -218,9 +260,9 @@ export const productsRouter = router({
         if (!r.namePl) { result.skipped++; result.errors.push(`Wiersz ${i + 2}: nowy produkt bez nazwy PL`); result.preview.push({ ean: r.ean, name: "—", action: "pominięty", fields: [] }); continue; }
         result.created++; result.preview.push({ ean: r.ean, name: r.namePl, action: "nowy", fields: Object.keys(patch) });
         if (input.apply) {
-          let rawId: number | null = null;
-          if (rawMaterial) rawId = rawByName.get(rawMaterial.toLocaleLowerCase("pl-PL"))?.id ?? (await d.insert(rawMaterials).values({ name: rawMaterial, stockKg: rawStockKg ?? null }).returning({ id: rawMaterials.id }))[0].id;
-          const res = await d.insert(products).values({ ean: r.ean, namePl: r.namePl, nameDe: r.nameDe ?? null, qtyPerSet: r.qtyPerSet ?? 1, unitWeightG: r.unitWeightG ?? null, vatRate: r.vatRate ?? 7, channelFba: r.channelFba ?? false, channelFbm: r.channelFbm ?? true, cartonQty: r.cartonQty ?? null, cartonsPerPallet: r.cartonsPerPallet ?? null, rawMaterialId: rawId, notes: r.notes ?? null, source: "import CSV" }).returning({ id: products.id });
+          const rawName = rawMaterial || rawNameFromProduct(r.namePl);
+          const rawId = (rawMaterial ? rawByName.get(rawMaterial.toLocaleLowerCase("pl-PL"))?.id : undefined) ?? (await d.insert(rawMaterials).values({ name: rawName, stockKg: rawStockKg ?? null, stockUpdatedAt: rawStockKg != null ? new Date() : null, stockUpdatedBy: rawStockKg != null ? role : null }).returning({ id: rawMaterials.id }))[0].id;
+          const res = await d.insert(products).values({ ean: r.ean, namePl: r.namePl, nameDe: r.nameDe ?? null, qtyPerSet: r.qtyPerSet ?? 1, unitWeightG: r.unitWeightG ?? null, vatRate: r.vatRate ?? 7, channelFba: r.channelFba ?? false, channelFbm: r.channelFbm ?? true, cartonQty: r.cartonQty ?? null, cartonsPerPallet: r.cartonsPerPallet ?? null, rawMaterialId: rawId, notes: r.notes ?? null, orderBlocked: r.orderBlocked ?? false, orderBlockReason: r.orderBlockReason ?? null, source: "import CSV" }).returning({ id: products.id });
           await d.insert(productChanges).values({ entity: "product", entityId: res[0].id, field: "utworzono (import CSV)", newValue: r.namePl, who: role });
         }
         continue;

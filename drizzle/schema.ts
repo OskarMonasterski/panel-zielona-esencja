@@ -117,6 +117,9 @@ export const products = sqliteTable("products", {
   cartonsPerPallet: integer("cartonsPerPallet"),
   rawMaterialId: integer("rawMaterialId"),
   status: text("status", { enum: ["active", "archived"] }).notNull().default("active"),
+  /** Wstrzymane zamawianie (np. brak dokumentów, nieopłacalny) – z powodem widocznym przy produkcie. */
+  orderBlocked: integer("orderBlocked", { mode: "boolean" }).notNull().default(false),
+  orderBlockReason: text("orderBlockReason"),
   notes: text("notes"),
   source: text("source"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),

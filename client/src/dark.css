@@ -437,3 +437,45 @@ html.dark .stock-input.dirty { background: #262117; }
 html.dark .raw-prod { background: #1d2617; }
 html.dark .raw-prod small { color: #a4baa9; }
 html.dark .raw-new { border: 1px solid #26392d; background: #12221a; }
+html.dark .sc-select { border: 1px solid #26392d; background: #12221a; color: #bbd0c2; }
+html.dark .sc-chip.on { background: #23461a; color: #92e89e; }
+html.dark .up { color: #8fd94a; }
+html.dark .down { color: #e59995; }
+html.dark .flat { color: #9cb3a2; }
+html.dark .block-chip { background: #4b1c16; color: #e59b95; }
+html.dark .note-chip { background: rgba(235,165,50,.16); color: #efd48a; }
+html.dark .pm-table tr.blocked td { background: #261717; }
+html.dark .pm-table tr.blocked .prod-name { color: #acb7af; }
+html.dark .block-banner { border: 1px solid #402926; background: #4b1b16; color: #e69a94; }
+html.dark .block-banner span { color: #d9a5a0; }
+html.dark .block-link { color: #e59b95; }
+html.dark .block-form { border: 1px solid #402926; background: #261917; }
+html.dark .block-form input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .note-box { border: 1px solid #403a26; background: #4b4116; }
+html.dark .note-head { color: #efd48a; }
+html.dark .note-edit { color: #8fd94a; }
+html.dark .note-box p { color: #cccaad; }
+html.dark .note-box p.muted { color: #bdb89e; }
+html.dark .note-box textarea { border: 1px solid #403b26; background: #12221a; color: #e3ebe5; }
+html.dark .pc-raw-name-inline { color: #e4f3e0; }
+html.dark .mom-table th { color: #9cb3a2; }
+html.dark .mom-table td { border-top: 1px solid #26392d; }
+html.dark .pf-hint { color: #a4baa9; }
+html.dark .raw-kpi { border: 1px solid #26392d; background: #12221a; color: #bbd0c2; }
+html.dark .raw-kpi b { color: #e4f3e0; }
+html.dark .raw-kpi.warn b { color: #e59995; }
+html.dark .merge-bar { border: 1px solid #2b4026; background: #1b2617; color: #a9d0b4; }
+html.dark .merge-bar > svg { color: #8fd94a; }
+html.dark .merge-main span { color: #b4c6b9; }
+html.dark .merge-bar select, html.dark .merge-bar input { border: 1px solid #2c3f27; background: #12221a; color: #e3ebe5; }
+html.dark .merge-hint { color: #a4baa9; }
+html.dark .raw-table tr.selected td { background: #1b2617; }
+html.dark .dupe-chip { border: 1px solid #403826; background: #4b3d16; color: #f5d484; }
+html.dark .cov-ok { color: #8fd94a; }
+html.dark .cov-warn { color: #f5c584; }
+html.dark .cov-bad { color: #e59995; }
+html.dark .raw-prod.blocked { background: #4b1c16; color: #e69a94; }
+html.dark .raw-foot { color: #9cb3a2; }
+html.dark .raw-table td.cov-ok { color: #8fd94a; }
+html.dark .raw-table td.cov-warn { color: #f5c584; }
+html.dark .raw-table td.cov-bad { color: #e59995; }

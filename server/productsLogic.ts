@@ -88,6 +88,24 @@ export function productIssues(p: { ean: string; nameDe: string | null; unitWeigh
 }
 
 /** Ile sztuk produktu da się zrobić z surowca na stanie. */
+/** Zmiana procentowa miesiąc do miesiąca (null, gdy poprzedni miesiąc = 0). */
+export function monthChanges(values: number[]) {
+  return values.map((v, i) => i === 0 || !values[i - 1] ? null : Math.round(((v - values[i - 1]) / values[i - 1]) * 1000) / 10);
+}
+
+/** Zużycie surowca: kg w 30 dni = sprzedaż 30 dni × waga sztuki; na ile dni wystarczy stan. */
+export function rawUsage(stockKg: number | null, items: Array<{ sales30: number | null; unitWeightG: number | null }>) {
+  const usage30Kg = Math.round(items.reduce((s, it) => s + ((it.sales30 ?? 0) * (it.unitWeightG ?? 0)) / 1000, 0) * 10) / 10;
+  const coverageDays = stockKg == null || usage30Kg <= 0 ? null : Math.floor(stockKg / (usage30Kg / 30));
+  return { usage30Kg, coverageDays };
+}
+
+/** Łączenie surowców: stany się sumują (puste pomijamy; wszystkie puste = brak stanu). */
+export function mergedStock(stocks: Array<number | null>) {
+  const known = stocks.filter((s): s is number => s != null);
+  return known.length ? Math.round(known.reduce((a, b) => a + b, 0) * 1000) / 1000 : null;
+}
+
 export function unitsFromRaw(stockKg: number | null, unitWeightG: number | null) {
   if (stockKg == null || !unitWeightG) return null;
   return Math.floor((stockKg * 1000) / unitWeightG);
@@ -97,7 +115,7 @@ export function unitsFromRaw(stockKg: number | null, unitWeightG: number | null)
 export const CSV_COLUMNS = [
   ["ean", "EAN"], ["namePl", "Nazwa PL"], ["nameDe", "Nazwa DE"], ["qtyPerSet", "Szt. w zestawie"], ["unitWeightG", "Waga 1 szt. (g)"],
   ["vatRate", "VAT %"], ["channelFba", "FBA (tak/nie)"], ["channelFbm", "FBM (tak/nie)"], ["cartonQty", "Szt. w kartonie"], ["cartonsPerPallet", "Kartonów na palecie"],
-  ["rawMaterial", "Surowiec"], ["rawStockKg", "Stan surowca (kg)"], ["status", "Status"], ["notes", "Uwagi"],
+  ["rawMaterial", "Surowiec"], ["rawStockKg", "Stan surowca (kg)"], ["status", "Status"], ["orderBlocked", "Wstrzymane zamawianie (tak/nie)"], ["orderBlockReason", "Powód wstrzymania"], ["notes", "Uwagi"],
 ] as const;
 
 export function toCsv(rows: Array<Record<string, unknown>>) {
@@ -152,6 +170,8 @@ export function csvRowToProduct(r: Record<string, string>) {
     cartonsPerPallet: num(r.cartonsPerPallet),
     rawMaterial: r.rawMaterial?.trim() || undefined,
     rawStockKg: num(r.rawStockKg),
+    orderBlocked: bool(r.orderBlocked),
+    orderBlockReason: r.orderBlockReason?.trim() || undefined,
     notes: r.notes?.trim() || undefined,
   };
 }

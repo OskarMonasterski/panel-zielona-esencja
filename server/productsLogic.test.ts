@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import seed from "./seed/oldSystem.json";
 import { csvRowToProduct, namesLookSwapped, parseCsv, prepareOldSystemSeed, productIssues, rawNameFromProduct, toCsv, unitsFromRaw, type OldProduct } from "./productsLogic";
+import { mergedStock, monthChanges, rawUsage } from "./productsLogic";
 
 describe("import ze starej strony", () => {
   const prepared = prepareOldSystemSeed(seed.products as OldProduct[]);
@@ -46,4 +47,10 @@ describe("pomocnicze", () => {
     expect(rows[0]).toMatchObject({ ean: "123", namePl: "Mąka; test", channelFba: "tak" });
     expect(csvRowToProduct(rows[0])).toMatchObject({ ean: "123", qtyPerSet: 2, unitWeightG: 500, channelFba: true, channelFbm: false, rawStockKg: 10.5 });
   });
+});
+
+describe("surowce i trendy", () => {
+  it("sumuje stany przy łączeniu", () => { expect(mergedStock([10, null, 5.5])).toBe(15.5); expect(mergedStock([null, null])).toBeNull(); });
+  it("liczy zmianę m/m", () => { expect(monthChanges([100, 120, 90, 0, 50])).toEqual([null, 20, -25, -100, null]); });
+  it("liczy zużycie i pokrycie", () => { expect(rawUsage(300, [{ sales30: 200, unitWeightG: 1000 }, { sales30: 50, unitWeightG: 3000 }])).toEqual({ usage30Kg: 350, coverageDays: 25 }); expect(rawUsage(null, [{ sales30: 1, unitWeightG: 1 }]).coverageDays).toBeNull(); });
 });

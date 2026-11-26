@@ -36,6 +36,13 @@
       "when": 1795680754692,
       "tag": "0004_menedzer_produktow",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795682184040,
+      "tag": "0005_wstrzymane_zamawianie",
+      "breakpoints": true
     }
   ]
 }
