@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // SQLite (lokalna baza). Kolumny dziesiętne trzymamy jako tekst, tak jak zwracał je MySQL.
 const ts = (name: string) => integer(name, { mode: "timestamp" });
@@ -90,6 +90,61 @@ export const alerts = sqliteTable("alerts", {
   readAt: ts("readAt"),
 }, table => [uniqueIndex("alerts_dedupe").on(table.dedupeKey)]);
 
+/** Surowiec – z jednego surowca może powstawać kilka produktów (np. gluten 1 kg i wiadro 3 kg). */
+export const rawMaterials = sqliteTable("rawMaterials", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  stockKg: real("stockKg"),
+  stockUpdatedAt: ts("stockUpdatedAt"),
+  stockUpdatedBy: text("stockUpdatedBy"),
+  notes: text("notes"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+});
+
+/** Produkt (Menedżer produktów). Waga sztuki w gramach; potrzeba surowca = waga × liczba sztuk. */
+export const products = sqliteTable("products", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ean: text("ean").notNull(),
+  namePl: text("namePl").notNull(),
+  nameDe: text("nameDe"),
+  qtyPerSet: integer("qtyPerSet").notNull().default(1),
+  unitWeightG: real("unitWeightG"),
+  vatRate: integer("vatRate").notNull().default(7),
+  channelFba: integer("channelFba", { mode: "boolean" }).notNull().default(false),
+  channelFbm: integer("channelFbm", { mode: "boolean" }).notNull().default(true),
+  cartonQty: integer("cartonQty"),
+  cartonsPerPallet: integer("cartonsPerPallet"),
+  rawMaterialId: integer("rawMaterialId"),
+  status: text("status", { enum: ["active", "archived"] }).notNull().default("active"),
+  notes: text("notes"),
+  source: text("source"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+});
+
+/** Historia zmian produktów i surowców (kto, co, kiedy). */
+export const productChanges = sqliteTable("productChanges", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  entity: text("entity", { enum: ["product", "raw"] }).notNull(),
+  entityId: integer("entityId").notNull(),
+  field: text("field").notNull(),
+  oldValue: text("oldValue"),
+  newValue: text("newValue"),
+  who: text("who"),
+  at: ts("at").$defaultFn(() => new Date()),
+});
+
+/** Sprzedaż miesięczna produktu (raporty Sellasist / stara strona) – do trendów i sezonowości. */
+export const salesMonthly = sqliteTable("salesMonthly", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ean: text("ean").notNull(),
+  month: text("month").notNull(),
+  fba: integer("fba").notNull().default(0),
+  fbm: integer("fbm").notNull().default(0),
+  source: text("source"),
+}, table => [uniqueIndex("salesMonthly_ean_month").on(table.ean, table.month)]);
+
 /** Proste ustawienia aplikacji (klucz → wartość). */
 export const appSettings = sqliteTable("appSettings", {
   key: text("key").primaryKey(),
@@ -109,3 +164,7 @@ export type SalesHistoryRow = typeof salesHistory.$inferSelect;
 export type InsertSalesHistoryRow = typeof salesHistory.$inferInsert;
 export type AlertRow = typeof alerts.$inferSelect;
 export type InsertAlertRow = typeof alerts.$inferInsert;
+export type ProductRow = typeof products.$inferSelect;
+export type InsertProductRow = typeof products.$inferInsert;
+export type RawMaterialRow = typeof rawMaterials.$inferSelect;
+export type InsertRawMaterialRow = typeof rawMaterials.$inferInsert;

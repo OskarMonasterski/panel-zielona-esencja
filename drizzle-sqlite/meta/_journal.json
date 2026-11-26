@@ -29,6 +29,13 @@
       "when": 1795674739106,
       "tag": "0003_powiadomienia",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795680754692,
+      "tag": "0004_menedzer_produktow",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,8 @@ import { Link, useLocation } from "wouter";
 import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Plus, Search, ShieldAlert, Sun, X } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
+import { ROLES, useRole } from "@/hooks/useRole";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 
@@ -10,6 +12,7 @@ import { trpc } from "@/lib/trpc";
 export const MODULES = [
   { href: "/", label: "Pulpit", icon: LayoutDashboard },
   { href: "/sprzedaz", label: "Sprzedaż FBA / FBM", icon: ChartLine },
+  { href: "/produkty", label: "Menedżer produktów", icon: Package },
   { href: "/reklamacje", label: "Rejestr zgłoszeń", icon: ShieldAlert },
 ] as const;
 
@@ -17,6 +20,7 @@ const SHORTCUTS = [
   { id: "pulpit", href: "/", label: "Pulpit" },
   { id: "sprzedaz", href: "/sprzedaz", label: "Sprzedaż" },
   { id: "katA", href: "/sprzedaz?kat=A", label: "Kategoria A" },
+  { id: "produkty", href: "/produkty", label: "Produkty" },
   { id: "reklamacje", href: "/reklamacje", label: "Rejestr zgłoszeń" },
   { id: "nowa", href: "/reklamacje?nowe=1", label: "Dodaj reklamację" },
 ] as const;
@@ -81,6 +85,21 @@ function GlobalSearch() {
   </div>;
 }
 
+/** „Podgląd jako” – przełącza widok między działami (do czasu kont użytkowników). */
+function RoleSwitcher() {
+  const { role, setRole } = useRole();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const current = ROLES.find(r => r.id === role)!;
+  return <div className="role-switch" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
+    <button className="topbar-account" onClick={() => setOpen(v => !v)} aria-expanded={open} title="Podgląd jako dział"><span className="topbar-account-dot" />Podgląd: <b>{current.label}</b><ChevronDown size={14} /></button>
+    {open && <div className="role-menu" role="menu">
+      <div className="role-menu-title">Podgląd jako (do czasu kont użytkowników)</div>
+      {ROLES.map(r => <button key={r.id} role="menuitemradio" aria-checked={r.id === role} className={r.id === role ? "on" : ""} onClick={() => { setRole(r.id); setOpen(false); qc.invalidateQueries(); }}><strong>{r.label}</strong><small>{r.desc}</small>{r.id === role && <Check size={14} />}</button>)}
+    </div>}
+  </div>;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { loading, isAuthenticated, user } = useAuth();
   const [location] = useLocation();
@@ -114,7 +133,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <button className="topbar-icon" onClick={() => setMenuOpen(true)} aria-label="Otwórz menu" title="Menu"><Menu size={20} /></button>
         <Link href="/" className="topbar-brand"><span className="brand-leaf">●</span><span>Zielona <strong>Esencja</strong></span></Link>
         <span className="topbar-divider" />
-        <span className="topbar-account" title="Konto zespołu"><span className="topbar-account-dot" />{user?.name || "Zespół BOK"}<ChevronDown size={14} /></span>
+        <RoleSwitcher />
         <span className={`topbar-status ${sheetsReady ? "ok" : "warn"}`} title={sheetsReady ? "Arkusz Google połączony" : "Arkusz Google nie jest skonfigurowany"}><CloudCog size={13} />Sheets <b>{sheetsReady ? "Połączony" : "Brak"}</b></span>
       </div>
       <GlobalSearch />

@@ -389,3 +389,51 @@ html.dark .trend-product-stats b { color: #e3ebe5; }
 html.dark .link-btn { color: #e3ebe5; }
 html.dark .link-btn:hover { color: #8fd94a; }
 html.dark .movers li { border-bottom: 1px solid #26392d; }
+html.dark .role-menu { border: 1px solid #26392d; background: #12221a; }
+html.dark .role-menu-title { color: #9cb3a2; }
+html.dark .role-menu button { color: #e3ebe5; }
+html.dark .role-menu button:hover { background: #1c2617; }
+html.dark .role-menu button.on { background: #274a17; }
+html.dark .role-menu button small { color: #9cb3a2; }
+html.dark .role-menu button svg { color: #8fd94a; }
+html.dark .role-note { background: rgba(235,165,50,.16); color: #efd18b; }
+html.dark .mono-cell { color: #b4c6b9; }
+html.dark .warn-txt { color: #f5c584; }
+html.dark .issue-dot { background: #4b3716; color: #f5c284; }
+html.dark .ch-chip.fba { background: #23461a; color: #8fd94a; }
+html.dark .ch-chip.fbm { background: #162d4b; color: #93bdf3; }
+html.dark .spark i { background: #214023; }
+html.dark .product-card .pc-sub { color: #a4baa9; }
+html.dark .pc-cat { color: #a4baa9; }
+html.dark .pc-issues { background: rgba(235,165,50,.16); color: #efd18b; }
+html.dark .pc-dl dt, html.dark .pc-dl dd { border-bottom: 1px solid #26392d; }
+html.dark .pc-dl dt { color: #a4baa9; }
+html.dark .pc-raw { border: 1px solid #26392d; background: #1e2617; }
+html.dark .pc-raw-head { color: #8fd94a; }
+html.dark .pc-raw-name { color: #e4f3e0; }
+html.dark .pc-raw-stats { color: #bbd0c2; }
+html.dark .pc-raw-siblings { color: #a4baa9; }
+html.dark .pc-raw small { color: #a7b4aa; }
+html.dark .pc-notes { background: #0c1712; color: #bbd0c2; }
+html.dark .pc-history li { border-bottom: 1px solid #26392d; }
+html.dark .pc-history li svg { color: #9cb3a2; }
+html.dark .pc-history small { color: #a7b4aa; }
+html.dark .modal-card { border: 1px solid #30382e; background: #12221a; color: #e3ebe5; }
+html.dark .modal-card h3 { color: #e4f3e0; }
+html.dark .pf-section { border-bottom: 1px solid #31382e; color: #8fd94a; }
+html.dark .pf-field > span { color: #b4c6b9; }
+html.dark .pf-field input, html.dark .pf-field select, html.dark .pf-field textarea, html.dark .raw-new input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .pf-field input:focus, html.dark .pf-field select:focus, html.dark .pf-field textarea:focus, html.dark .stock-input:focus, html.dark .raw-new input:focus { outline: 2px solid #2a4026; }
+html.dark .file-drop { border: 2px dashed #2c3f27; background: #1e2617; color: #bbd0c2; }
+html.dark .import-summary span { background: #1d2617; }
+html.dark .import-summary .ok { background: #23461a; color: #8fd94a; }
+html.dark .import-summary .upd { background: #162d4b; color: #93bdf3; }
+html.dark .import-summary .err { background: #4b3716; color: #f5c284; }
+html.dark .import-errors { color: #f5c284; }
+html.dark .import-preview { border: 1px solid #31382e; }
+html.dark .stock-input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .stock-input::placeholder { color: #f5c584; }
+html.dark .stock-input.dirty { background: #262117; }
+html.dark .raw-prod { background: #1d2617; }
+html.dark .raw-prod small { color: #a4baa9; }
+html.dark .raw-new { border: 1px solid #26392d; background: #12221a; }
