@@ -143,6 +143,29 @@ export const alertsRouter = router({
   }),
 });
 
+const layoutSchema = z.object({
+  widgets: z.array(z.object({ id: z.string(), visible: z.boolean(), wide: z.boolean(), config: z.record(z.string(), z.string()).optional() })).max(40),
+  kpis: z.array(z.string()).max(12),
+  actions: z.object({ open: z.boolean(), sales: z.boolean(), claims: z.boolean() }),
+});
+
+/** Układ pulpitu – zapisywany osobno dla każdego użytkownika. */
+export const dashboardLayoutRouter = router({
+  get: protectedProcedure.query(async ({ ctx }) => {
+    const raw = await getSetting(`dashboard.layout.${ctx.user.id}`);
+    try { return raw ? layoutSchema.parse(JSON.parse(raw)) : null; } catch { return null; }
+  }),
+  save: protectedProcedure.input(layoutSchema).mutation(async ({ ctx, input }) => {
+    await setSetting(`dashboard.layout.${ctx.user.id}`, JSON.stringify(input));
+    return input;
+  }),
+  reset: protectedProcedure.mutation(async ({ ctx }) => {
+    const db = await getDb();
+    if (db) await db.delete(appSettings).where(eq(appSettings.key, `dashboard.layout.${ctx.user.id}`));
+    return null;
+  }),
+});
+
 export const salesRouter = router({
   summary: protectedProcedure.query(async () => buildSalesSummary(await loadHistory(), await getSalesParams())),
   products: protectedProcedure.query(async () => {

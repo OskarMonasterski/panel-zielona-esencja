@@ -362,3 +362,30 @@ html.dark .sev-medium .alert-icon { background: rgba(235,165,50,.16); color: #f1
 html.dark .alert-text span { color: #b3c5b9; }
 html.dark .alert-text small { color: #879d8c; }
 html.dark .alerts-empty { color: #9cb3a2; }
+html.dark .edit-banner { background: rgba(123,207,33,.16); color: #b4cdba; }
+html.dark .edit-banner > svg { color: #8fd94a; }
+html.dark .add-widget-menu { border: 1px solid #26392d; background: #12221a; }
+html.dark .add-widget-menu button { color: #e3ebe5; }
+html.dark .add-widget-menu button:hover { background: rgba(123,207,33,.16); }
+html.dark .add-widget-menu small { color: #9cb3a2; }
+html.dark .kpi-picker { color: #a4baa9; }
+html.dark .kpi-chip { border: 1px solid #26392d; background: #12221a; color: #a4baa9; }
+html.dark .kpi-chip.on { background: rgba(123,207,33,.16); color: #a6e48a; }
+html.dark .edit-box { border: 1px dashed #2d4026; color: #b4cdba; }
+html.dark .sc-widget.editable { outline: 2px dashed #26392d; }
+html.dark .widget-tools button { border: 1px solid #26392d; background: #12221a; color: #b4cdba; }
+html.dark .widget-tools button:hover { color: #8fd94a; }
+html.dark .add-tile { color: #9cb3a2; }
+html.dark .add-tile svg { color: #8fd94a; }
+html.dark .product-picker { border: 1px solid #26392d; background: #12221a; color: #9cb3a2; }
+html.dark .product-picker input { color: #e3ebe5; }
+html.dark .product-picker-menu { border: 1px solid #26392d; background: #12221a; }
+html.dark .product-picker-menu button { color: #e3ebe5; }
+html.dark .product-picker-menu button:hover { background: rgba(123,207,33,.16); }
+html.dark .pp-name small { color: #879d8c; }
+html.dark .pp-empty { color: #9cb3a2; }
+html.dark .trend-product-stats { color: #a4baa9; }
+html.dark .trend-product-stats b { color: #e3ebe5; }
+html.dark .link-btn { color: #e3ebe5; }
+html.dark .link-btn:hover { color: #8fd94a; }
+html.dark .movers li { border-bottom: 1px solid #26392d; }

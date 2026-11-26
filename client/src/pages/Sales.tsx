@@ -23,7 +23,7 @@ export function Delta({ value, pct }: { value: number | null; pct?: number | nul
   if (value == null) return <span className="delta none" title="Brak danych sprzed tygodnia">—</span>;
   if (value === 0) return <span className="delta flat">0</span>;
   const up = value > 0;
-  return <span className={`delta ${up ? "up" : "down"}`}>{up ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{fmt(Math.abs(value))}{pct != null ? <small> ({up ? "+" : "−"}{Math.abs(pct)}%)</small> : null}</span>;
+  return <span className={`delta ${up ? "up" : "down"}`}>{up ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{fmt(Math.abs(value))}{pct != null ? <small> ({up ? "+" : "−"}{Math.abs(pct).toLocaleString("pl-PL")}%)</small> : null}</span>;
 }
 
 export function Coverage({ days, warn }: { days: number | null; warn: boolean }) {

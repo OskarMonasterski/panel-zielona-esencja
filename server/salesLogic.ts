@@ -217,6 +217,10 @@ export function buildSalesSummary(history: SalesHistoryRow[], params: SalesParam
       .map(p => ({ ...p, worstCoverage: Math.min(p.fbaDecision === "Wysłać" ? (p.coverageFbaWithInbound ?? 999) : 999, p.fbmDecision === "Zamówić" ? (p.coverageFbm ?? 999) : 999) }))
       .sort((a, b) => a.worstCoverage - b.worstCoverage)
       .slice(0, 5),
+    toShipList: products.filter(p => p.fbaDecision === "Wysłać").sort((a, b) => Number(isCatA(b)) - Number(isCatA(a)) || b.fbaToShip - a.fbaToShip).slice(0, 10),
+    toOrderList: products.filter(p => p.fbmDecision === "Zamówić").sort((a, b) => Number(isCatA(b)) - Number(isCatA(a)) || b.fbmToOrder - a.fbmToOrder).slice(0, 10),
+    moversPrev: products.filter(p => p.deltaPrev != null && p.salesTotal30 >= 100 && p.deltaPrev !== 0).sort((a, b) => Math.abs(b.deltaPrev!) - Math.abs(a.deltaPrev!)).slice(0, 8),
+    movers7: products.filter(p => p.delta7Pct != null && p.salesTotal30 >= 100).sort((a, b) => Math.abs(b.delta7Pct!) - Math.abs(a.delta7Pct!)).slice(0, 8),
     riskACount: catA.filter(p => p.fbaDecision === "Wysłać" || p.fbmDecision === "Zamówić").length,
   };
 }

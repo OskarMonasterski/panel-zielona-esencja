@@ -1,139 +1,281 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
+import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
-import { toast } from "sonner";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { CatBadge, Coverage, Delta, pct } from "@/pages/Sales";
-import { ArrowRight, ChevronLeft, ChevronRight, Hourglass, Loader2, PackageSearch, Plus, RefreshCw, ShieldAlert, TrendingUp } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, Eye, EyeOff, GripVertical, Hourglass, LayoutGrid, Loader2, Maximize2, Minimize2, PackageSearch, Plus, RefreshCw, RotateCcw, Search, ShieldAlert, TrendingUp, X } from "lucide-react";
 
 const fmt = (n: number | null | undefined) => n == null ? "—" : n.toLocaleString("pl-PL");
-const daysTxt = (d: number | null) => d == null ? "—" : d === 1 ? "1 dzień" : `${d} dni`;
 const fmtDay = (day?: string | null) => day ? new Date(`${day}T00:00:00`).toLocaleDateString("pl-PL", { day: "numeric", month: "long" }) : "—";
+const daysTxt = (d: number | null) => d == null ? "—" : d === 1 ? "1 dzień" : `${d} dni`;
 
-function DeltaInline({ value }: { value: number | null | undefined }) {
-  if (value == null) return <em className="kpi-delta none">brak porównania</em>;
-  return <em className={`kpi-delta ${value > 0 ? "up" : value < 0 ? "down" : ""}`}>{value > 0 ? "▲" : value < 0 ? "▼" : "•"} {fmt(Math.abs(value))} / 7 dni</em>;
+/* ---------- Katalog widżetów i kafelków (nowe elementy dopisujemy tutaj) ---------- */
+type WidgetId = "trend" | "risk" | "topA" | "toShip" | "toOrder" | "movers" | "claims";
+const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> = {
+  trend: { title: "Trend sprzedaży", desc: "Kategoria A łącznie albo wybrany produkt", wide: true },
+  risk: { title: "Ryzyko braków – kat. A", desc: "Produkty A z kończącym się zapasem", wide: false },
+  topA: { title: "Top produkty – kat. A", desc: "Sprzedaż, zmiana, udział i pokrycie", wide: true },
+  toShip: { title: "Do wysłania na FBA", desc: "Co i ile wysłać na Amazon", wide: false },
+  toOrder: { title: "Do zamówienia (FBM)", desc: "Co i ile domówić do magazynu", wide: false },
+  movers: { title: "Największe zmiany sprzedaży", desc: "Wzrosty i spadki vs wczoraj / tydzień", wide: false },
+  claims: { title: "Reklamacje", desc: "Statusy i sprawy po terminie", wide: false },
+};
+type KpiId = "total" | "fba" | "fbm" | "catA" | "toShip" | "toOrder" | "claims";
+const KPIS: Record<KpiId, string> = { total: "Sprzedaż 30 dni", fba: "FBA", fbm: "FBM", catA: "Kategoria A", toShip: "Wysłać na FBA", toOrder: "Zamówić (FBM)", claims: "Reklamacje" };
+
+type Layout = { widgets: Array<{ id: string; visible: boolean; wide: boolean; config?: Record<string, string> }>; kpis: string[]; actions: { open: boolean; sales: boolean; claims: boolean } };
+const DEFAULT_LAYOUT: Layout = {
+  widgets: [
+    { id: "trend", visible: true, wide: true }, { id: "risk", visible: true, wide: false },
+    { id: "topA", visible: true, wide: true }, { id: "toShip", visible: true, wide: false },
+    { id: "movers", visible: true, wide: false }, { id: "toOrder", visible: true, wide: false },
+    { id: "claims", visible: false, wide: false },
+  ],
+  kpis: ["total", "fba", "fbm", "catA", "toShip", "toOrder"],
+  actions: { open: true, sales: true, claims: false },
+};
+/** Uzupełnia zapisany układ o widżety dodane w nowszych wersjach (pojawiają się ukryte, do włączenia). */
+function normalizeLayout(saved: Layout | null | undefined): Layout {
+  if (!saved) return DEFAULT_LAYOUT;
+  const known = new Set(saved.widgets.map(w => w.id));
+  const widgets = [...saved.widgets.filter(w => w.id in WIDGETS), ...DEFAULT_LAYOUT.widgets.filter(w => !known.has(w.id)).map(w => ({ ...w, visible: false }))];
+  return { widgets, kpis: saved.kpis.filter(k => k in KPIS), actions: { ...DEFAULT_LAYOUT.actions, ...saved.actions } };
 }
 
+function DeltaInline({ value, label = "7 dni" }: { value: number | null | undefined; label?: string }) {
+  if (value == null) return <em className="kpi-delta none">brak porównania</em>;
+  return <em className={`kpi-delta ${value > 0 ? "up" : value < 0 ? "down" : ""}`}>{value > 0 ? "▲" : value < 0 ? "▼" : "•"} {fmt(Math.abs(value))} / {label}</em>;
+}
+
+/* ---------- Wybór produktu do trendu ---------- */
+function ProductPicker({ value, onChange }: { value: string | undefined; onChange: (ean: string) => void }) {
+  const productsQuery = trpc.sales.products.useQuery(undefined, { staleTime: 60_000 });
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const products = productsQuery.data?.products ?? [];
+  const current = products.find(p => p.ean === value);
+  const hits = useMemo(() => {
+    const t = q.trim().toLocaleLowerCase("pl-PL");
+    return (t ? products.filter(p => `${p.namePl} ${p.ean}`.toLocaleLowerCase("pl-PL").includes(t)) : products).slice(0, 8);
+  }, [q, products]);
+  return <div className="product-picker" onBlur={() => window.setTimeout(() => setOpen(false), 150)}>
+    <Search size={14} />
+    <input value={open ? q : current?.namePl ?? ""} onFocus={() => { setQ(""); setOpen(true); }} onChange={e => { setQ(e.target.value); setOpen(true); }} placeholder="Wybierz produkt (nazwa lub EAN)…" aria-label="Produkt" />
+    {open && <div className="product-picker-menu">{hits.map(p => <button key={p.ean} type="button" onMouseDown={e => e.preventDefault()} onClick={() => { onChange(p.ean); setOpen(false); }}>
+      <span><CatBadge cat={p.catFba} /><CatBadge cat={p.catFbm} /></span><span className="pp-name">{p.namePl}<small>{p.ean}</small></span><b>{fmt(p.salesTotal30)}</b>
+    </button>)}{!hits.length && <div className="pp-empty">Brak produktów</div>}</div>}
+  </div>;
+}
+
+function TrendWidget({ config, onConfig, catATrend, daysCount, firstDay }: { config?: Record<string, string>; onConfig: (c: Record<string, string>) => void; catATrend: Array<{ day: string; fba: number; fbm: number }>; daysCount: number; firstDay: string | null }) {
+  const mode = config?.mode === "product" ? "product" : "catA";
+  const ean = config?.ean;
+  const [range, setRange] = useState<7 | 30 | 90>(Number(config?.range) === 7 ? 7 : Number(config?.range) === 90 ? 90 : 30);
+  const historyQuery = trpc.sales.productHistory.useQuery({ ean: ean ?? "" }, { enabled: mode === "product" && !!ean });
+  const productsQuery = trpc.sales.products.useQuery(undefined, { enabled: mode === "product", staleTime: 60_000 });
+  const product = productsQuery.data?.products.find(p => p.ean === ean);
+  const data = (mode === "product" ? (historyQuery.data ?? []).map(r => ({ day: r.day, fba: r.salesFba30, fbm: r.salesFbm30 })) : catATrend).slice(-range);
+  return <>
+    <div className="trend-controls">
+      <div className="seg small" role="group" aria-label="Zakres danych">
+        <button className={mode === "catA" ? "on" : ""} onClick={() => onConfig({ ...config, mode: "catA" })}>Kategoria A</button>
+        <button className={mode === "product" ? "on" : ""} onClick={() => onConfig({ ...config, mode: "product" })}>Produkt</button>
+      </div>
+      {mode === "product" && <ProductPicker value={ean} onChange={e => onConfig({ ...config, mode: "product", ean: e })} />}
+      <div className="seg small" role="group" aria-label="Okres">{([7, 30, 90] as const).map(r => <button key={r} className={range === r ? "on" : ""} onClick={() => { setRange(r); onConfig({ ...config, range: String(r) }); }}>{r} dni</button>)}</div>
+    </div>
+    {mode === "product" && product && <div className="trend-product-stats">
+      <span>30 dni: <b>{fmt(product.salesTotal30)}</b> szt.</span><span>FBA <b>{fmt(product.salesFba30)}</b> · FBM <b>{fmt(product.salesFbm30)}</b></span><span>dziennie <b>{(product.dailyFba + product.dailyFbm).toLocaleString("pl-PL", { maximumFractionDigits: 1 })}</b></span><span>zmiana 7 dni <Delta value={product.delta7} pct={product.delta7Pct} /></span>
+      <Link href={`/sprzedaz?q=${encodeURIComponent(product.ean)}`} className="sc-widget-link">Karta produktu <ArrowRight size={12} /></Link>
+    </div>}
+    <p className="sc-muted small widget-sub">{mode === "catA" ? "Suma sprzedaży z ostatnich 30 dni (szt.), liczona każdego dnia · FBA: produkty z kat. FBA „A”, FBM: z kat. FBM „A”." : "Sprzedaż produktu z ostatnich 30 dni (szt.), liczona każdego dnia."}</p>
+    {mode === "product" && !ean ? <div className="sc-empty">Wybierz produkt powyżej, żeby zobaczyć jego trend.</div>
+      : mode === "product" && historyQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>
+      : <SalesTrendChart data={data} height={230} />}
+    {daysCount < 14 && <p className="trend-note">Historia dzienna zaczyna się {fmtDay(firstDay)} ({daysCount === 1 ? "1 dzień" : `${daysCount} dni`}). Trend wydłuża się z każdym dniem; do oceny sezonowości potrzebne będą dane miesięczne z dłuższego okresu.</p>}
+  </>;
+}
+
+/* ---------- Pulpit ---------- */
 export default function Dashboard() {
   const { loading, isAuthenticated } = useAuth();
-  const [actionsOpen, setActionsOpen] = useState(true);
-  const [range, setRange] = useState<7 | 30 | 90>(30);
-  const salesQuery = trpc.sales.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 5 * 60_000, refetchOnWindowFocus: true });
-  const claimsQuery = trpc.dashboard.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 30_000, refetchOnWindowFocus: true });
-  const statusQuery = trpc.sales.status.useQuery(undefined, { enabled: isAuthenticated });
   const utils = trpc.useUtils();
+  const salesQuery = trpc.sales.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 5 * 60_000, refetchOnWindowFocus: true });
+  const claimsQuery = trpc.dashboard.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 60_000 });
+  const statusQuery = trpc.sales.status.useQuery(undefined, { enabled: isAuthenticated });
+  const layoutQuery = trpc.layout.get.useQuery(undefined, { enabled: isAuthenticated });
+  const saveLayout = trpc.layout.save.useMutation();
+  const resetLayout = trpc.layout.reset.useMutation({ onSuccess: () => utils.layout.get.invalidate() });
   const sync = trpc.sales.sync.useMutation({
     onSuccess: r => { toast.success(`Pobrano dane z arkusza (stan na ${fmtDay(r.latestDay)})${r.newAlerts ? ` · nowe powiadomienia: ${r.newAlerts}` : ""}`); utils.sales.invalidate(); utils.alerts.invalidate(); },
     onError: e => toast.error(e.message),
   });
+  const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
+  const [editing, setEditing] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const dragId = useRef<string | null>(null);
+  useEffect(() => { if (layoutQuery.isFetched) setLayout(normalizeLayout(layoutQuery.data as Layout | null)); }, [layoutQuery.data, layoutQuery.isFetched]);
+  const update = (next: Layout) => { setLayout(next); saveLayout.mutate(next); };
 
   const s = salesQuery.data;
   const k = s?.kpis;
   const c = claimsQuery.data;
-  const trend = useMemo(() => (s?.trend ?? []).slice(-range), [s?.trend, range]);
 
   if (loading) return <div className="loading-screen"><Loader2 className="spin" size={28} />Ładowanie pulpitu…</div>;
   if (!isAuthenticated) return <div className="login-screen"><section className="login-card"><div className="eyebrow">ZIELONA ESENCJA / PANEL</div><h1>Wszystkie sprawy,<br /><em>w jednym miejscu.</em></h1><button className="button primary" onClick={() => startLogin()}>Zaloguj się</button></section></div>;
 
   const hasSales = !!s?.latestDay;
+  const move = (id: string, dir: -1 | 1) => { const w = [...layout.widgets]; const i = w.findIndex(x => x.id === id); const j = i + dir; if (j < 0 || j >= w.length) return; [w[i], w[j]] = [w[j], w[i]]; update({ ...layout, widgets: w }); };
+  const patch = (id: string, p: Partial<Layout["widgets"][number]>) => update({ ...layout, widgets: layout.widgets.map(w => w.id === id ? { ...w, ...p } : w) });
+  const drop = (targetId: string) => { const from = dragId.current; dragId.current = null; if (!from || from === targetId) return; const w = layout.widgets.filter(x => x.id !== from); const moved = layout.widgets.find(x => x.id === from)!; w.splice(w.findIndex(x => x.id === targetId), 0, moved); update({ ...layout, widgets: w }); };
+  const toggleKpi = (id: KpiId) => update({ ...layout, kpis: layout.kpis.includes(id) ? layout.kpis.filter(x => x !== id) : (Object.keys(KPIS) as KpiId[]).filter(x => layout.kpis.includes(x) || x === id) });
+
   const actionGroups = [
-    { title: "Sprzedaż", items: k ? [
+    layout.actions.sales && { title: "Sprzedaż", items: k ? [
       { title: "Wysłać na FBA", count: k.toShipFba, note: `produktów · w tym ${k.toShipFbaCatA} z kat. A`, level: k.toShipFbaCatA ? "high" : k.toShipFba ? "medium" : "", href: "/sprzedaz?decyzja=wyslac" },
       { title: "Zamówić do magazynu (FBM)", count: k.toOrderFbm, note: `produktów · w tym ${k.toOrderFbmCatA} z kat. A`, level: k.toOrderFbmCatA ? "high" : k.toOrderFbm ? "medium" : "", href: "/sprzedaz?decyzja=zamowic" },
     ] : [] },
-    { title: "Reklamacje", items: c ? [
+    layout.actions.claims && { title: "Reklamacje", items: c ? [
       { title: "Nowe reklamacje", count: c.kpis.newClaims, note: "do obsłużenia", level: c.kpis.newClaims ? "medium" : "", href: "/reklamacje" },
       { title: "Reklamacje po terminie", count: c.kpis.lateClaims, note: "otwarte dłużej niż 7 dni", level: c.kpis.lateClaims ? "high" : "", href: "/reklamacje" },
     ] : [] },
-  ];
+  ].filter(Boolean) as Array<{ title: string; items: Array<{ title: string; count: number; note: string; level: string; href: string }> }>;
   const actionCount = actionGroups.flatMap(g => g.items).filter(i => i.count > 0).length;
 
-  return <div className={`sc-home ${actionsOpen ? "" : "actions-collapsed"}`}>
+  const kpiTile = (id: KpiId) => {
+    switch (id) {
+      case "total": return <Link key={id} href="/sprzedaz" className="sc-kpi"><span>Sprzedaż</span><small>30 dni · szt.</small><strong>{k ? fmt(k.salesTotal30) : "—"}</strong><DeltaInline value={k?.delta7Total} /></Link>;
+      case "fba": return <Link key={id} href="/sprzedaz" className="sc-kpi"><span>FBA</span><small>30 dni · szt.</small><strong>{k ? fmt(k.salesFba30) : "—"}</strong><DeltaInline value={k?.delta7Fba} /></Link>;
+      case "fbm": return <Link key={id} href="/sprzedaz" className="sc-kpi"><span>FBM</span><small>30 dni · szt.</small><strong>{k ? fmt(k.salesFbm30) : "—"}</strong><DeltaInline value={k?.delta7Fbm} /></Link>;
+      case "catA": return <Link key={id} href="/sprzedaz?kat=A" className="sc-kpi"><span>Kategoria A</span><small>udział w sprzedaży</small><strong>{k ? pct(k.shareCatA) : "—"}</strong><em className="kpi-delta none">{k ? `${k.productsCatAFba} FBA · ${k.productsCatAFbm} FBM` : ""}</em></Link>;
+      case "toShip": return <Link key={id} href="/sprzedaz?decyzja=wyslac" className={`sc-kpi ${k?.toShipFbaCatA ? "alert" : ""}`}><span>Wysłać na FBA</span><small>produkty</small><strong>{k ? k.toShipFba : "—"}</strong><em className="kpi-delta none">{k ? `kat. A: ${k.toShipFbaCatA}` : ""}</em></Link>;
+      case "toOrder": return <Link key={id} href="/sprzedaz?decyzja=zamowic" className={`sc-kpi ${k?.toOrderFbmCatA ? "alert" : ""}`}><span>Zamówić (FBM)</span><small>produkty</small><strong>{k ? k.toOrderFbm : "—"}</strong><em className="kpi-delta none">{k ? `kat. A: ${k.toOrderFbmCatA}` : ""}</em></Link>;
+      case "claims": return <Link key={id} href="/reklamacje" className={`sc-kpi ${c?.kpis.lateClaims ? "alert" : ""}`}><span>Reklamacje</span><small>otwarte</small><strong>{c ? c.kpis.openClaims : "—"}</strong><em className="kpi-delta none">{c ? `po terminie: ${c.kpis.lateClaims}` : ""}</em></Link>;
+    }
+  };
+
+  const productList = (list: NonNullable<typeof s>["toShipList"], kind: "ship" | "order") => !list?.length ? <div className="sc-empty">{hasSales ? "Nic do zrobienia" : "Brak danych"}</div>
+    : <table className="sc-table compact"><thead><tr><th>Kat.</th><th>Produkt</th><th className="num">Pokrycie</th><th className="num">{kind === "ship" ? "Wysłać" : "Zamówić"}</th></tr></thead><tbody>
+      {list.map(p => <tr key={p.ean}><td className="cats"><CatBadge cat={kind === "ship" ? p.catFba : p.catFbm} /></td><td><Link href={`/sprzedaz?q=${encodeURIComponent(p.ean)}`} className="sc-table-link plain">{p.namePl}</Link></td><td className="num"><Coverage days={kind === "ship" ? p.coverageFbaWithInbound : p.coverageFbm} warn /></td><td className="num strong">{fmt(kind === "ship" ? p.fbaToShip : p.fbmToOrder)}</td></tr>)}
+    </tbody></table>;
+
+  const widgetBody = (id: WidgetId, config?: Record<string, string>) => {
+    if (salesQuery.isLoading && id !== "claims") return <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>;
+    switch (id) {
+      case "trend": return !hasSales ? <div className="sc-empty">Brak danych – pobierz je w module <Link href="/sprzedaz" className="sc-widget-link">Sprzedaż</Link></div>
+        : <TrendWidget config={config} onConfig={cfg => patch("trend", { config: cfg })} catATrend={s!.trend} daysCount={s!.daysCount} firstDay={s!.firstDay} />;
+      case "risk": return !s?.riskA.length ? <div className="sc-empty">{hasSales ? "Brak zagrożonych produktów" : "Brak danych"}</div> : <>
+        <ul className="risk-list">{s.riskA.map(p => <li key={p.ean}><Link href={`/sprzedaz?q=${encodeURIComponent(p.ean)}`}>
+          <span className="risk-name">{p.namePl}</span>
+          <span className="risk-tags">
+            {p.fbaDecision === "Wysłać" && <span className="decision act">FBA: wysłać {fmt(p.fbaToShip)} · {daysTxt(p.coverageFbaWithInbound)}</span>}
+            {p.fbmDecision === "Zamówić" && <span className="decision act fbm">FBM: zamówić {fmt(p.fbmToOrder)} · {daysTxt(p.coverageFbm)}</span>}
+          </span>
+        </Link></li>)}</ul>
+        {s.riskACount > s.riskA.length && <div className="dash-more"><Link href="/sprzedaz?kat=A">i jeszcze {s.riskACount - s.riskA.length} produktów kat. A <ArrowRight size={13} /></Link></div>}
+      </>;
+      case "topA": return !s?.topA.length ? <div className="sc-empty">{hasSales ? "Brak produktów kat. A" : "Brak danych"}</div>
+        : <div className="table-scroll"><table className="sc-table">
+          <thead><tr><th>Kat.</th><th>Produkt</th><th className="num">FBA</th><th className="num">FBM</th><th className="num">Razem</th><th className="num">7 dni</th><th className="num">Udział</th><th className="num">Pokrycie FBA</th><th className="num">Pokrycie FBM</th></tr></thead>
+          <tbody>{s.topA.map(p => <tr key={p.ean}>
+            <td className="cats"><CatBadge cat={p.catFba} /><CatBadge cat={p.catFbm} /></td>
+            <td><button className="link-btn" onClick={() => patch("trend", { config: { mode: "product", ean: p.ean, range: layout.widgets.find(w => w.id === "trend")?.config?.range ?? "30" } })} title="Pokaż trend tego produktu">{p.namePl}</button></td>
+            <td className="num">{fmt(p.salesFba30)}</td><td className="num">{fmt(p.salesFbm30)}</td><td className="num strong">{fmt(p.salesTotal30)}</td>
+            <td className="num"><Delta value={p.delta7} /></td><td className="num muted">{pct(p.share)}</td>
+            <td className="num"><Coverage days={p.coverageFbaWithInbound} warn={p.fbaDecision === "Wysłać"} /></td>
+            <td className="num"><Coverage days={p.coverageFbm} warn={p.fbmDecision === "Zamówić"} /></td>
+          </tr>)}</tbody>
+        </table></div>;
+      case "toShip": return productList(s?.toShipList ?? [], "ship");
+      case "toOrder": return productList(s?.toOrderList ?? [], "order");
+      case "movers": {
+        const weekly = !!s?.movers7.length;
+        const list = weekly ? s!.movers7 : s?.moversPrev ?? [];
+        return <>
+          <p className="sc-muted small widget-sub">{weekly ? "Zmiana sprzedaży 30 dni w ciągu tygodnia" : "Zmiana sprzedaży 30 dni względem wczoraj (porównanie tygodniowe pojawi się po 7 dniach historii)"}</p>
+          {!list.length ? <div className="sc-empty">{hasSales ? "Brak zmian do porównania" : "Brak danych"}</div>
+            : <ul className="movers">{list.map(p => { const d = weekly ? p.delta7! : p.deltaPrev!; return <li key={p.ean}>
+              <button className="link-btn" onClick={() => patch("trend", { config: { mode: "product", ean: p.ean, range: "30" } })}>{p.namePl}</button>
+              <span className={`delta ${d > 0 ? "up" : "down"}`}>{d > 0 ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{fmt(Math.abs(d))}{weekly && p.delta7Pct != null ? <small> ({Math.abs(p.delta7Pct).toLocaleString("pl-PL")}%)</small> : null}</span>
+            </li>; })}</ul>}
+        </>;
+      }
+      case "claims": return <>
+        <div className="sc-status-grid">{(c?.statusCounts ?? []).map(x => <div key={x.status} className="sc-status-cell"><span>{x.status}</span><b>{x.total}</b></div>)}</div>
+        <div className="sc-deadline"><Hourglass size={18} /><div><b>{c?.kpis.lateClaims ?? 0}</b> czeka ponad 7 dni<small>Najstarsza: {c?.todoTickets[0] ? `${c.todoTickets[0].daysOpen} dni` : "—"}</small></div></div>
+        {!!c?.todoTickets.length && <ul className="sc-feed compact">{c.todoTickets.slice(0, 3).map(t => <li key={t.id}><ShieldAlert size={14} /><div><Link href={`/reklamacje?q=${encodeURIComponent(t.orderNumber || t.claimNumber || "")}`}>{t.orderNumber || t.claimNumber || "Bez numeru"}</Link> <span>{t.status}</span></div></li>)}</ul>}
+      </>;
+    }
+  };
+  const widgetLink: Partial<Record<WidgetId, [string, string]>> = { risk: ["/sprzedaz?kat=A", "Wszystkie"], topA: ["/sprzedaz?kat=A", "Pełna lista"], toShip: ["/sprzedaz?decyzja=wyslac", "Wszystkie"], toOrder: ["/sprzedaz?decyzja=zamowic", "Wszystkie"], claims: ["/reklamacje", "Rejestr"] };
+  const hidden = layout.widgets.filter(w => !w.visible);
+
+  return <div className={`sc-home ${layout.actions.open ? "" : "actions-collapsed"} ${editing ? "is-editing" : ""}`}>
     <aside className="sc-actions" aria-label="Do zrobienia">
-      {actionsOpen ? <>
-        <div className="sc-actions-head"><h2>Do zrobienia {actionCount > 0 && <span className="sc-pill-count">{actionCount}</span>}</h2><button className="sc-icon-btn" onClick={() => setActionsOpen(false)} aria-label="Zwiń panel"><ChevronLeft size={16} /></button></div>
+      {layout.actions.open ? <>
+        <div className="sc-actions-head"><h2>Do zrobienia {actionCount > 0 && <span className="sc-pill-count">{actionCount}</span>}</h2><button className="sc-icon-btn" onClick={() => update({ ...layout, actions: { ...layout.actions, open: false } })} aria-label="Zwiń panel"><ChevronLeft size={16} /></button></div>
+        {editing && <div className="edit-box"><strong>Sekcje panelu</strong>
+          <label><input type="checkbox" checked={layout.actions.sales} onChange={e => update({ ...layout, actions: { ...layout.actions, sales: e.target.checked } })} />Sprzedaż</label>
+          <label><input type="checkbox" checked={layout.actions.claims} onChange={e => update({ ...layout, actions: { ...layout.actions, claims: e.target.checked } })} />Reklamacje</label>
+        </div>}
         {actionGroups.map(g => <div key={g.title} className="sc-action-group">
           <div className="sc-action-group-title">{g.title}</div>
-          {!g.items.length ? <div className="sc-muted small">{g.title === "Sprzedaż" && salesQuery.isFetched ? "Brak danych sprzedaży" : "Wczytywanie…"}</div>
+          {!g.items.length ? <div className="sc-muted small">Wczytywanie…</div>
             : <ul className="sc-action-list">{g.items.map(a => <li key={a.title}><Link href={a.href} className={`sc-action ${a.count ? "" : "done"}`}>
               <span className="sc-action-title">{a.title}{a.level === "high" && <em className="sc-level high">PILNE</em>}{a.level === "medium" && <em className="sc-level medium">ŚREDNIE</em>}</span>
               <span className="sc-action-note"><b>{a.count}</b> {a.note}</span>
             </Link></li>)}</ul>}
         </div>)}
-      </> : <button className="sc-actions-rail" onClick={() => setActionsOpen(true)} aria-label="Rozwiń panel Do zrobienia"><ChevronRight size={16} /><span>Do zrobienia</span>{actionCount > 0 && <span className="sc-pill-count">{actionCount}</span>}</button>}
+        {!actionGroups.length && <div className="sc-muted small">Wszystkie sekcje są wyłączone – włącz je w trybie „Dostosuj”.</div>}
+      </> : <button className="sc-actions-rail" onClick={() => update({ ...layout, actions: { ...layout.actions, open: true } })} aria-label="Rozwiń panel Do zrobienia"><ChevronRight size={16} /><span>Do zrobienia</span>{actionCount > 0 && <span className="sc-pill-count">{actionCount}</span>}</button>}
     </aside>
 
     <main className="sc-main">
-      <section className="sc-kpi-strip" aria-label="Najważniejsze liczby">
-        <Link href="/sprzedaz" className="sc-kpi"><span>Sprzedaż</span><small>30 dni · szt.</small><strong>{k ? fmt(k.salesTotal30) : "—"}</strong><DeltaInline value={k?.delta7Total} /></Link>
-        <Link href="/sprzedaz" className="sc-kpi"><span>FBA</span><small>30 dni · szt.</small><strong>{k ? fmt(k.salesFba30) : "—"}</strong><DeltaInline value={k?.delta7Fba} /></Link>
-        <Link href="/sprzedaz" className="sc-kpi"><span>FBM</span><small>30 dni · szt.</small><strong>{k ? fmt(k.salesFbm30) : "—"}</strong><DeltaInline value={k?.delta7Fbm} /></Link>
-        <Link href="/sprzedaz?kat=A" className="sc-kpi"><span>Kategoria A</span><small>udział w sprzedaży</small><strong>{k ? pct(k.shareCatA) : "—"}</strong><em className="kpi-delta none">{k ? `${k.productsCatAFba} FBA · ${k.productsCatAFbm} FBM` : ""}</em></Link>
-        <Link href="/sprzedaz?decyzja=wyslac" className={`sc-kpi ${k?.toShipFbaCatA ? "alert" : ""}`}><span>Wysłać na FBA</span><small>produkty</small><strong>{k ? k.toShipFba : "—"}</strong><em className="kpi-delta none">{k ? `kat. A: ${k.toShipFbaCatA}` : ""}</em></Link>
-        <Link href="/reklamacje" className={`sc-kpi ${c?.kpis.lateClaims ? "alert" : ""}`}><span>Reklamacje</span><small>otwarte</small><strong>{c ? c.kpis.openClaims : "—"}</strong><em className="kpi-delta none">{c ? `po terminie: ${c.kpis.lateClaims}` : ""}</em></Link>
-      </section>
+      {editing && <div className="edit-banner">
+        <LayoutGrid size={16} /><span><b>Tryb dostosowywania.</b> Przeciągnij widżety, zmień ich szerokość albo ukryj. Zmiany zapisują się od razu – tylko dla Ciebie.</span>
+        <div className="edit-banner-actions">
+          <div className="add-widget-wrap"><button className="sc-chip" onClick={() => setAddOpen(v => !v)} disabled={!hidden.length}><Plus size={14} />Dodaj widżet{hidden.length ? ` (${hidden.length})` : ""}</button>
+            {addOpen && <div className="add-widget-menu">{hidden.map(w => <button key={w.id} onClick={() => { patch(w.id, { visible: true }); setAddOpen(false); }}><strong>{WIDGETS[w.id as WidgetId].title}</strong><small>{WIDGETS[w.id as WidgetId].desc}</small></button>)}</div>}
+          </div>
+          <button className="sc-chip" onClick={() => { resetLayout.mutate(); setLayout(DEFAULT_LAYOUT); }}><RotateCcw size={14} />Przywróć domyślny</button>
+          <button className="button primary small" onClick={() => { setEditing(false); setAddOpen(false); }}><Check size={14} />Gotowe</button>
+        </div>
+      </div>}
+
+      {editing && <div className="kpi-picker"><span>Kafelki:</span>{(Object.keys(KPIS) as KpiId[]).map(id => <button key={id} className={`kpi-chip ${layout.kpis.includes(id) ? "on" : ""}`} onClick={() => toggleKpi(id)}>{layout.kpis.includes(id) ? <Check size={12} /> : <Plus size={12} />}{KPIS[id]}</button>)}</div>}
+      {layout.kpis.length > 0 && <section className="sc-kpi-strip" style={{ gridTemplateColumns: `repeat(${Math.min(layout.kpis.length, 7)}, minmax(0, 1fr))` }} aria-label="Najważniejsze liczby">{(layout.kpis as KpiId[]).map(kpiTile)}</section>}
 
       <div className="sc-toolbar">
         <div className="sc-quick">
           <Link href="/sprzedaz" className="sc-chip"><PackageSearch size={14} />Wszystkie produkty</Link>
           <Link href="/sprzedaz?kat=A" className="sc-chip"><TrendingUp size={14} />Kategoria A</Link>
-          <Link href="/reklamacje?nowe=1" className="sc-chip"><Plus size={14} />Dodaj reklamację</Link>
+          {!editing && <button className="sc-chip" onClick={() => setEditing(true)}><LayoutGrid size={14} />Dostosuj pulpit</button>}
         </div>
-        <span className="sc-data-note">{hasSales ? <>Dane sprzedaży: stan na <b>{fmtDay(s?.latestDay)}</b>{statusQuery.data?.lastSync ? ` · pobrano ${new Date(statusQuery.data.lastSync.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}` : ""}</> : "Brak danych sprzedaży"}<button className="sc-link-btn" onClick={() => { sync.mutate(); claimsQuery.refetch(); }} disabled={sync.isPending} title="Pobierz najnowsze dane z arkusza „Braki”"><RefreshCw size={14} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz teraz"}</button></span>
+        <span className="sc-data-note">{hasSales ? <>Dane sprzedaży: stan na <b>{fmtDay(s?.latestDay)}</b>{statusQuery.data?.lastSync ? ` · pobrano ${new Date(statusQuery.data.lastSync.at).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}` : ""}</> : "Brak danych sprzedaży"}<button className="sc-link-btn" onClick={() => { sync.mutate(); claimsQuery.refetch(); }} disabled={sync.isPending} title="Pobierz najnowsze dane z arkusza „Braki”"><RefreshCw size={14} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz teraz"}</button></span>
       </div>
 
       <div className="sc-widgets">
-        <section className="sc-widget sc-widget-wide">
-          <header><h3>Trend sprzedaży – kategoria A</h3><div className="seg small" role="group" aria-label="Zakres">{([7, 30, 90] as const).map(r => <button key={r} className={range === r ? "on" : ""} onClick={() => setRange(r)}>{r} dni</button>)}</div></header>
-          <p className="sc-muted small widget-sub">Sprzedaż z ostatnich 30 dni (szt.) liczona każdego dnia · FBA: produkty z kat. FBA „A”, FBM: z kat. FBM „A”.</p>
-          {salesQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>
-            : !hasSales ? <div className="sc-empty">Brak danych – pobierz je w module <Link href="/sprzedaz" className="sc-widget-link">Sprzedaż</Link></div>
-            : <>
-              <SalesTrendChart data={trend} height={230} />
-              {(s?.daysCount ?? 0) < 2 && <p className="trend-note">Historia zaczyna się {fmtDay(s?.firstDay)}. Linia trendu wypełni się z każdym kolejnym dniem (dane pobierane codziennie po 7:30).</p>}
-            </>}
-        </section>
-
-        <section className="sc-widget">
-          <header><h3>Ryzyko braków – kat. A</h3><Link href="/sprzedaz?kat=A" className="sc-widget-link">Wszystkie <ArrowRight size={13} /></Link></header>
-          {!s?.riskA.length ? <div className="sc-empty">{hasSales ? "Brak zagrożonych produktów" : "Brak danych"}</div>
-            : <ul className="risk-list">{s.riskA.map(p => <li key={p.ean}><Link href={`/sprzedaz?q=${encodeURIComponent(p.ean)}`}>
-              <span className="risk-name">{p.namePl}</span>
-              <span className="risk-tags">
-                {p.fbaDecision === "Wysłać" && <span className="decision act">FBA: wysłać {fmt(p.fbaToShip)} · {daysTxt(p.coverageFbaWithInbound)}</span>}
-                {p.fbmDecision === "Zamówić" && <span className="decision act fbm">FBM: zamówić {fmt(p.fbmToOrder)} · {daysTxt(p.coverageFbm)}</span>}
-              </span>
-            </Link></li>)}</ul>}
-          {!!s && s.riskACount > s.riskA.length && <div className="dash-more"><Link href="/sprzedaz?kat=A">i jeszcze {s.riskACount - s.riskA.length} produktów kat. A wymagających działania <ArrowRight size={13} /></Link></div>}
-        </section>
-
-        <section className="sc-widget sc-widget-wide">
-          <header><h3>Top produkty – kategoria A</h3><Link href="/sprzedaz?kat=A" className="sc-widget-link">Pełna lista <ArrowRight size={13} /></Link></header>
-          {!s?.topA.length ? <div className="sc-empty">{hasSales ? "Brak produktów kat. A" : "Brak danych"}</div>
-            : <div className="table-scroll"><table className="sc-table">
-              <thead><tr><th>Kat.</th><th>Produkt</th><th className="num">FBA</th><th className="num">FBM</th><th className="num">Razem</th><th className="num">7 dni</th><th className="num">Udział</th><th className="num">Pokrycie FBA</th><th className="num">Pokrycie FBM</th></tr></thead>
-              <tbody>{s.topA.map(p => <tr key={p.ean}>
-                <td className="cats"><CatBadge cat={p.catFba} /><CatBadge cat={p.catFbm} /></td>
-                <td><Link href={`/sprzedaz?q=${encodeURIComponent(p.ean)}`} className="sc-table-link plain">{p.namePl}</Link></td>
-                <td className="num">{fmt(p.salesFba30)}</td><td className="num">{fmt(p.salesFbm30)}</td><td className="num strong">{fmt(p.salesTotal30)}</td>
-                <td className="num"><Delta value={p.delta7} /></td><td className="num muted">{pct(p.share)}</td>
-                <td className="num"><Coverage days={p.coverageFbaWithInbound} warn={p.fbaDecision === "Wysłać"} /></td>
-                <td className="num"><Coverage days={p.coverageFbm} warn={p.fbmDecision === "Zamówić"} /></td>
-              </tr>)}</tbody>
-            </table></div>}
-        </section>
-
-        <section className="sc-widget">
-          <header><h3>Reklamacje</h3><Link href="/reklamacje" className="sc-widget-link">Rejestr <ArrowRight size={13} /></Link></header>
-          <div className="sc-status-grid">
-            {(c?.statusCounts ?? []).map(x => <div key={x.status} className="sc-status-cell"><span>{x.status}</span><b>{x.total}</b></div>)}
-          </div>
-          <div className="sc-deadline"><Hourglass size={18} /><div><b>{c?.kpis.lateClaims ?? 0}</b> czeka ponad 7 dni<small>Najstarsza: {c?.todoTickets[0] ? `${c.todoTickets[0].daysOpen} dni` : "—"}</small></div></div>
-          {!!c?.todoTickets.length && <ul className="sc-feed compact">{c.todoTickets.slice(0, 3).map(t => <li key={t.id}><ShieldAlert size={14} /><div><Link href={`/reklamacje?q=${encodeURIComponent(t.orderNumber || t.claimNumber || "")}`}>{t.orderNumber || t.claimNumber || "Bez numeru"}</Link> <span>{t.status}</span><small>{t.product || "—"}</small></div></li>)}</ul>}
-        </section>
+        {layout.widgets.filter(w => w.visible).map(w => {
+          const meta = WIDGETS[w.id as WidgetId];
+          const link = widgetLink[w.id as WidgetId];
+          return <section key={w.id} className={`sc-widget ${w.wide ? "sc-widget-wide" : ""} ${editing ? "editable" : ""}`}
+            draggable={editing} onDragStart={() => { dragId.current = w.id; }} onDragOver={e => { if (editing) e.preventDefault(); }} onDrop={() => drop(w.id)}>
+            <header>
+              <h3>{editing && <GripVertical size={15} className="grip" />}{meta.title}</h3>
+              {editing ? <div className="widget-tools">
+                <button onClick={() => move(w.id, -1)} title="W górę / w lewo" aria-label="Przesuń wcześniej"><ArrowUp size={14} /></button>
+                <button onClick={() => move(w.id, 1)} title="W dół / w prawo" aria-label="Przesuń dalej"><ArrowDown size={14} /></button>
+                <button onClick={() => patch(w.id, { wide: !w.wide })} title={w.wide ? "Węższy" : "Szerszy"} aria-label="Zmień szerokość">{w.wide ? <Minimize2 size={14} /> : <Maximize2 size={14} />}</button>
+                <button onClick={() => patch(w.id, { visible: false })} title="Ukryj" aria-label="Ukryj widżet"><EyeOff size={14} /></button>
+              </div> : link && <Link href={link[0]} className="sc-widget-link">{link[1]} <ArrowRight size={13} /></Link>}
+            </header>
+            {widgetBody(w.id as WidgetId, w.config)}
+          </section>;
+        })}
+        {editing && hidden.length > 0 && <button className="sc-widget add-tile" onClick={() => setAddOpen(true)}><Eye size={18} /><span>Ukryte widżety: {hidden.map(w => WIDGETS[w.id as WidgetId].title).join(", ")}</span><small>Kliknij „Dodaj widżet”, żeby przywrócić</small></button>}
       </div>
     </main>
   </div>;

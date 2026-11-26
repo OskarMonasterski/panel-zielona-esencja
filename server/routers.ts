@@ -5,7 +5,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { addTeamMember, createTicket, deleteTicket, findTicketBySheetReference, getSheetsConfig, getTicketById, listTeamMembers, listTeamPresence, listTickets, saveSheetsConfig, touchUserPresence, updateTicket } from "./db";
 import { dashboardRouter } from "./dashboard";
-import { alertsRouter, DEFAULT_SALES_SHEET, salesRouter } from "./sales";
+import { alertsRouter, dashboardLayoutRouter, DEFAULT_SALES_SHEET, salesRouter } from "./sales";
 import { appendTicketToSheet, extractSheetRow, getSheetTabName, readTicketsFromSheet, testSheetsConnection, updateTicketInSheet, writeTechnicalIdToSheet } from "./sheets";
 
 const textField = z.string().optional().nullable();
@@ -152,6 +152,7 @@ export const appRouter = router({
   dashboard: dashboardRouter,
   sales: salesRouter,
   alerts: alertsRouter,
+  layout: dashboardLayoutRouter,
 });
 
 export type AppRouter = typeof appRouter;
