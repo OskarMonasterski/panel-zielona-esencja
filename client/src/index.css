@@ -598,3 +598,4 @@ a.sc-kpi:hover { background: #f4faf1; }
 @media (max-width: 720px) { .pf-grid { grid-template-columns: 1fr; } .role-menu { right: -60px; width: min(300px, 92vw); } }
 .pm-table td .raw-name + .prod-ean { display: block; }
 .pm-table td .raw-name { display: block; }
+.pm-table td.num { white-space: nowrap; }
