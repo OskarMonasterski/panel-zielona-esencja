@@ -498,3 +498,72 @@ html.dark .block-remember { color: #b4c6b9; }
 html.dark .pf-optional { color: #a4baa9; }
 html.dark .raw-prod b { color: #a9d0b4; }
 html.dark .prod-name.muted { color: #a2afa5; }
+html.dark .cat-cell small { color: #a7b4aa; }
+html.dark .th-sub { color: #a2afa5; }
+html.dark .pc-stock { border: 1px solid #263240; background: #171e26; }
+html.dark .pc-stock-head { color: #93bdf3; }
+html.dark .pc-stock-head small { color: #9cb3a2; }
+html.dark .pc-stock-grid span { color: #a4baa9; }
+html.dark .pc-stock-grid b { color: #e3ebe5; }
+html.dark .st-szkic { background: #1c2617; color: #b8c5bb; }
+html.dark .st-do_produkcji { background: #162d4b; color: #9bb8de; }
+html.dark .st-w_produkcji { background: #4b3616; color: #f5c284; }
+html.dark .st-wyprodukowane { background: #23461a; color: #8fd94a; }
+html.dark .st-przyjete { background: #1a463b; color: #92e7d5; }
+html.dark .st-spakowane { background: #2c164b; color: #b7a5d5; }
+html.dark .ord-bar { background: #1d2617; }
+html.dark .seg-possible { background: #25461b; }
+html.dark .seg-unknown { background: repeating-linear-gradient(45deg, #1b2617 0 4px, #1d2617 4px 8px); }
+html.dark .t-done { color: #8fd94a; }
+html.dark .t-possible { color: #afd2a7; }
+html.dark .t-missing { color: #e59995; }
+html.dark .t-unknown { color: #9cb3a2; }
+html.dark .ord-legend { color: #a4baa9; }
+html.dark .ord-link { color: #e4f3e0; }
+html.dark .flag.warn { background: #4b3616; color: #f5c284; }
+html.dark .flag.mm { background: #2c164b; color: #b7a5d5; }
+html.dark .flag.wb { background: #162d4b; color: #9bb8de; }
+html.dark .signed-as { border: 1px solid #26392d; background: #12221a; color: #b4c6b9; }
+html.dark .signed-as input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .raw-info small { color: #9cb3a2; }
+html.dark .raw-info.ok { color: #8fd94a; }
+html.dark .raw-info.warn { color: #f5c584; }
+html.dark .raw-info.bad { color: #e59995; }
+html.dark .raw-info.unknown { color: #9cb3a2; }
+html.dark .back-link { color: #8fd94a; }
+html.dark .title-edit input { border: 1px solid #2c3f27; color: #e4f3e0; }
+html.dark .ord-sum-nums span { color: #a4baa9; }
+html.dark .ord-sum-nums b { color: #e4f3e0; }
+html.dark .draft-note { background: #1d2617; color: #b4c6b9; }
+html.dark .line-adder { border: 1px solid #26392d; background: #12221a; }
+html.dark .line-adder label { color: #b4c6b9; }
+html.dark .picked { border: 1px solid #2b4026; background: #1b2617; }
+html.dark .picked small { color: #a4baa9; }
+html.dark .pp-menu { border: 1px solid #26392d; background: #12221a; }
+html.dark .pp-menu button { color: #e3ebe5; }
+html.dark .pp-menu button:hover { background: #1c2617; }
+html.dark .pp-menu .pp-name small { color: #9cb3a2; }
+html.dark .qty-input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .qty-input.dirty { background: #262117; }
+html.dark .adder-total { color: #b4c6b9; }
+html.dark .bulk-bar { border: 1px solid #2b4026; background: #1b2617; }
+html.dark .prio-btn.on { color: #f5d584; }
+html.dark .prio-star { color: #f5d584; }
+html.dark .date-input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .mini-bar { background: #1d2617; }
+html.dark .pop-card { border: 1px solid #26392d; background: #12221a; }
+html.dark .pop-card label { color: #b4c6b9; }
+html.dark .pop-card input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .mm-box { border: 2px solid #302640; color: #b7a5d5; }
+html.dark .mm-box.on { background: #2c164b; }
+html.dark .mm-box small { color: #b7a5d5; }
+html.dark .ord-box h3 { color: #e4f3e0; }
+html.dark .wb-list li { border-bottom: 1px solid #26392d; }
+html.dark .wb-list li span { color: #b4c6b9; }
+html.dark .wb-list li small { color: #a7b4aa; }
+html.dark .wb-add input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .ord-notes { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .history-toggle { color: #e4f3e0; }
+html.dark .sc-chip.danger { color: #e59b95; border-color: #402926; }
+html.dark .modal-card h3 svg { color: #8fd94a; }
+html.dark .need-items a { color: #8fd94a; }

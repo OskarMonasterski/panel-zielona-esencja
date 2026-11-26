@@ -5,7 +5,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
-import { CatBadge, Coverage, Delta, pct } from "@/pages/Sales";
+import { CatBadge, Coverage, Delta, pct, CatPair } from "@/pages/Sales";
 import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, Eye, EyeOff, GripVertical, Hourglass, LayoutGrid, Loader2, Maximize2, Minimize2, PackageSearch, Plus, RefreshCw, RotateCcw, Search, ShieldAlert, TrendingUp, X } from "lucide-react";
 
 const fmt = (n: number | null | undefined) => n == null ? "—" : n.toLocaleString("pl-PL");
@@ -17,14 +17,14 @@ type WidgetId = "trend" | "risk" | "topA" | "toShip" | "toOrder" | "movers" | "c
 const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> = {
   trend: { title: "Trend sprzedaży", desc: "Kategoria A łącznie albo wybrany produkt", wide: true },
   risk: { title: "Ryzyko braków – kat. A", desc: "Produkty A z kończącym się zapasem", wide: false },
-  topA: { title: "Top produkty – kat. A", desc: "Sprzedaż, zmiana, udział i pokrycie", wide: true },
+  topA: { title: "Najlepiej sprzedające się – kategoria A", desc: "Sprzedaż, zmiana, udział w sprzedaży i zapas", wide: true },
   toShip: { title: "Do wysłania na FBA", desc: "Co i ile wysłać na Amazon", wide: false },
-  toOrder: { title: "Do zamówienia (FBM)", desc: "Co i ile domówić do magazynu", wide: false },
+  toOrder: { title: "Do zamówienia do magazynu (FBM)", desc: "Co i ile domówić do magazynu", wide: false },
   movers: { title: "Największe zmiany sprzedaży", desc: "Wzrosty i spadki vs wczoraj / tydzień", wide: false },
   claims: { title: "Reklamacje", desc: "Statusy i sprawy po terminie", wide: false },
 };
 type KpiId = "total" | "fba" | "fbm" | "catA" | "toShip" | "toOrder" | "claims";
-const KPIS: Record<KpiId, string> = { total: "Sprzedaż 30 dni", fba: "FBA", fbm: "FBM", catA: "Kategoria A", toShip: "Wysłać na FBA", toOrder: "Zamówić (FBM)", claims: "Reklamacje" };
+const KPIS: Record<KpiId, string> = { total: "Sprzedaż 30 dni", fba: "Sprzedaż FBA", fbm: "Sprzedaż FBM", catA: "Kategoria A", toShip: "Wysłać na FBA", toOrder: "Zamówić do magazynu", claims: "Reklamacje" };
 
 type Layout = { widgets: Array<{ id: string; visible: boolean; wide: boolean; config?: Record<string, string> }>; kpis: string[]; actions: { open: boolean; sales: boolean; claims: boolean } };
 const DEFAULT_LAYOUT: Layout = {
@@ -45,9 +45,9 @@ function normalizeLayout(saved: Layout | null | undefined): Layout {
   return { widgets, kpis: saved.kpis.filter(k => k in KPIS), actions: { ...DEFAULT_LAYOUT.actions, ...saved.actions } };
 }
 
-function DeltaInline({ value, label = "7 dni" }: { value: number | null | undefined; label?: string }) {
+function DeltaInline({ value, label = "od tygodnia" }: { value: number | null | undefined; label?: string }) {
   if (value == null) return <em className="kpi-delta none">brak porównania</em>;
-  return <em className={`kpi-delta ${value > 0 ? "up" : value < 0 ? "down" : ""}`}>{value > 0 ? "▲" : value < 0 ? "▼" : "•"} {fmt(Math.abs(value))} / {label}</em>;
+  return <em className={`kpi-delta ${value > 0 ? "up" : value < 0 ? "down" : ""}`}>{value > 0 ? "▲" : value < 0 ? "▼" : "•"} {fmt(Math.abs(value))} {label}</em>;
 }
 
 /* ---------- Wybór produktu do trendu ---------- */
@@ -88,7 +88,7 @@ function TrendWidget({ config, onConfig, catATrend, daysCount, firstDay }: { con
       <div className="seg small" role="group" aria-label="Okres">{([7, 30, 90] as const).map(r => <button key={r} className={range === r ? "on" : ""} onClick={() => { setRange(r); onConfig({ ...config, range: String(r) }); }}>{r} dni</button>)}</div>
     </div>
     {mode === "product" && product && <div className="trend-product-stats">
-      <span>30 dni: <b>{fmt(product.salesTotal30)}</b> szt.</span><span>FBA <b>{fmt(product.salesFba30)}</b> · FBM <b>{fmt(product.salesFbm30)}</b></span><span>dziennie <b>{(product.dailyFba + product.dailyFbm).toLocaleString("pl-PL", { maximumFractionDigits: 1 })}</b></span><span>zmiana 7 dni <Delta value={product.delta7} pct={product.delta7Pct} /></span>
+      <span>30 dni: <b>{fmt(product.salesTotal30)}</b> szt.</span><span>FBA <b>{fmt(product.salesFba30)}</b> · FBM <b>{fmt(product.salesFbm30)}</b></span><span>dziennie <b>{(product.dailyFba + product.dailyFbm).toLocaleString("pl-PL", { maximumFractionDigits: 1 })}</b></span><span>zmiana od tygodnia <Delta value={product.delta7} pct={product.delta7Pct} /></span>
       <Link href={`/sprzedaz?q=${encodeURIComponent(product.ean)}`} className="sc-widget-link">Karta produktu <ArrowRight size={12} /></Link>
     </div>}
     <p className="sc-muted small widget-sub">{mode === "catA" ? "Suma sprzedaży z ostatnich 30 dni (szt.), liczona każdego dnia · FBA: produkty z kat. FBA „A”, FBM: z kat. FBM „A”." : "Sprzedaż produktu z ostatnich 30 dni (szt.), liczona każdego dnia."}</p>
@@ -147,19 +147,19 @@ export default function Dashboard() {
 
   const kpiTile = (id: KpiId) => {
     switch (id) {
-      case "total": return <Link key={id} href="/sprzedaz" className="sc-kpi"><span>Sprzedaż</span><small>30 dni · szt.</small><strong>{k ? fmt(k.salesTotal30) : "—"}</strong><DeltaInline value={k?.delta7Total} /></Link>;
-      case "fba": return <Link key={id} href="/sprzedaz" className="sc-kpi"><span>FBA</span><small>30 dni · szt.</small><strong>{k ? fmt(k.salesFba30) : "—"}</strong><DeltaInline value={k?.delta7Fba} /></Link>;
-      case "fbm": return <Link key={id} href="/sprzedaz" className="sc-kpi"><span>FBM</span><small>30 dni · szt.</small><strong>{k ? fmt(k.salesFbm30) : "—"}</strong><DeltaInline value={k?.delta7Fbm} /></Link>;
-      case "catA": return <Link key={id} href="/sprzedaz?kat=A" className="sc-kpi"><span>Kategoria A</span><small>udział w sprzedaży</small><strong>{k ? pct(k.shareCatA) : "—"}</strong><em className="kpi-delta none">{k ? `${k.productsCatAFba} FBA · ${k.productsCatAFbm} FBM` : ""}</em></Link>;
-      case "toShip": return <Link key={id} href="/sprzedaz?decyzja=wyslac" className={`sc-kpi ${k?.toShipFbaCatA ? "alert" : ""}`}><span>Wysłać na FBA</span><small>produkty</small><strong>{k ? k.toShipFba : "—"}</strong><em className="kpi-delta none">{k ? `kat. A: ${k.toShipFbaCatA}` : ""}</em></Link>;
-      case "toOrder": return <Link key={id} href="/sprzedaz?decyzja=zamowic" className={`sc-kpi ${k?.toOrderFbmCatA ? "alert" : ""}`}><span>Zamówić (FBM)</span><small>produkty</small><strong>{k ? k.toOrderFbm : "—"}</strong><em className="kpi-delta none">{k ? `kat. A: ${k.toOrderFbmCatA}` : ""}</em></Link>;
+      case "total": return <Link key={id} href="/sprzedaz" className="sc-kpi"><span>Sprzedaż razem</span><small>ostatnie 30 dni, szt.</small><strong>{k ? fmt(k.salesTotal30) : "—"}</strong><DeltaInline value={k?.delta7Total} /></Link>;
+      case "fba": return <Link key={id} href="/sprzedaz" className="sc-kpi"><span>Sprzedaż FBA</span><small>ostatnie 30 dni, szt.</small><strong>{k ? fmt(k.salesFba30) : "—"}</strong><DeltaInline value={k?.delta7Fba} /></Link>;
+      case "fbm": return <Link key={id} href="/sprzedaz" className="sc-kpi"><span>Sprzedaż FBM</span><small>ostatnie 30 dni, szt.</small><strong>{k ? fmt(k.salesFbm30) : "—"}</strong><DeltaInline value={k?.delta7Fbm} /></Link>;
+      case "catA": return <Link key={id} href="/sprzedaz?kat=A" className="sc-kpi"><span>Kategoria A</span><small>jaką część sprzedaży robią</small><strong>{k ? pct(k.shareCatA) : "—"}</strong><em className="kpi-delta none">{k ? `produktów: ${k.productsCatAFba} na FBA · ${k.productsCatAFbm} na FBM` : ""}</em></Link>;
+      case "toShip": return <Link key={id} href="/sprzedaz?decyzja=wyslac" className={`sc-kpi ${k?.toShipFbaCatA ? "alert" : ""}`}><span>Wysłać na FBA</span><small>ile produktów</small><strong>{k ? k.toShipFba : "—"}</strong><em className="kpi-delta none">{k ? `w tym kategoria A: ${k.toShipFbaCatA}` : ""}</em></Link>;
+      case "toOrder": return <Link key={id} href="/sprzedaz?decyzja=zamowic" className={`sc-kpi ${k?.toOrderFbmCatA ? "alert" : ""}`}><span>Zamówić do magazynu</span><small>ile produktów (FBM)</small><strong>{k ? k.toOrderFbm : "—"}</strong><em className="kpi-delta none">{k ? `w tym kategoria A: ${k.toOrderFbmCatA}` : ""}</em></Link>;
       case "claims": return <Link key={id} href="/reklamacje" className={`sc-kpi ${c?.kpis.lateClaims ? "alert" : ""}`}><span>Reklamacje</span><small>otwarte</small><strong>{c ? c.kpis.openClaims : "—"}</strong><em className="kpi-delta none">{c ? `po terminie: ${c.kpis.lateClaims}` : ""}</em></Link>;
     }
   };
 
   const productList = (list: NonNullable<typeof s>["toShipList"], kind: "ship" | "order") => !list?.length ? <div className="sc-empty">{hasSales ? "Nic do zrobienia" : "Brak danych"}</div>
-    : <table className="sc-table compact"><thead><tr><th>Kat.</th><th>Produkt</th><th className="num">Pokrycie</th><th className="num">{kind === "ship" ? "Wysłać" : "Zamówić"}</th></tr></thead><tbody>
-      {list.map(p => <tr key={p.ean}><td className="cats"><CatBadge cat={kind === "ship" ? p.catFba : p.catFbm} /></td><td><Link href={`/sprzedaz?q=${encodeURIComponent(p.ean)}`} className="sc-table-link plain">{p.namePl}</Link></td><td className="num"><Coverage days={kind === "ship" ? p.coverageFbaWithInbound : p.coverageFbm} warn /></td><td className="num strong">{fmt(kind === "ship" ? p.fbaToShip : p.fbmToOrder)}</td></tr>)}
+    : <table className="sc-table compact"><thead><tr><th>Kategoria</th><th>Produkt</th><th className="num">Zapas na ile dni</th><th className="num">{kind === "ship" ? "Wysłać szt." : "Zamówić szt."}</th></tr></thead><tbody>
+      {list.map(p => <tr key={p.ean}><td className="cats"><span className="cat-cell"><CatBadge cat={kind === "ship" ? p.catFba : p.catFbm} /><small>{kind === "ship" ? "FBA" : "FBM"}</small></span></td><td><Link href={`/sprzedaz?q=${encodeURIComponent(p.ean)}`} className="sc-table-link plain">{p.namePl}</Link></td><td className="num"><Coverage days={kind === "ship" ? p.coverageFbaWithInbound : p.coverageFbm} warn /></td><td className="num strong">{fmt(kind === "ship" ? p.fbaToShip : p.fbmToOrder)}</td></tr>)}
     </tbody></table>;
 
   const widgetBody = (id: WidgetId, config?: Record<string, string>) => {
@@ -172,16 +172,16 @@ export default function Dashboard() {
           <span className="risk-name">{p.namePl}</span>
           <span className="risk-tags">
             {p.fbaDecision === "Wysłać" && <span className="decision act">FBA: wysłać {fmt(p.fbaToShip)} · {daysTxt(p.coverageFbaWithInbound)}</span>}
-            {p.fbmDecision === "Zamówić" && <span className="decision act fbm">FBM: zamówić {fmt(p.fbmToOrder)} · {daysTxt(p.coverageFbm)}</span>}
+            {p.fbmDecision === "Zamówić" && <span className="decision act fbm">Magazyn: zamówić {fmt(p.fbmToOrder)} · {daysTxt(p.coverageFbm)}</span>}
           </span>
         </Link></li>)}</ul>
         {s.riskACount > s.riskA.length && <div className="dash-more"><Link href="/sprzedaz?kat=A">i jeszcze {s.riskACount - s.riskA.length} produktów kat. A <ArrowRight size={13} /></Link></div>}
       </>;
       case "topA": return !s?.topA.length ? <div className="sc-empty">{hasSales ? "Brak produktów kat. A" : "Brak danych"}</div>
         : <div className="table-scroll"><table className="sc-table">
-          <thead><tr><th>Kat.</th><th>Produkt</th><th className="num">FBA</th><th className="num">FBM</th><th className="num">Razem</th><th className="num">7 dni</th><th className="num">Udział</th><th className="num">Pokrycie FBA</th><th className="num">Pokrycie FBM</th></tr></thead>
+          <thead><tr><th>Kategoria</th><th>Produkt</th><th className="num">Sprzedaż FBA<small className="th-sub">30 dni</small></th><th className="num">Sprzedaż FBM<small className="th-sub">30 dni</small></th><th className="num">Razem<small className="th-sub">30 dni</small></th><th className="num">Zmiana<small className="th-sub">od tygodnia</small></th><th className="num">Udział w sprzedaży</th><th className="num">Zapas FBA<small className="th-sub">na ile dni</small></th><th className="num">Zapas w magazynie<small className="th-sub">na ile dni</small></th></tr></thead>
           <tbody>{s.topA.map(p => <tr key={p.ean}>
-            <td className="cats"><CatBadge cat={p.catFba} /><CatBadge cat={p.catFbm} /></td>
+            <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
             <td><button className="link-btn" onClick={() => patch("trend", { config: { mode: "product", ean: p.ean, range: layout.widgets.find(w => w.id === "trend")?.config?.range ?? "30" } })} title="Pokaż trend tego produktu">{p.namePl}</button></td>
             <td className="num">{fmt(p.salesFba30)}</td><td className="num">{fmt(p.salesFbm30)}</td><td className="num strong">{fmt(p.salesTotal30)}</td>
             <td className="num"><Delta value={p.delta7} /></td><td className="num muted">{pct(p.share)}</td>

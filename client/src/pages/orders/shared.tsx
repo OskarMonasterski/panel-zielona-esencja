@@ -1,0 +1,84 @@
+import { useEffect, useState } from "react";
+import type { inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "../../../../server/routers";
+import { trpc } from "@/lib/trpc";
+import { AlertTriangle, Check, HelpCircle, UserRound } from "lucide-react";
+
+type Out = inferRouterOutputs<AppRouter>["orders"];
+export type OrderSummary = Out["list"][number];
+export type OrderDetail = Out["get"];
+export type OrderLine = OrderDetail["lines"][number];
+export type Progress = OrderSummary["progress"];
+
+export const fmt = (n: number | null | undefined, d = 0) => n == null ? "—" : n.toLocaleString("pl-PL", { maximumFractionDigits: d });
+export const fmtDate = (d: Date | string | null | undefined, time = false) => d ? new Date(d).toLocaleString("pl-PL", time ? { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
+export const STAGE_ORDER = ["do_produkcji", "w_produkcji", "wyprodukowane", "przyjete", "spakowane", "wyslane"] as const;
+export const STAGE_LABEL: Record<string, string> = { szkic: "Szkic", do_produkcji: "U produkcji", w_produkcji: "W produkcji", wyprodukowane: "Wyprodukowane", przyjete: "Przyjęte na magazyn", spakowane: "Spakowane", wyslane: "Wysłane" };
+
+export function StageChip({ stage }: { stage: string }) {
+  return <span className={`stage-chip st-${stage}`}>{STAGE_LABEL[stage] ?? stage}</span>;
+}
+
+/** Pasek: wyprodukowane · możliwe z obecnego surowca · brak surowca · stan surowca nieznany. */
+export function ProgressBar({ p, big }: { p: Progress; big?: boolean }) {
+  const title = `Wyprodukowano ${fmt(p.produced)} z ${fmt(p.total)} szt. (${fmt(p.producedPct, 1)}%) · z obecnego surowca można zrobić jeszcze ${fmt(p.possible)} szt. (${fmt(p.possiblePct, 1)}%) · brakuje surowca na ${fmt(p.missing)} szt. · bez danych o surowcu ${fmt(p.unknown)} szt.`;
+  return <div className={`ord-progress ${big ? "big" : ""}`} title={title}>
+    <div className="ord-bar">
+      <i className="seg-done" style={{ width: `${p.producedPct}%` }} />
+      <i className="seg-possible" style={{ width: `${p.possiblePct}%` }} />
+      <i className="seg-missing" style={{ width: `${p.missingPct}%` }} />
+      <i className="seg-unknown" style={{ width: `${p.unknownPct}%` }} />
+    </div>
+    <div className="ord-progress-txt">
+      <span className="t-done"><b>{fmt(p.producedPct)}%</b> gotowe</span>
+      <span className="t-possible">+{fmt(p.possiblePct)}% da się zrobić z surowca</span>
+      {p.missingPct > 0 && <span className="t-missing">{fmt(p.missingPct)}% brak surowca</span>}
+      {p.unknownPct > 0 && <span className="t-unknown">{fmt(p.unknownPct)}% bez stanu surowca</span>}
+    </div>
+  </div>;
+}
+
+export function ProgressLegend() {
+  return <div className="ord-legend"><span><i className="seg-done" />wyprodukowane</span><span><i className="seg-possible" />da się zrobić z obecnego surowca</span><span><i className="seg-missing" />brakuje surowca</span><span><i className="seg-unknown" />stan surowca niewpisany / brak wagi</span></div>;
+}
+
+/** Informacja o surowcu dla pozycji – tylko informacja, nic nie blokuje i pozycja się nie dzieli. */
+export function RawInfo({ line }: { line: Pick<OrderLine, "alloc" | "raw" | "total" | "producedQty"> }) {
+  const a = line.alloc;
+  if (!a) return <span className="muted">—</span>;
+  if (a.status === "done") return <span className="raw-info ok"><Check size={12} />wykonane</span>;
+  if (a.status === "unknown") return <span className="raw-info unknown"><HelpCircle size={12} />{a.reason === "noWeight" ? "brak wagi produktu" : a.reason === "noRaw" ? "brak przypisanego surowca" : "stan surowca niewpisany"}{a.needKg != null && <small>potrzeba {fmt(a.needKg, 1)} kg</small>}</span>;
+  if (a.status === "ok") return <span className="raw-info ok"><Check size={12} />surowca wystarczy<small>potrzeba {fmt(a.needKg, 1)} kg</small></span>;
+  return <span className={`raw-info ${a.status === "none" ? "bad" : "warn"}`}><AlertTriangle size={12} />{a.status === "none" ? "brak surowca" : `starczy na ${fmt(a.possible)} z ${fmt(a.remaining)} szt.`}<small>brakuje {fmt(a.missingKg, 1)} kg{line.raw?.stockKg != null ? ` · na stanie ${fmt(line.raw.stockKg, 1)} kg` : ""}</small></span>;
+}
+
+/** „Podpisujesz się jako” – imię zapamiętane w tej przeglądarce i podpowiadane w polach „kto”. */
+export function usePanelName() {
+  const read = () => { try { return localStorage.getItem("panelName") ?? ""; } catch { return ""; } };
+  const [name, setName] = useState(read);
+  useEffect(() => { const h = () => setName(read()); window.addEventListener("panel-name", h); return () => window.removeEventListener("panel-name", h); }, []);
+  const save = (v: string) => { try { localStorage.setItem("panelName", v); } catch { /* */ } window.dispatchEvent(new Event("panel-name")); };
+  return [name, save] as const;
+}
+
+export function NamesDatalist() {
+  const q = trpc.orders.names.useQuery();
+  return <datalist id="panel-names">{(q.data ?? []).map(n => <option key={n} value={n} />)}</datalist>;
+}
+
+export function SignedAs() {
+  const [name, save] = usePanelName();
+  const [val, setVal] = useState(name);
+  useEffect(() => setVal(name), [name]);
+  return <label className="signed-as" title="Imię zapisuje się przy Twoich działaniach (kto wykonał, spakował, zrobił MM). Pamiętane w tej przeglądarce.">
+    <UserRound size={14} />Podpisujesz się jako
+    <input list="panel-names" value={val} placeholder="wpisz imię" onChange={e => setVal(e.target.value)} onBlur={() => save(val.trim())} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
+  </label>;
+}
+
+export function downloadCsv(name: string, rows: Array<Array<string | number | null | undefined>>) {
+  const esc = (v: unknown) => { const s = v == null ? "" : String(v); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csv = "﻿" + rows.map(r => r.map(esc).join(";")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
+}

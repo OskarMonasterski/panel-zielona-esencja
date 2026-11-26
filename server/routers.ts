@@ -6,6 +6,7 @@ import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { addTeamMember, createTicket, deleteTicket, findTicketBySheetReference, getSheetsConfig, getTicketById, listTeamMembers, listTeamPresence, listTickets, saveSheetsConfig, touchUserPresence, updateTicket } from "./db";
 import { dashboardRouter } from "./dashboard";
 import { productsRouter } from "./products";
+import { ordersRouter } from "./orders";
 import { alertsRouter, dashboardLayoutRouter, DEFAULT_SALES_SHEET, salesRouter } from "./sales";
 import { appendTicketToSheet, extractSheetRow, getSheetTabName, readTicketsFromSheet, testSheetsConnection, updateTicketInSheet, writeTechnicalIdToSheet } from "./sheets";
 
@@ -155,6 +156,7 @@ export const appRouter = router({
   alerts: alertsRouter,
   layout: dashboardLayoutRouter,
   products: productsRouter,
+  orders: ordersRouter,
 });
 
 export type AppRouter = typeof appRouter;

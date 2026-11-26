@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { alerts, appSettings, salesHistory, type InsertSalesHistoryRow, type SalesHistoryRow } from "../drizzle/schema";
+import { alerts, appSettings, salesHistory, salesMonthly, type InsertSalesHistoryRow, type SalesHistoryRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb, getSheetsConfig } from "./db";
 import { readSheetValues } from "./sheets";
@@ -88,7 +88,7 @@ export async function createAlerts() {
   return (await count()) - before;
 }
 
-async function loadHistory(): Promise<SalesHistoryRow[]> {
+export async function loadHistory(): Promise<SalesHistoryRow[]> {
   const db = await getDb();
   if (!db) return [];
   return db.select().from(salesHistory);
@@ -177,6 +177,11 @@ export const salesRouter = router({
     if (!db) return [];
     const rows = await db.select().from(salesHistory).where(inArray(salesHistory.ean, [input.ean]));
     return rows.sort((a, b) => a.day.localeCompare(b.day));
+  }),
+  productMonthly: protectedProcedure.input(z.object({ ean: z.string().min(1) })).query(async ({ input }) => {
+    const db = await getDb();
+    if (!db) return [];
+    return (await db.select().from(salesMonthly).where(eq(salesMonthly.ean, input.ean))).sort((a, b) => a.month.localeCompare(b.month)).map(m => ({ month: m.month, fba: m.fba, fbm: m.fbm }));
   }),
   status: protectedProcedure.query(async ({ ctx }) => {
     const lastSync = await getSetting("sales.lastSync");

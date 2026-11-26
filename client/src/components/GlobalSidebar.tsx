@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Plus, Search, ShieldAlert, Sun, X } from "lucide-react";
+import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Plus, Search, ShieldAlert, Sun, X, ClipboardList } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
 import { ROLES, useRole } from "@/hooks/useRole";
@@ -12,6 +12,7 @@ import { trpc } from "@/lib/trpc";
 export const MODULES = [
   { href: "/", label: "Pulpit", icon: LayoutDashboard },
   { href: "/sprzedaz", label: "Sprzedaż FBA / FBM", icon: ChartLine },
+  { href: "/zamowienia", label: "Zamówienia", icon: ClipboardList },
   { href: "/produkty", label: "Menedżer produktów", icon: Package },
   { href: "/reklamacje", label: "Rejestr zgłoszeń", icon: ShieldAlert },
 ] as const;
@@ -20,6 +21,7 @@ const SHORTCUTS = [
   { id: "pulpit", href: "/", label: "Pulpit" },
   { id: "sprzedaz", href: "/sprzedaz", label: "Sprzedaż" },
   { id: "katA", href: "/sprzedaz?kat=A", label: "Kategoria A" },
+  { id: "zamowienia", href: "/zamowienia", label: "Zamówienia" },
   { id: "produkty", href: "/produkty", label: "Produkty" },
   { id: "reklamacje", href: "/reklamacje", label: "Rejestr zgłoszeń" },
   { id: "nowa", href: "/reklamacje?nowe=1", label: "Dodaj reklamację" },

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { appSettings, productChanges, products, rawMaterials, salesHistory, salesMonthly, type ProductRow, type RawMaterialRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
@@ -149,7 +149,10 @@ export const productsRouter = router({
     const monthly = await d.select().from(salesMonthly).where(eq(salesMonthly.ean, p.ean)).orderBy(asc(salesMonthly.month));
     const daily = await d.select({ day: salesHistory.day, fba: salesHistory.salesFba30, fbm: salesHistory.salesFbm30 }).from(salesHistory).where(eq(salesHistory.ean, p.ean)).orderBy(asc(salesHistory.day));
     const sales = (await latestSalesByEan()).get(p.ean);
-    return { ...view(p, raw, sales, new Set(), siblings.length - 1), siblings: siblings.filter(s => s.id !== p.id), changes: changes.filter(c => c.entity === "product"), monthly, daily };
+    const lastDay = daily[daily.length - 1]?.day;
+    const last = lastDay ? (await d.select().from(salesHistory).where(and(eq(salesHistory.ean, p.ean), eq(salesHistory.day, lastDay))).limit(1))[0] : undefined;
+    const stock = last ? { day: last.day, availFba: last.availFba, inboundFba: last.inboundFba, reservedFba: last.reservedFba, stockFbm: last.stockFbm } : null;
+    return { ...view(p, raw, sales, new Set(), siblings.length - 1), stock, siblings: siblings.filter(s => s.id !== p.id), changes: changes.filter(c => c.entity === "product"), monthly, daily };
   }),
 
   create: protectedProcedure.input(productInput.refine(v => !!(v.namePl?.trim() || v.ean?.trim()), { message: "Wpisz chociaż nazwę albo EAN – resztę możesz uzupełnić później" })).mutation(async ({ ctx, input }) => {

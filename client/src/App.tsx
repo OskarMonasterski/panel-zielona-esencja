@@ -9,6 +9,8 @@ import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import Sales from "./pages/Sales";
 import Products from "./pages/Products";
+import Orders from "./pages/orders/Orders";
+import OrderDetail from "./pages/orders/OrderDetail";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -18,6 +20,8 @@ function Router() {
       <Route path={"/reklamacje"} component={Home} />
       <Route path={"/sprzedaz"} component={Sales} />
       <Route path={"/produkty"} component={Products} />
+      <Route path={"/zamowienia"} component={Orders} />
+      <Route path={"/zamowienia/:id"} component={OrderDetail} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

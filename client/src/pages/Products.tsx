@@ -5,10 +5,9 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
-import { SalesTrendChart, seriesColors } from "@/components/SalesTrendChart";
-import { useTheme } from "@/contexts/ThemeContext";
-import { CatBadge } from "@/pages/Sales";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { SalesTrendChart } from "@/components/SalesTrendChart";
+import { CatBadge, CatPair } from "@/pages/Sales";
+import { MonthlySalesChart } from "@/components/MonthlySalesChart";
 import { AlertCircle, Archive, ArchiveRestore, Ban, CalendarClock, Settings2, Trash2, Truck, ChevronDown, ChevronUp, Download, FlaskConical, History, Loader2, Lock, Merge, Package, Pencil, Play, Plus, Save, Search, StickyNote, Upload, X } from "lucide-react";
 
 type Out = inferRouterOutputs<AppRouter>["products"];
@@ -42,7 +41,7 @@ function Spark({ values, months }: { values: number[] | null; months: string[] }
   const title = values.map((v, i) => `${monthLabel(months[i] ?? "")}: ${fmt(v)} szt.${ch[i] != null ? ` (${pctTxt(ch[i])})` : ""}`).join("\n");
   return <span className="spark-wrap" title={title}>
     <span className="spark">{values.map((v, i) => <i key={i} style={{ height: `${Math.max(8, (v / max) * 100)}%` }} />)}</span>
-    <span className={`spark-pct ${pctCls(last)}`}>{last == null ? "" : pctTxt(last)}</span>
+    <span title="Zmiana ostatniego miesiąca do poprzedniego" className={`spark-pct ${pctCls(last)}`}>{last == null ? "" : pctTxt(last)}</span>
   </span>;
 }
 
@@ -118,7 +117,7 @@ function StockEdit({ raw, compact }: { raw: { id: number; name: string; stockKg:
 }
 
 /* ---------- Dostępność surowca (zakupy) ---------- */
-function SupplyBadge({ raw, statuses, compact }: { raw: { supplyStatus: string | null; supplyNote: string | null; supplyEta: string | null }; statuses: SupplyStatus[]; compact?: boolean }) {
+export function SupplyBadge({ raw, statuses, compact }: { raw: { supplyStatus: string | null; supplyNote: string | null; supplyEta: string | null }; statuses: SupplyStatus[]; compact?: boolean }) {
   if (!raw.supplyStatus) return null;
   const st = statuses.find(x => x.id === raw.supplyStatus) ?? { id: raw.supplyStatus, label: raw.supplyStatus, tone: "gray" as Tone };
   return <span className={`supply-badge tone-${st.tone}`} title={[st.label, raw.supplyEta ? `dostawa ok. ${etaTxt(raw.supplyEta)}` : "", raw.supplyNote ?? ""].filter(Boolean).join(" · ")}>
@@ -205,8 +204,6 @@ function NoteBox({ p, editable }: { p: { id: number; notes: string | null }; edi
 /* ---------- Karta produktu ---------- */
 function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raws: Raw[]; reasons: string[]; statuses: SupplyStatus[]; onClose: () => void }) {
   const { can } = useRole();
-  const { theme } = useTheme();
-  const c = seriesColors(theme);
   const utils = trpc.useUtils();
   const q = trpc.products.get.useQuery({ id });
   const [tab, setTab] = useState<"dane" | "sprzedaz" | "historia">("dane");
@@ -217,14 +214,13 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
   const p = q.data;
   const editable = can(["biuro"]);
   useEffect(() => { setDraft(null); }, [id]);
-  const monthly = useMemo(() => { if (!p) return []; const totals = p.monthly.map(m => m.fba + m.fbm); const ch = monthChanges(totals); return p.monthly.map((m, i) => ({ month: monthLabel(m.month), FBA: m.fba, FBM: m.fbm, total: totals[i], change: ch[i] })); }, [p]);
   return <>
     <div className="menu-overlay" onClick={onClose} />
     <aside className="sales-drawer product-card" role="dialog" aria-label="Karta produktu">
       {!p ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <>
         <header>
           <div><div className="eyebrow">{p.ean ? `EAN ${p.ean}` : "BRAK EAN"}{p.status === "archived" && " · ZARCHIWIZOWANY"}</div><h2>{nameOf(p)}</h2><div className="pc-sub">{p.nameDe || <em>brak nazwy DE</em>}</div>
-            <div className="pc-chips">{p.channelFba && <span className="ch-chip fba">FBA</span>}{p.channelFbm && <span className="ch-chip fbm">FBM</span>}<span className="pc-cat">Kat. FBA <CatBadge cat={p.catFba} /> FBM <CatBadge cat={p.catFbm} /></span></div>
+            <div className="pc-chips">{p.channelFba && <span className="ch-chip fba">FBA</span>}{p.channelFbm && <span className="ch-chip fbm">FBM</span>}<span className="pc-cat">Kategoria sprzedaży: FBA <CatBadge cat={p.catFba} /> FBM <CatBadge cat={p.catFbm} /></span></div>
           </div>
           <button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij kartę"><X size={16} /></button>
         </header>
@@ -251,6 +247,15 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
               {p.rawMaterial.stockUpdatedAt && <small>Stan wpisany {new Date(p.rawMaterial.stockUpdatedAt).toLocaleDateString("pl-PL")}</small>}
             </> : <div className="sc-muted small">Nie przypisano surowca.</div>}
           </div>
+          <div className="pc-stock">
+            <div className="pc-stock-head"><Package size={15} /><strong>Stan produktu</strong>{p.stock && <small>z arkusza „Braki”, {new Date(`${p.stock.day}T00:00:00`).toLocaleDateString("pl-PL")}</small>}</div>
+            {p.stock ? <div className="pc-stock-grid">
+              <div><span>FBA – dostępne na Amazonie</span><b>{fmt(p.stock.availFba)}</b></div>
+              <div><span>FBA – w drodze do Amazona</span><b>{fmt(p.stock.inboundFba)}</b></div>
+              <div><span>FBA – zarezerwowane</span><b>{fmt(p.stock.reservedFba)}</b></div>
+              <div><span>FBM – w naszym magazynie</span><b>{fmt(p.stock.stockFbm)}</b></div>
+            </div> : <div className="sc-muted small">Brak tego produktu w danych sprzedaży (arkusz „Braki”).</div>}
+          </div>
           <dl className="pc-dl">
             <dt>Szt. w zestawie</dt><dd>{p.qtyPerSet}</dd>
             <dt>Waga 1 szt.</dt><dd>{weightTxt(p.unitWeightG)}</dd>
@@ -270,18 +275,7 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
 
         {tab === "sprzedaz" && <>
           <h3>Sprzedaż miesięczna (szt.)</h3>
-          {monthly.length ? <div className="pc-monthly"><ResponsiveContainer width="100%" height={200}>
-            <BarChart data={monthly} margin={{ top: 6, right: 6, bottom: 0, left: 0 }}>
-              <CartesianGrid stroke={c.grid} vertical={false} /><XAxis dataKey="month" tick={{ fill: c.axis, fontSize: 11 }} axisLine={{ stroke: c.grid }} tickLine={false} /><YAxis tick={{ fill: c.axis, fontSize: 11 }} axisLine={false} tickLine={false} width={44} />
-              <Tooltip cursor={{ fill: "rgba(120,140,125,.12)" }} contentStyle={{ borderRadius: 10, border: `1px solid ${c.grid}`, background: c.surface, fontSize: 12 }} formatter={(v: number) => `${fmt(v)} szt.`} />
-              <Bar dataKey="FBA" stackId="s" fill={c.fba} stroke={c.surface} strokeWidth={1} /><Bar dataKey="FBM" stackId="s" fill={c.fbm} stroke={c.surface} strokeWidth={1} radius={[4, 4, 0, 0]} />
-            </BarChart></ResponsiveContainer>
-            <table className="mom-table"><tbody>
-              <tr><th>Razem</th>{monthly.map(m => <td key={m.month}>{fmt(m.total)}</td>)}</tr>
-              <tr><th>m/m</th>{monthly.map(m => <td key={m.month} className={pctCls(m.change)}>{m.change == null ? "—" : <>{m.change > 0 ? "▲" : m.change < 0 ? "▼" : ""} {pctTxt(m.change)}</>}</td>)}</tr>
-            </tbody></table>
-            <div className="chart-legend small"><span><i style={{ background: c.fba }} />FBA</span><span><i style={{ background: c.fbm }} />FBM</span><span className="sc-muted">m/m – zmiana do poprzedniego miesiąca w danych (lipiec porównany z majem, brak czerwca).</span></div>
-          </div> : <div className="sc-empty">Brak sprzedaży miesięcznej dla tego produktu.</div>}
+          <MonthlySalesChart rows={p.monthly} />
           <h3>Sprzedaż z ostatnich 30 dni – w kolejnych dniach</h3>
           {p.daily.length ? <SalesTrendChart data={p.daily} height={180} /> : <div className="sc-empty">Brak danych dziennych.</div>}
         </>}
@@ -383,9 +377,9 @@ export default function Products() {
       </div>
       <section className="sc-widget sales-table-wrap">
         {listQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <div className="table-scroll"><table className="sales-table pm-table">
-          <thead><tr><th>Kat.</th>{th("namePl", "Produkt")}{th("ean", "EAN")}<th>Kanały</th><th className="num">Waga</th><th className="num">Szt./karton</th><th className="num">Kart./paleta</th><th>Surowiec</th>{th("unitsFromRaw", "Z surowca", "num")}{th("sales", "Sprzedaż 30 dni", "num")}{th("trend", "Trend 6 mies. · m/m")}</tr></thead>
+          <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt")}{th("ean", "EAN")}<th>Kanały sprzedaży</th><th className="num">Waga 1 szt.</th><th className="num">Szt. w kartonie</th><th className="num">Kartonów na palecie</th><th>Surowiec i jego stan</th>{th("unitsFromRaw", "Z surowca wyjdzie", "num")}{th("sales", "Sprzedaż 30 dni (szt.)", "num")}{th("trend", "Trend 6 mies. · zmiana m/m")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.id} className={p.orderBlocked ? "blocked" : ""} onClick={() => setOpenId(p.id)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setOpenId(p.id); }}>
-            <td className="cats"><CatBadge cat={p.catFba} /><CatBadge cat={p.catFbm} /></td>
+            <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
             <td><span className={`prod-name ${p.namePl.trim() ? "" : "muted"}`}>{nameOf(p)}</span>
               <small className="prod-ean">{p.nameDe || "— brak nazwy DE"}</small>
               <span className="prod-flags">

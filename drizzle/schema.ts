@@ -177,3 +177,61 @@ export type ProductRow = typeof products.$inferSelect;
 export type InsertProductRow = typeof products.$inferInsert;
 export type RawMaterialRow = typeof rawMaterials.$inferSelect;
 export type InsertRawMaterialRow = typeof rawMaterials.$inferInsert;
+
+/* ---------- Zamówienia (biuro → produkcja → magazyn) ---------- */
+export const ORDER_STAGES = ["do_produkcji", "w_produkcji", "wyprodukowane", "przyjete", "spakowane", "wyslane"] as const;
+
+/** Zamówienie = dokument z datą i własną listą pozycji. Szkic można zapisać niekompletny. */
+export const orders = sqliteTable("orders", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  title: text("title").notNull(),
+  status: text("status", { enum: ["szkic", "wyslane"] }).notNull().default("szkic"),
+  notes: text("notes"),
+  /** Listy przewozowe (JSON: [{number, note, addedAt, by}]) – dodawane kiedy wygodnie, nie są wymagane. */
+  waybills: text("waybills").notNull().default("[]"),
+  createdBy: text("createdBy"),
+  sentAt: ts("sentAt"),
+  sentBy: text("sentBy"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+});
+
+/** Pozycja zamówienia: całe zapotrzebowanie na Amazon, rozdzielone na FBA i FBM. Nigdy nie dzieli się sama. */
+export const orderLines = sqliteTable("orderLines", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  orderId: integer("orderId").notNull(),
+  productId: integer("productId").notNull(),
+  position: integer("position").notNull().default(0),
+  qtyFba: integer("qtyFba").notNull().default(0),
+  qtyFbm: integer("qtyFbm").notNull().default(0),
+  priority: integer("priority", { mode: "boolean" }).notNull().default(false),
+  stage: text("stage", { enum: ORDER_STAGES }).notNull().default("do_produkcji"),
+  plannedDate: text("plannedDate"),
+  producedQty: integer("producedQty").notNull().default(0),
+  producedBy: text("producedBy"),
+  receivedBy: text("receivedBy"),
+  packedBy: text("packedBy"),
+  shippedBy: text("shippedBy"),
+  /** MM – przesunięcie magazynowe zrobione (tylko pozycje z ilością na FBA). */
+  mmDone: integer("mmDone", { mode: "boolean" }).notNull().default(false),
+  mmBy: text("mmBy"),
+  mmAt: ts("mmAt"),
+  notes: text("notes"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+});
+
+/** Historia zamówienia: wykonania produkcji (partie), zmiany etapów, MM, listy przewozowe. */
+export const orderEvents = sqliteTable("orderEvents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  orderId: integer("orderId").notNull(),
+  lineId: integer("lineId"),
+  kind: text("kind").notNull(),
+  qty: integer("qty"),
+  who: text("who"),
+  role: text("role"),
+  note: text("note"),
+  at: ts("at").$defaultFn(() => new Date()),
+});
+export type OrderRow = typeof orders.$inferSelect;
+export type OrderLineRow = typeof orderLines.$inferSelect;

@@ -6,6 +6,7 @@ import type { AppRouter } from "../../../server/routers";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
+import { MonthlySalesChart } from "@/components/MonthlySalesChart";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, ExternalLink, Loader2, RefreshCw, Search, Settings2, X } from "lucide-react";
 
 type Product = inferRouterOutputs<AppRouter>["sales"]["products"]["products"][number];
@@ -17,6 +18,14 @@ const fmtDay = (day?: string | null) => day ? new Date(`${day}T00:00:00`).toLoca
 
 export function CatBadge({ cat }: { cat: string | null }) {
   return cat ? <span className={`cat-badge cat-${cat.toLowerCase()}`}>{cat}</span> : <span className="cat-badge cat-none">–</span>;
+}
+
+/** Kategoria FBA i FBM obok siebie, z małym podpisem kanału pod każdą literą. */
+export function CatPair({ fba, fbm }: { fba: string | null; fbm: string | null }) {
+  return <span className="cat-pair" title={`Kategoria FBA: ${fba ?? "brak"} · kategoria FBM: ${fbm ?? "brak"}`}>
+    <span className="cat-cell"><CatBadge cat={fba} /><small>FBA</small></span>
+    <span className="cat-cell"><CatBadge cat={fbm} /><small>FBM</small></span>
+  </span>;
 }
 
 export function Delta({ value, pct }: { value: number | null; pct?: number | null }) {
@@ -33,25 +42,31 @@ export function Coverage({ days, warn }: { days: number | null; warn: boolean })
 
 function ProductDrawer({ product, onClose }: { product: Product; onClose: () => void }) {
   const historyQuery = trpc.sales.productHistory.useQuery({ ean: product.ean });
+  const monthlyQuery = trpc.sales.productMonthly.useQuery({ ean: product.ean });
+  const [view, setView] = useState<"monthly" | "daily">("monthly");
   const data = (historyQuery.data ?? []).map(r => ({ day: r.day, fba: r.salesFba30, fbm: r.salesFbm30 }));
   return <>
     <div className="menu-overlay" onClick={onClose} />
     <aside className="sales-drawer" role="dialog" aria-label={product.namePl}>
-      <header><div><div className="eyebrow">EAN {product.ean}</div><h2>{product.namePl}</h2><div className="sales-drawer-cats">Kat. FBA <CatBadge cat={product.catFba} /> Kat. FBM <CatBadge cat={product.catFbm} /></div></div><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij"><X size={16} /></button></header>
+      <header><div><div className="eyebrow">EAN {product.ean}</div><h2>{product.namePl}</h2><div className="sales-drawer-cats">Kategoria sprzedaży: FBA <CatBadge cat={product.catFba} /> FBM <CatBadge cat={product.catFbm} /></div></div><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij"><X size={16} /></button></header>
       <section className="drawer-stats">
-        <div><span>Sprzedaż 30 dni</span><b>{fmt(product.salesTotal30)}</b><small>FBA {fmt(product.salesFba30)} · FBM {fmt(product.salesFbm30)}</small></div>
-        <div><span>Zmiana 7 dni</span><b><Delta value={product.delta7} pct={product.delta7Pct} /></b><small>udział {pct(product.share)} sprzedaży</small></div>
-        <div><span>Dziennie</span><b>{fmt(product.dailyFba + product.dailyFbm)}</b><small>FBA {product.dailyFba} · FBM {product.dailyFbm}</small></div>
+        <div><span>Sprzedaż z 30 dni</span><b>{fmt(product.salesTotal30)}</b><small>FBA {fmt(product.salesFba30)} · FBM {fmt(product.salesFbm30)}</small></div>
+        <div><span>Zmiana od tygodnia</span><b><Delta value={product.delta7} pct={product.delta7Pct} /></b><small>to {pct(product.share)} całej naszej sprzedaży</small></div>
+        <div><span>Średnio dziennie</span><b>{fmt(product.dailyFba + product.dailyFbm)}</b><small>FBA {product.dailyFba} · FBM {product.dailyFbm} szt./dzień</small></div>
       </section>
-      <h3>Historia sprzedaży (30 dni kroczące)</h3>
-      {historyQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <SalesTrendChart data={data} height={200} />}
-      {data.length < 2 && <p className="sc-muted small">Historia od {fmtDay(data[0]?.day)}. Linia trendu pojawi się po kolejnych dniach pobrań.</p>}
+      <div className="drawer-chart-head"><h3>Historia sprzedaży</h3>
+        <div className="seg small" role="group" aria-label="Widok wykresu"><button className={view === "monthly" ? "on" : ""} onClick={() => setView("monthly")}>Miesiące</button><button className={view === "daily" ? "on" : ""} onClick={() => setView("daily")}>Ostatnie 30 dni</button></div></div>
+      {view === "monthly" ? (monthlyQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <MonthlySalesChart rows={monthlyQuery.data ?? []} />) : <>
+        <p className="sc-muted small widget-sub">Każdy punkt to sprzedaż z 30 dni wstecz liczona na dany dzień (z arkusza „Braki”).</p>
+        {historyQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <SalesTrendChart data={data} height={200} />}
+        {data.length < 2 && <p className="sc-muted small">Historia od {fmtDay(data[0]?.day)}. Linia pojawi się po kolejnych dniach pobrań.</p>}
+      </>}
       <div className="drawer-grid">
-        <section><h3>FBA (Amazon)</h3>
-          <dl><dt>Dostępne</dt><dd>{fmt(product.availFba)}</dd><dt>W drodze</dt><dd>{fmt(product.inboundFba)}</dd><dt>Rezerwacje</dt><dd>{fmt(product.reservedFba)}</dd><dt>Pokrycie (dost. + w drodze)</dt><dd><Coverage days={product.coverageFbaWithInbound} warn={product.fbaDecision === "Wysłać"} /></dd><dt>Decyzja</dt><dd><span className={`decision ${product.fbaDecision === "Wysłać" ? "act" : "ok"}`}>{product.fbaDecision === "Wysłać" ? `Wysłać ${fmt(product.fbaToShip)} szt.` : "Ok"}</span></dd></dl>
+        <section><h3>FBA – magazyn Amazona</h3>
+          <dl><dt>Dostępne na Amazonie</dt><dd>{fmt(product.availFba)}</dd><dt>W drodze do Amazona</dt><dd>{fmt(product.inboundFba)}</dd><dt>Zarezerwowane przez Amazon</dt><dd>{fmt(product.reservedFba)}</dd><dt>Zapas wystarczy na (dostępne + w drodze)</dt><dd><Coverage days={product.coverageFbaWithInbound} warn={product.fbaDecision === "Wysłać"} /></dd><dt>Co zrobić</dt><dd><span className={`decision ${product.fbaDecision === "Wysłać" ? "act" : "ok"}`}>{product.fbaDecision === "Wysłać" ? `Wysłać ${fmt(product.fbaToShip)} szt. na FBA` : "Nie trzeba wysyłać"}</span></dd></dl>
         </section>
-        <section><h3>FBM (magazyn)</h3>
-          <dl><dt>Stan w magazynie</dt><dd>{fmt(product.stockFbm)}</dd><dt>Pokrycie</dt><dd><Coverage days={product.coverageFbm} warn={product.fbmDecision === "Zamówić"} /></dd><dt>Decyzja</dt><dd><span className={`decision ${product.fbmDecision === "Zamówić" ? "act" : "ok"}`}>{product.fbmDecision === "Zamówić" ? `Zamówić ${fmt(product.fbmToOrder)} szt.` : "Ok"}</span></dd></dl>
+        <section><h3>FBM – nasz magazyn</h3>
+          <dl><dt>Stan w naszym magazynie</dt><dd>{fmt(product.stockFbm)}</dd><dt>Zapas wystarczy na</dt><dd><Coverage days={product.coverageFbm} warn={product.fbmDecision === "Zamówić"} /></dd><dt>Co zrobić</dt><dd><span className={`decision ${product.fbmDecision === "Zamówić" ? "act" : "ok"}`}>{product.fbmDecision === "Zamówić" ? `Zamówić ${fmt(product.fbmToOrder)} szt.` : "Nie trzeba zamawiać"}</span></dd></dl>
         </section>
       </div>
     </aside>
@@ -120,12 +135,12 @@ export default function Sales() {
     order: filtered.filter(p => p.fbmDecision === "Zamówić").length,
   }), [filtered]);
 
-  const th = (key: SortKey, label: string, cls = "") => <th className={`sortable ${cls}`} onClick={() => setSort(s => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : (key === "namePl" ? 1 : -1) }))} aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
-    <span>{label}{sort.key === key && (sort.dir === 1 ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}</span>
+  const th = (key: SortKey, label: string, cls = "", sub?: string) => <th className={`sortable ${cls}`} onClick={() => setSort(s => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : (key === "namePl" ? 1 : -1) }))} aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
+    <span>{label}{sort.key === key && (sort.dir === 1 ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}</span>{sub && <small className="th-sub">{sub}</small>}
   </th>;
 
   const exportCsv = () => {
-    const head = ["EAN", "Produkt", "Kat. FBA", "Kat. FBM", "Sprzedaż FBA 30 dni", "Sprzedaż FBM 30 dni", "Razem", "Zmiana 7 dni", "Udział %", "Dostępne FBA", "W drodze FBA", "Pokrycie FBA (dni)", "Stan FBM", "Pokrycie FBM (dni)", "Decyzja FBA", "Ile wysłać", "Decyzja FBM", "Ile zamówić"];
+    const head = ["EAN", "Produkt", "Kategoria FBA", "Kategoria FBM", "Sprzedaż FBA 30 dni", "Sprzedaż FBM 30 dni", "Sprzedaż razem 30 dni", "Zmiana sprzedaży od tygodnia", "Udział w sprzedaży %", "FBA dostępne", "FBA w drodze", "Zapas FBA (dni)", "Stan w magazynie (FBM)", "Zapas w magazynie (dni)", "FBA – co zrobić", "Ile wysłać na FBA", "Magazyn – co zrobić", "Ile zamówić do magazynu"];
     const rows = filtered.map(p => [p.ean, p.namePl, p.catFba ?? "", p.catFbm ?? "", p.salesFba30, p.salesFbm30, p.salesTotal30, p.delta7 ?? "", String(p.share).replace(".", ","), p.availFba, p.inboundFba, p.coverageFbaWithInbound ?? "", p.stockFbm, p.coverageFbm ?? "", p.fbaDecision, p.fbaToShip, p.fbmDecision, p.fbmToOrder]);
     const csv = [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
     const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
@@ -167,20 +182,20 @@ export default function Sales() {
     <div className="sales-filters">
       <div className="sales-search"><Search size={15} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Szukaj produktu lub EAN…" />{query && <button onClick={() => setQuery("")} aria-label="Wyczyść"><X size={13} /></button>}</div>
       <div className="seg" role="group" aria-label="Kategoria">{(["all", "A", "B", "C", "D"] as const).map(k => <button key={k} className={cat === k ? "on" : ""} onClick={() => setCat(k)}>{k === "all" ? "Wszystkie" : `Kat. ${k}`}</button>)}</div>
-      <select value={catBasis} onChange={e => setCatBasis(e.target.value as typeof catBasis)} aria-label="Kategoria według kanału"><option value="any">kat. FBA lub FBM</option><option value="fba">kat. FBA</option><option value="fbm">kat. FBM</option></select>
-      <select value={decision} onChange={e => setDecision(e.target.value as typeof decision)} aria-label="Decyzja"><option value="all">Wszystkie decyzje</option><option value="ship">Do wysłania na FBA</option><option value="order">Do zamówienia (FBM)</option></select>
+      <select value={catBasis} onChange={e => setCatBasis(e.target.value as typeof catBasis)} aria-label="Kategoria według kanału"><option value="any">kategoria FBA lub FBM</option><option value="fba">tylko kategoria FBA</option><option value="fbm">tylko kategoria FBM</option></select>
+      <select value={decision} onChange={e => setDecision(e.target.value as typeof decision)} aria-label="Decyzja"><option value="all">Wszystkie produkty</option><option value="ship">Tylko do wysłania na FBA</option><option value="order">Tylko do zamówienia do magazynu</option></select>
       <label className="sales-check"><input type="checkbox" checked={onlySelling} onChange={e => setOnlySelling(e.target.checked)} />Tylko ze sprzedażą</label>
     </div>
 
-    <div className="sales-summary-line"><b>{fmt(filtered.length)}</b> produktów · FBA <b>{fmt(totals.fba)}</b> szt. · FBM <b>{fmt(totals.fbm)}</b> szt. (30 dni) · do wysłania <b>{totals.ship}</b> · do zamówienia <b>{totals.order}</b></div>
+    <div className="sales-summary-line"><b>{fmt(filtered.length)}</b> produktów · sprzedaż z 30 dni: FBA <b>{fmt(totals.fba)}</b> szt., FBM <b>{fmt(totals.fbm)}</b> szt. · produktów do wysłania na FBA: <b>{totals.ship}</b> · do zamówienia do magazynu: <b>{totals.order}</b></div>
 
     <section className="sc-widget sales-table-wrap">
       {productsQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>
         : empty ? <div className="sales-empty"><strong>Brak danych sprzedaży</strong><p>Kliknij „Pobierz z arkusza”. Potrzebny jest klucz konta serwisowego Google z dostępem do arkusza „Braki”.</p>{st?.lastError && <p className="sales-error">Ostatni błąd: {st.lastError}</p>}<button className="button primary" onClick={() => sync.mutate()} disabled={sync.isPending}><RefreshCw size={15} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz z arkusza"}</button></div>
         : <div className="table-scroll"><table className="sales-table">
-          <thead><tr><th>Kat.<br /><small>FBA/FBM</small></th>{th("namePl", "Produkt")}{th("salesFba30", "FBA 30 dni", "num")}{th("salesFbm30", "FBM 30 dni", "num")}{th("salesTotal30", "Razem", "num")}{th("delta7", "Zmiana 7 dni", "num")}{th("share", "Udział", "num")}{th("coverageFbaWithInbound", "Pokrycie FBA", "num")}{th("coverageFbm", "Pokrycie FBM", "num")}{th("fbaToShip", "Wysłać na FBA", "num")}{th("fbmToOrder", "Zamówić", "num")}</tr></thead>
+          <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt")}{th("salesFba30", "Sprzedaż FBA", "num", "30 dni, szt.")}{th("salesFbm30", "Sprzedaż FBM", "num", "30 dni, szt.")}{th("salesTotal30", "Sprzedaż razem", "num", "30 dni, szt.")}{th("delta7", "Zmiana sprzedaży", "num", "od tygodnia")}{th("share", "Udział w sprzedaży", "num", "całej firmy")}{th("coverageFbaWithInbound", "Zapas na FBA", "num", "na ile dni")}{th("coverageFbm", "Zapas w magazynie", "num", "na ile dni")}{th("fbaToShip", "Wysłać na FBA", "num", "szt.")}{th("fbmToOrder", "Zamówić do magazynu", "num", "szt.")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.ean} onClick={() => setSelected(p)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setSelected(p); }}>
-            <td className="cats"><CatBadge cat={p.catFba} /><CatBadge cat={p.catFbm} /></td>
+            <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
             <td><span className="prod-name">{p.namePl}</span><small className="prod-ean">{p.ean}</small></td>
             <td className="num">{fmt(p.salesFba30)}</td>
             <td className="num">{fmt(p.salesFbm30)}</td>
@@ -189,8 +204,8 @@ export default function Sales() {
             <td className="num muted">{pct(p.share)}</td>
             <td className="num"><Coverage days={p.coverageFbaWithInbound} warn={p.fbaDecision === "Wysłać"} /></td>
             <td className="num"><Coverage days={p.coverageFbm} warn={p.fbmDecision === "Zamówić"} /></td>
-            <td className="num">{p.fbaDecision === "Wysłać" ? <span className="decision act">{fmt(p.fbaToShip)}</span> : <span className="decision ok">Ok</span>}</td>
-            <td className="num">{p.fbmDecision === "Zamówić" ? <span className="decision act">{fmt(p.fbmToOrder)}</span> : <span className="decision ok">Ok</span>}</td>
+            <td className="num">{p.fbaDecision === "Wysłać" ? <span className="decision act">{fmt(p.fbaToShip)}</span> : <span className="decision ok">Nie trzeba</span>}</td>
+            <td className="num">{p.fbmDecision === "Zamówić" ? <span className="decision act">{fmt(p.fbmToOrder)}</span> : <span className="decision ok">Nie trzeba</span>}</td>
           </tr>)}</tbody>
         </table></div>}
     </section>

@@ -18,3 +18,21 @@ html.dark .tone-orange { background: #47300f; color: #ffc98a; }
 html.dark .tone-blue { background: #1c2f4a; color: #a9c7f5; }
 html.dark .tone-green { background: #1d3a20; color: #9fdc8a; }
 html.dark .tone-gray { background: #2a312c; color: #c3ccc5; }
+html.dark .pc-stock { background: #14202c; border-color: #263a52; }
+html.dark .pc-stock-head { color: #8fb4ea; }
+html.dark .st-szkic { background: #2a312c; color: #c3ccc5; }
+html.dark .st-do_produkcji { background: #1c2f4a; color: #a9c7f5; }
+html.dark .st-w_produkcji { background: #47300f; color: #ffc98a; }
+html.dark .st-wyprodukowane { background: #1d3a20; color: #9fdc8a; }
+html.dark .st-przyjete { background: #13352d; color: #8fe0c8; }
+html.dark .st-spakowane { background: #2e2342; color: #cdb6f2; }
+html.dark .st-wyslane { background: #c6fcbc; color: #003420; }
+html.dark .seg-done { background: #5cae1f; }
+html.dark .seg-possible { background: #3c6b35; }
+html.dark .seg-missing { background: #d9534f; }
+html.dark .seg-unknown { background: repeating-linear-gradient(45deg, #3a443d 0 4px, #222a25 4px 8px); }
+html.dark .ord-bar, html.dark .mini-bar { background: #222a25; }
+html.dark .mm-box { border-color: #4b3a66; color: #cdb6f2; }
+html.dark .mm-box.on { background: #2e2342; border-color: #9d7fd0; }
+html.dark .mm-box small { color: #cdb6f2; }
+html.dark .t-done { color: #7cc84a; } html.dark .t-possible { color: #9fd38f; } html.dark .t-missing { color: #ff8a80; }
