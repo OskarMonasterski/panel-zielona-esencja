@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { CatBadge, Coverage, Delta, pct } from "@/pages/Sales";
 import { ArrowRight, ChevronLeft, ChevronRight, Hourglass, Loader2, PackageSearch, Plus, RefreshCw, ShieldAlert, TrendingUp } from "lucide-react";
@@ -23,6 +24,11 @@ export default function Dashboard() {
   const salesQuery = trpc.sales.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 5 * 60_000, refetchOnWindowFocus: true });
   const claimsQuery = trpc.dashboard.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 30_000, refetchOnWindowFocus: true });
   const statusQuery = trpc.sales.status.useQuery(undefined, { enabled: isAuthenticated });
+  const utils = trpc.useUtils();
+  const sync = trpc.sales.sync.useMutation({
+    onSuccess: r => { toast.success(`Pobrano dane z arkusza (stan na ${fmtDay(r.latestDay)})${r.newAlerts ? ` · nowe powiadomienia: ${r.newAlerts}` : ""}`); utils.sales.invalidate(); utils.alerts.invalidate(); },
+    onError: e => toast.error(e.message),
+  });
 
   const s = salesQuery.data;
   const k = s?.kpis;
@@ -76,7 +82,7 @@ export default function Dashboard() {
           <Link href="/sprzedaz?kat=A" className="sc-chip"><TrendingUp size={14} />Kategoria A</Link>
           <Link href="/reklamacje?nowe=1" className="sc-chip"><Plus size={14} />Dodaj reklamację</Link>
         </div>
-        <span className="sc-data-note">{hasSales ? <>Dane sprzedaży: stan na <b>{fmtDay(s?.latestDay)}</b>{statusQuery.data?.lastSync ? ` · pobrano ${new Date(statusQuery.data.lastSync.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}` : ""}</> : "Brak danych sprzedaży"}<button className="sc-link-btn" onClick={() => { salesQuery.refetch(); claimsQuery.refetch(); }}><RefreshCw size={14} className={salesQuery.isFetching ? "spin" : ""} />Odśwież</button></span>
+        <span className="sc-data-note">{hasSales ? <>Dane sprzedaży: stan na <b>{fmtDay(s?.latestDay)}</b>{statusQuery.data?.lastSync ? ` · pobrano ${new Date(statusQuery.data.lastSync.at).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}` : ""}</> : "Brak danych sprzedaży"}<button className="sc-link-btn" onClick={() => { sync.mutate(); claimsQuery.refetch(); }} disabled={sync.isPending} title="Pobierz najnowsze dane z arkusza „Braki”"><RefreshCw size={14} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz teraz"}</button></span>
       </div>
 
       <div className="sc-widgets">

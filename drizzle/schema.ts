@@ -76,6 +76,20 @@ export const salesHistory = sqliteTable("salesHistory", {
   stockTotal: integer("stockTotal").notNull().default(0),
 }, table => [uniqueIndex("salesHistory_day_ean").on(table.day, table.ean)]);
 
+/** Powiadomienia generowane po pobraniu danych sprzedaży (wspólne dla zespołu). */
+export const alerts = sqliteTable("alerts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  dedupeKey: text("dedupeKey").notNull(),
+  kind: text("kind", { enum: ["low_stock", "ship", "order", "growth", "drop", "summary"] }).notNull(),
+  severity: text("severity", { enum: ["high", "medium", "info"] }).notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  ean: text("ean"),
+  day: text("day").notNull(),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+  readAt: ts("readAt"),
+}, table => [uniqueIndex("alerts_dedupe").on(table.dedupeKey)]);
+
 /** Proste ustawienia aplikacji (klucz → wartość). */
 export const appSettings = sqliteTable("appSettings", {
   key: text("key").primaryKey(),
@@ -93,3 +107,5 @@ export type TeamMember = typeof teamMembers.$inferSelect;
 export type InsertTeamMember = typeof teamMembers.$inferInsert;
 export type SalesHistoryRow = typeof salesHistory.$inferSelect;
 export type InsertSalesHistoryRow = typeof salesHistory.$inferInsert;
+export type AlertRow = typeof alerts.$inferSelect;
+export type InsertAlertRow = typeof alerts.$inferInsert;

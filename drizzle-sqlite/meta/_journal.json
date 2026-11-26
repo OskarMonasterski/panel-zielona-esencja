@@ -22,6 +22,13 @@
       "when": 1795612563780,
       "tag": "0002_sprzedaz",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795674739106,
+      "tag": "0003_powiadomienia",
+      "breakpoints": true
     }
   ]
 }

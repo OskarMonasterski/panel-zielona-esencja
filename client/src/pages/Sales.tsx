@@ -86,9 +86,13 @@ export default function Sales() {
   useEffect(() => { if (statusQuery.data) setSheetId(statusQuery.data.spreadsheetId); }, [statusQuery.data]);
 
   const sync = trpc.sales.sync.useMutation({
-    onSuccess: r => { toast.success(`Pobrano ${fmt(r.rows)} wierszy z arkusza (ostatni dzień: ${fmtDay(r.latestDay)})`); utils.sales.invalidate(); },
+    onSuccess: r => { toast.success(`Pobrano ${fmt(r.rows)} wierszy z arkusza (ostatni dzień: ${fmtDay(r.latestDay)})${r.newAlerts ? ` · nowe powiadomienia: ${r.newAlerts}` : ""}`); utils.sales.invalidate(); utils.alerts.invalidate(); },
     onError: e => { toast.error(e.message); utils.sales.status.invalidate(); },
   });
+  const alertParamsQuery = trpc.alerts.getParams.useQuery(undefined, { enabled: isAuthenticated });
+  const [ap, setAp] = useState({ lowStockDays: 7, changePct: 20, minSales: 100 });
+  useEffect(() => { if (alertParamsQuery.data) setAp(alertParamsQuery.data); }, [alertParamsQuery.data]);
+  const saveAp = trpc.alerts.saveParams.useMutation({ onSuccess: () => { toast.success("Zapisano progi powiadomień"); utils.alerts.invalidate(); } });
   const saveSheet = trpc.sales.saveSpreadsheet.useMutation({ onSuccess: () => { toast.success("Zapisano ID arkusza"); utils.sales.status.invalidate(); } });
 
   const products = productsQuery.data?.products ?? [];
@@ -148,6 +152,13 @@ export default function Sales() {
             {st.serviceAccountEmail && <p>Udostępnij arkusz (Wyświetlający) adresowi:<br /><b className="mono">{st.serviceAccountEmail}</b></p>}
             {st.ticketsSheetIsSalesSheet && <p className="warn">Uwaga: w ustawieniach Rejestru zgłoszeń wpisany jest arkusz „Braki”. Reklamacje powinny wskazywać swój arkusz „Reklamacje”.</p>}
             {st.lastError && <p className="warn">Ostatni błąd: {st.lastError}</p>}
+            <strong className="settings-sub">Progi powiadomień</strong>
+            <div className="settings-grid">
+              <label>Kończy się (kat. A), dni zapasu poniżej<input type="number" min={1} max={90} value={ap.lowStockDays} onChange={e => setAp({ ...ap, lowStockDays: Number(e.target.value) })} /></label>
+              <label>Zmiana sprzedaży w tydzień, % od<input type="number" min={5} max={200} value={ap.changePct} onChange={e => setAp({ ...ap, changePct: Number(e.target.value) })} /></label>
+              <label>Tylko produkty od (szt./30 dni)<input type="number" min={0} value={ap.minSales} onChange={e => setAp({ ...ap, minSales: Number(e.target.value) })} /></label>
+            </div>
+            <div className="sales-settings-row"><button className="text-action" onClick={() => saveAp.mutate(ap)}>Zapisz progi</button></div>
           </div>}
         </div>
       </div>

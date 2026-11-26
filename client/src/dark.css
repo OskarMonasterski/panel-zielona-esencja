@@ -349,3 +349,16 @@ html.dark .drawer-stats b { color: #e4f3e0; }
 html.dark .drawer-stats small { color: #879d8c; }
 html.dark .drawer-grid dt { color: #a4baa9; }
 html.dark .sales-error { background: rgba(235,95,95,.17); color: #f39193; }
+html.dark .alerts-panel { border: 1px solid #26392d; background: #12221a; color: #e3ebe5; }
+html.dark .alerts-panel header { border-bottom: 1px solid #26392d; }
+html.dark .alerts-panel header strong { color: #e4f3e0; }
+html.dark .alerts-panel .text-action { color: #8fd94a; }
+html.dark .alerts-desktop { background: rgba(123,207,33,.16); border-bottom: 1px solid #26392d; color: #b4cdba; }
+html.dark .alert-item:hover { background: rgba(123,207,33,.16); }
+html.dark .alert-item.unread { background: #172b21; }
+html.dark .alert-icon { background: rgba(123,207,33,.16); color: #8fd94a; }
+html.dark .sev-high .alert-icon { background: rgba(235,95,95,.17); color: #f39193; }
+html.dark .sev-medium .alert-icon { background: rgba(235,165,50,.16); color: #f1b452; }
+html.dark .alert-text span { color: #b3c5b9; }
+html.dark .alert-text small { color: #879d8c; }
+html.dark .alerts-empty { color: #9cb3a2; }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Bell, Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Plus, Search, ShieldAlert, Sun, X } from "lucide-react";
+import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Plus, Search, ShieldAlert, Sun, X } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
+import { AlertsBell } from "@/components/AlertsBell";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 
@@ -21,11 +22,15 @@ const SHORTCUTS = [
 ] as const;
 const DEFAULT_SHORTCUTS = SHORTCUTS.map(s => s.id) as string[];
 
+/** Zapamiętane skróty; nowe skróty (dodane w aktualizacjach) pojawiają się automatycznie. */
 function loadShortcuts(): string[] {
   try {
     const raw = localStorage.getItem("shortcuts");
+    const known: string[] = JSON.parse(localStorage.getItem("shortcutsKnown") ?? "null") ?? ["pulpit", "reklamacje", "nowa"];
     const parsed = raw ? JSON.parse(raw) : null;
-    return Array.isArray(parsed) ? parsed : DEFAULT_SHORTCUTS;
+    const selected: string[] = Array.isArray(parsed) ? parsed : DEFAULT_SHORTCUTS;
+    const added = DEFAULT_SHORTCUTS.filter(id => !known.includes(id));
+    return DEFAULT_SHORTCUTS.filter(id => selected.includes(id) || added.includes(id));
   } catch {
     return DEFAULT_SHORTCUTS;
   }
@@ -86,7 +91,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const editRef = useRef<HTMLDivElement>(null);
   const presenceQuery = trpc.team.presence.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 30_000, refetchOnWindowFocus: true });
   const configQuery = trpc.sheets.getConfig.useQuery(undefined, { enabled: isAuthenticated });
-  const summaryQuery = trpc.dashboard.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 30_000 });
   const heartbeat = trpc.team.heartbeat.useMutation();
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -96,12 +100,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(timer);
   }, [isAuthenticated]);
   useEffect(() => { setMenuOpen(false); }, [location]);
-  useEffect(() => { try { localStorage.setItem("shortcuts", JSON.stringify(shortcuts)); } catch { /* brak dostępu do pamięci */ } }, [shortcuts]);
+  useEffect(() => { try { localStorage.setItem("shortcuts", JSON.stringify(shortcuts)); localStorage.setItem("shortcutsKnown", JSON.stringify(DEFAULT_SHORTCUTS)); } catch { /* brak dostępu do pamięci */ } }, [shortcuts]);
   if (loading || !isAuthenticated) return <>{children}</>;
 
   const online = (presenceQuery.data ?? []).filter(m => m.active);
-  const todo = summaryQuery.data?.kpis.openClaims ?? 0;
-  const late = summaryQuery.data?.kpis.lateClaims ?? 0;
   const sheetsReady = !!configQuery.data;
   const isActive = (href: string) => href === "/" ? location === "/" : location.startsWith(href.split(/[?#]/)[0]);
   const initial = (user?.name || "Z").slice(0, 1).toUpperCase();
@@ -117,7 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <GlobalSearch />
       <div className="topbar-right">
-        <Link href="/" className="topbar-icon topbar-bell" aria-label={`Do zrobienia: ${todo}`} title={`Do zrobienia: ${todo}${late ? `, po terminie: ${late}` : ""}`}><Bell size={18} />{todo > 0 && <span className={`topbar-badge ${late ? "late" : ""}`}>{todo}</span>}</Link>
+        <AlertsBell />
         <button className="topbar-icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"} title={theme === "dark" ? "Tryb jasny" : "Tryb ciemny"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
         <span className="topbar-avatar" title={user?.name || ""}>{initial}</span>
       </div>

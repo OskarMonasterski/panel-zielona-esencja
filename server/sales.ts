@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { eq, inArray, sql } from "drizzle-orm";
-import { appSettings, salesHistory, type InsertSalesHistoryRow, type SalesHistoryRow } from "../drizzle/schema";
+import { desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { alerts, appSettings, salesHistory, type InsertSalesHistoryRow, type SalesHistoryRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb, getSheetsConfig } from "./db";
 import { readSheetValues } from "./sheets";
+import { DEFAULT_ALERT_PARAMS, generateAlerts, type AlertParams } from "./alertsLogic";
 import { buildProducts, buildSalesSummary, DEFAULT_PARAMS, parseHistory, parseSettings, type SalesParams } from "./salesLogic";
 
 /** Domyślny arkusz „Braki” (aktualizowany codziennie o 7:30). */
@@ -64,10 +65,29 @@ export async function syncSales(userId: number) {
   await upsertHistory(rows);
   if (settingsValues.length) await setSetting("sales.params", JSON.stringify(parseSettings(settingsValues)));
   const days = Array.from(new Set(rows.map(r => r.day))).sort();
-  const result = { rows: rows.length, days: days.length, latestDay: days.at(-1) ?? null, at: new Date().toISOString() };
+  const newAlerts = await createAlerts();
+  const result = { rows: rows.length, days: days.length, latestDay: days.at(-1) ?? null, at: new Date().toISOString(), newAlerts };
   await setSetting("sales.lastSync", JSON.stringify(result));
   await setSetting("sales.lastError", "");
   return result;
+}
+
+export async function getAlertParams(): Promise<AlertParams> {
+  const raw = await getSetting("alerts.params");
+  try { return raw ? { ...DEFAULT_ALERT_PARAMS, ...JSON.parse(raw) } : DEFAULT_ALERT_PARAMS; } catch { return DEFAULT_ALERT_PARAMS; }
+}
+
+/** Generuje powiadomienia dla aktualnych danych; duplikaty (ten sam klucz) są pomijane. */
+export async function createAlerts() {
+  const db = await getDb();
+  if (!db) return 0;
+  const candidates = generateAlerts(await loadHistory(), await getSalesParams(), await getAlertParams());
+  let created = 0;
+  for (const alert of candidates) {
+    const res = await db.insert(alerts).values(alert).onConflictDoNothing({ target: alerts.dedupeKey });
+    created += res.rowsAffected ?? 0;
+  }
+  return created;
 }
 
 async function loadHistory(): Promise<SalesHistoryRow[]> {
@@ -98,6 +118,33 @@ export function startSalesScheduler(userIdResolver: () => Promise<number | null>
   setInterval(tick, 10 * 60_000);
 }
 
+export const alertsRouter = router({
+  list: protectedProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) return { items: [], unread: 0 };
+    const items = await db.select().from(alerts).orderBy(desc(alerts.id)).limit(60);
+    const unread = (await db.select({ n: sql<number>`count(*)` }).from(alerts).where(isNull(alerts.readAt)))[0]?.n ?? 0;
+    return { items, unread: Number(unread) };
+  }),
+  markAllRead: protectedProcedure.mutation(async () => {
+    const db = await getDb();
+    if (!db) return { ok: false };
+    await db.update(alerts).set({ readAt: new Date() }).where(isNull(alerts.readAt));
+    return { ok: true };
+  }),
+  markRead: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input }) => {
+    const db = await getDb();
+    if (!db) return { ok: false };
+    await db.update(alerts).set({ readAt: new Date() }).where(eq(alerts.id, input.id));
+    return { ok: true };
+  }),
+  getParams: protectedProcedure.query(() => getAlertParams()),
+  saveParams: protectedProcedure.input(z.object({ lowStockDays: z.number().int().min(1).max(90), changePct: z.number().min(5).max(200), minSales: z.number().int().min(0).max(100000) })).mutation(async ({ input }) => {
+    await setSetting("alerts.params", JSON.stringify(input));
+    return input;
+  }),
+});
+
 export const salesRouter = router({
   summary: protectedProcedure.query(async () => buildSalesSummary(await loadHistory(), await getSalesParams())),
   products: protectedProcedure.query(async () => {
@@ -118,7 +165,7 @@ export const salesRouter = router({
       hasCredentials: !!config,
       serviceAccountEmail: (() => { try { return config ? (JSON.parse(config.credentialJson).client_email as string) ?? null : null; } catch { return null; } })(),
       ticketsSheetIsSalesSheet: !!config && (await getSheetsConfig(ctx.user.id))?.spreadsheetId === ((await getSetting("sales.spreadsheetId")) || DEFAULT_SALES_SHEET),
-      lastSync: lastSync ? JSON.parse(lastSync) as { rows: number; days: number; latestDay: string | null; at: string } : null,
+      lastSync: lastSync ? JSON.parse(lastSync) as { rows: number; days: number; latestDay: string | null; at: string; newAlerts?: number } : null,
       lastError: (await getSetting("sales.lastError")) || null,
       params: await getSalesParams(),
     };
