@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { appSettings, productChanges, products, rawMaterials, salesHistory, salesMonthly, type ProductRow, type RawMaterialRow } from "../drizzle/schema";
+import { appSettings, productChanges, productReminders, products, rawMaterials, salesHistory, salesMonthly, type ProductRow, type RawMaterialRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import seed from "./seed/oldSystem.json";
@@ -44,12 +44,12 @@ export async function seedProductsIfEmpty() {
   return true;
 }
 
-async function getOpt<T>(key: string, fallback: T): Promise<T> {
+export async function getOpt<T>(key: string, fallback: T): Promise<T> {
   const d = await db();
   const v = (await d.select().from(appSettings).where(eq(appSettings.key, key)).limit(1))[0]?.value;
   try { return v ? JSON.parse(v) as T : fallback; } catch { return fallback; }
 }
-async function setOpt(key: string, value: unknown) {
+export async function setOpt(key: string, value: unknown) {
   const d = await db();
   const v = JSON.stringify(value);
   await d.insert(appSettings).values({ key, value: v }).onConflictDoUpdate({ target: appSettings.key, set: { value: v, updatedAt: new Date() } });
@@ -117,6 +117,8 @@ export const productsRouter = router({
   list: protectedProcedure.query(async () => {
     await seedProductsIfEmpty();
     const d = await db();
+    const openRem = (await d.select().from(productReminders)).filter(r => !r.doneAt).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    const nextRem = new Map<number, { dueDate: string; note: string | null }>(); for (const r of openRem) if (!nextRem.has(r.productId)) nextRem.set(r.productId, { dueDate: r.dueDate, note: r.note });
     const [all, raws, sales, monthly] = await Promise.all([
       d.select().from(products).orderBy(asc(products.namePl)),
       d.select().from(rawMaterials),
@@ -132,7 +134,7 @@ export const productsRouter = router({
     for (const m of monthly) { if (!months.includes(m.month)) continue; const arr = spark.get(m.ean) ?? months.map(() => 0); arr[months.indexOf(m.month)] = m.fba + m.fbm; spark.set(m.ean, arr); }
     return {
       months,
-      products: all.map(p => ({ ...view(p, p.rawMaterialId ? rawById.get(p.rawMaterialId) : undefined, sales.get(p.ean), dup, p.rawMaterialId ? (usage.get(p.rawMaterialId) ?? 1) - 1 : 0), spark: spark.get(p.ean) ?? null })),
+      products: all.map(p => ({ ...view(p, p.rawMaterialId ? rawById.get(p.rawMaterialId) : undefined, sales.get(p.ean), dup, p.rawMaterialId ? (usage.get(p.rawMaterialId) ?? 1) - 1 : 0), spark: spark.get(p.ean) ?? null, nextReminder: nextRem.get(p.id) ?? null })),
       rawMaterials: raws.map(r => ({ ...r, productCount: usage.get(r.id) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name, "pl")),
       blockReasons: await getOpt<string[]>(BLOCK_KEY, []),
       supplyStatuses: await getOpt<SupplyStatus[]>(SUPPLY_KEY, DEFAULT_SUPPLY_STATUSES),

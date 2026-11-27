@@ -57,6 +57,20 @@
       "when": 1795696097296,
       "tag": "0007_zamowienia",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1795775865530,
+      "tag": "0008_notatki_przypomnienia",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795776891418,
+      "tag": "0009_slack",
+      "breakpoints": true
     }
   ]
 }

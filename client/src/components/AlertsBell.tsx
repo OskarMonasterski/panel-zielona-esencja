@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { AlertTriangle, Bell, BellRing, CheckCheck, Info, PackageX, TrendingDown, TrendingUp, Truck } from "lucide-react";
+import { AlarmClock, AlertTriangle, Bell, Factory, BellRing, CheckCheck, Info, PackageX, TrendingDown, TrendingUp, Truck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
-const ICONS = { low_stock: PackageX, ship: Truck, order: AlertTriangle, growth: TrendingUp, drop: TrendingDown, summary: Info } as const;
+const ICONS = { low_stock: PackageX, ship: Truck, order: AlertTriangle, growth: TrendingUp, drop: TrendingDown, summary: Info, reminder: AlarmClock, problem: Factory } as const;
+/** Dokąd prowadzi powiadomienie: przypomnienie → produkt, brak z produkcji → zamówienia, reszta → sprzedaż. */
+const targetOf = (a: { kind: string; ean: string | null }) => a.kind === "reminder" ? `/produkty?q=${encodeURIComponent(a.ean ?? "")}` : a.kind === "problem" ? "/zamowienia" : a.ean ? `/sprzedaz?q=${encodeURIComponent(a.ean)}` : "/sprzedaz";
 const LAST_NOTIFIED = "alertsLastNotifiedId";
 
 function relative(value: Date | string) {
@@ -45,7 +47,7 @@ export function AlertsBell() {
       const shown = (important.length ? important : fresh).slice(0, 3);
       for (const a of shown) {
         const n = new Notification(a.title, { body: a.body, tag: `alert-${a.id}` });
-        n.onclick = () => { window.focus(); navigate(a.ean ? `/sprzedaz?q=${encodeURIComponent(a.ean)}` : "/sprzedaz"); n.close(); };
+        n.onclick = () => { window.focus(); navigate(targetOf(a)); n.close(); };
       }
       const rest = fresh.length - shown.length;
       if (rest > 0) new Notification("Panel Zielona Esencja", { body: `I jeszcze ${rest} powiadomień – otwórz dzwonek w panelu.`, tag: "alert-rest" });
@@ -81,7 +83,7 @@ export function AlertsBell() {
       {!items.length ? <div className="alerts-empty">Brak powiadomień. Pojawią się po najbliższym pobraniu danych sprzedaży.</div>
         : <ul>{items.map(a => {
           const Icon = ICONS[a.kind] ?? Info;
-          return <li key={a.id}><button className={`alert-item ${a.readAt ? "" : "unread"} sev-${a.severity}`} onClick={() => { if (!a.readAt) markOne.mutate({ id: a.id }); setOpen(false); navigate(a.ean ? `/sprzedaz?q=${encodeURIComponent(a.ean)}` : "/sprzedaz"); }}>
+          return <li key={a.id}><button className={`alert-item ${a.readAt ? "" : "unread"} sev-${a.severity}`} onClick={() => { if (!a.readAt) markOne.mutate({ id: a.id }); setOpen(false); navigate(targetOf(a)); }}>
             <span className="alert-icon"><Icon size={15} /></span>
             <span className="alert-text"><strong>{a.title}</strong><span>{a.body}</span><small>{a.createdAt ? relative(a.createdAt) : ""}</small></span>
           </button></li>;

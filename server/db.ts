@@ -30,6 +30,11 @@ function decryptSecret(value: string) {
   }
 }
 
+/** Folder z danymi (baza i wgrane pliki, np. listy przewozowe PDF). */
+export function dataDir() {
+  return path.dirname(path.resolve(process.env.DATABASE_FILE || path.join(process.cwd(), "data", "bok.db")));
+}
+
 let dbReady: Promise<ReturnType<typeof drizzle> | null> | null = null;
 
 /** Lokalna baza SQLite. Plik: DATABASE_FILE lub ./data/bok.db obok aplikacji. */

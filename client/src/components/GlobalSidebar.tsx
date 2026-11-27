@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Plus, Search, ShieldAlert, Sun, X, ClipboardList } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
+import { BugReport, WhatsNew } from "@/components/TopbarExtras";
 import { ROLES, useRole } from "@/hooks/useRole";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -19,10 +20,10 @@ export const MODULES = [
 
 const SHORTCUTS = [
   { id: "pulpit", href: "/", label: "Pulpit" },
-  { id: "sprzedaz", href: "/sprzedaz", label: "Sprzedaż" },
+  { id: "sprzedaz", href: "/sprzedaz", label: "Sprzedaż FBA / FBM" },
   { id: "katA", href: "/sprzedaz?kat=A", label: "Kategoria A" },
   { id: "zamowienia", href: "/zamowienia", label: "Zamówienia" },
-  { id: "produkty", href: "/produkty", label: "Produkty" },
+  { id: "produkty", href: "/produkty", label: "Menedżer produktów" },
   { id: "reklamacje", href: "/reklamacje", label: "Rejestr zgłoszeń" },
   { id: "nowa", href: "/reklamacje?nowe=1", label: "Dodaj reklamację" },
 ] as const;
@@ -140,6 +141,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <GlobalSearch />
       <div className="topbar-right">
+        <WhatsNew />
+        <BugReport />
         <AlertsBell />
         <button className="topbar-icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"} title={theme === "dark" ? "Tryb jasny" : "Tryb ciemny"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
         <span className="topbar-avatar" title={user?.name || ""}>{initial}</span>
@@ -170,9 +173,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       })}</nav>
       <div className="menu-section">ZESPÓŁ ONLINE · {online.length}</div>
       <div className="menu-team">{online.length ? online.map(m => <div key={m.id}><span className="presence-dot active" />{m.name || "Bez nazwy"}</div>) : <span>Nikt nie jest teraz zalogowany.</span>}</div>
-      <div className="menu-foot">2026 · Zielona Esencja · panel lokalny</div>
+      <div className="menu-foot">© 2026 Zielona Esencja · autor: Oskar Monasterski</div>
     </aside>
 
     <div className="app-content">{children}</div>
+    <footer className="app-footer" data-autor="Oskar Monasterski">
+      <span>© {new Date().getFullYear()} Zielona Esencja</span><span className="dot">·</span><span>Panel stworzony przez <b>Oskara Monasterskiego</b></span><span className="dot">·</span><span>Wszelkie prawa zastrzeżone – kopiowanie bez zgody zabronione</span>
+      <span className="sig" aria-hidden="true">{"\u200bZE-panel/OM\u200b"}</span>
+    </footer>
+    <div className="app-watermark" aria-hidden="true">Zielona Esencja</div>
   </div>;
 }

@@ -36,3 +36,29 @@ html.dark .mm-box { border-color: #4b3a66; color: #cdb6f2; }
 html.dark .mm-box.on { background: #2e2342; border-color: #9d7fd0; }
 html.dark .mm-box small { color: #cdb6f2; }
 html.dark .t-done { color: #7cc84a; } html.dark .t-possible { color: #9fd38f; } html.dark .t-missing { color: #ff8a80; }
+html.dark .ord-lines tbody tr.urgent td { background: #2a1615; }
+html.dark .ord-lines tbody tr.has-problem td { background: #3a1714; }
+html.dark .problem-inline { background: #2a1615; border-color: #5c2a25; color: #ffb4ab; }
+html.dark .lock-note { background: #14202c; border-color: #263a52; color: #a9c7f5; }
+html.dark .draft-bar { background: #142a1a; border-color: #2d5a32; color: #c9dccb; }
+html.dark .signed-as.ok { background: #142a1a; border-color: #2d5a32; color: #9fdc8a; }
+html.dark .signed-as.empty { background: #33270d; border-color: #6b5016; color: #ffd98a; }
+html.dark .chat-msg { background: #17221b; border-color: #2a3a2f; }
+html.dark .chat-msg.mine { background: #142a1a; border-color: #2d5a32; }
+html.dark .chat-msg.k-brak { background: #2a1615; border-color: #5c2a25; }
+html.dark .chat-msg.k-korekta { background: #2b230f; border-color: #5a4a1c; }
+html.dark .chat-msg.k-produkcja { background: #14202c; border-color: #263a52; }
+html.dark .chat-msg p { color: #dfe8e1; }
+html.dark .wb-slot { background: #17221b; border-color: #2f4234; }
+html.dark .wb-slot.has { background: #142a1a; border-color: #2d5a32; }
+html.dark .wb-file { background: #14202c; border-color: #263a52; color: #a9c7f5; }
+html.dark .rem-box { background: #1f1a2b; border-color: #3a2f52; }
+html.dark .rem-box .note-head { color: #cdb6f2; }
+html.dark .rem-list li { border-color: #3a2f52; }
+html.dark .rem-chip { background: #2e2342; color: #cdb6f2; }
+html.dark .dlg-product { background: #1b2620; color: #c9dccb; }
+html.dark .dlg-product b { color: #e6efe7; }
+html.dark .confirm-box.ok { background: #142a1a; border-color: #2d5a32; color: #c9dccb; }
+html.dark .app-watermark { color: rgba(198,252,188,.05); }
+html.dark .todo-check { background: transparent; border-color: #4f6b55; }
+html.dark .todo-check.on { background: #5cae1f; border-color: #5cae1f; }

@@ -6,6 +6,7 @@ import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { CatBadge, Coverage, Delta, pct, CatPair } from "@/pages/Sales";
+import { ExtraWidget, TodoList } from "./DashboardWidgets";
 import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, Eye, EyeOff, GripVertical, Hourglass, LayoutGrid, Loader2, Maximize2, Minimize2, PackageSearch, Plus, RefreshCw, RotateCcw, Search, ShieldAlert, TrendingUp, X } from "lucide-react";
 
 const fmt = (n: number | null | undefined) => n == null ? "—" : n.toLocaleString("pl-PL");
@@ -13,7 +14,8 @@ const fmtDay = (day?: string | null) => day ? new Date(`${day}T00:00:00`).toLoca
 const daysTxt = (d: number | null) => d == null ? "—" : d === 1 ? "1 dzień" : `${d} dni`;
 
 /* ---------- Katalog widżetów i kafelków (nowe elementy dopisujemy tutaj) ---------- */
-type WidgetId = "trend" | "risk" | "topA" | "toShip" | "toOrder" | "movers" | "claims";
+type WidgetId = "trend" | "risk" | "topA" | "toShip" | "toOrder" | "movers" | "claims" | "orders" | "deadlines" | "rawShortage" | "supply" | "warehouse" | "problems" | "blockedRem" | "myTodos" | "recent" | "zeroFba" | "months";
+const EXTRA_WIDGETS = ["orders", "deadlines", "rawShortage", "supply", "warehouse", "problems", "blockedRem", "recent", "zeroFba", "months"];
 const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> = {
   trend: { title: "Trend sprzedaży", desc: "Kategoria A łącznie albo wybrany produkt", wide: true },
   risk: { title: "Ryzyko braków – kat. A", desc: "Produkty A z kończącym się zapasem", wide: false },
@@ -22,20 +24,32 @@ const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> 
   toOrder: { title: "Do zamówienia do magazynu (FBM)", desc: "Co i ile domówić do magazynu", wide: false },
   movers: { title: "Największe zmiany sprzedaży", desc: "Wzrosty i spadki vs wczoraj / tydzień", wide: false },
   claims: { title: "Reklamacje", desc: "Statusy i sprawy po terminie", wide: false },
+  orders: { title: "Zamówienia w toku", desc: "Postęp: gotowe, możliwe z surowca, brak", wide: true },
+  deadlines: { title: "Terminy produkcji", desc: "Po terminie, na dziś i na jutro", wide: false },
+  rawShortage: { title: "Brakujący surowiec", desc: "Ile kg brakuje na otwarte zamówienia (dla zakupów)", wide: false },
+  supply: { title: "Uwagi zakupów", desc: "Brak towaru, w dostawie, problem", wide: false },
+  warehouse: { title: "Magazyn: MM i listy", desc: "MM do zrobienia i zamówienia bez listów przewozowych", wide: false },
+  problems: { title: "Braki zgłoszone przez produkcję", desc: "Pozycje, przy których biuro musi zdecydować", wide: false },
+  blockedRem: { title: "Wstrzymane i przypomnienia", desc: "„Nie zamawiamy” i przypomnienia na 7 dni", wide: false },
+  myTodos: { title: "Moje zadania", desc: "Prywatna lista – przypisana do Twojego imienia", wide: false },
+  recent: { title: "Ostatnie zmiany", desc: "Kto co zmienił w produktach i zamówieniach", wide: false },
+  zeroFba: { title: "Zero na FBA", desc: "Sprzedające się produkty bez stanu na Amazonie", wide: false },
+  months: { title: "Porównanie miesięcy", desc: "Sprzedaż miesięczna FBA/FBM i zmiana m/m", wide: true },
 };
 type KpiId = "total" | "fba" | "fbm" | "catA" | "toShip" | "toOrder" | "claims";
 const KPIS: Record<KpiId, string> = { total: "Sprzedaż 30 dni", fba: "Sprzedaż FBA", fbm: "Sprzedaż FBM", catA: "Kategoria A", toShip: "Wysłać na FBA", toOrder: "Zamówić do magazynu", claims: "Reklamacje" };
 
-type Layout = { widgets: Array<{ id: string; visible: boolean; wide: boolean; config?: Record<string, string> }>; kpis: string[]; actions: { open: boolean; sales: boolean; claims: boolean } };
+type Layout = { widgets: Array<{ id: string; visible: boolean; wide: boolean; config?: Record<string, string> }>; kpis: string[]; actions: { open: boolean; sales: boolean; claims: boolean; todos: boolean } };
 const DEFAULT_LAYOUT: Layout = {
   widgets: [
     { id: "trend", visible: true, wide: true }, { id: "risk", visible: true, wide: false },
     { id: "topA", visible: true, wide: true }, { id: "toShip", visible: true, wide: false },
     { id: "movers", visible: true, wide: false }, { id: "toOrder", visible: true, wide: false },
     { id: "claims", visible: false, wide: false },
+    ...["orders", "deadlines", "rawShortage", "supply", "warehouse", "problems", "blockedRem", "myTodos", "recent", "zeroFba", "months"].map(id => ({ id, visible: false, wide: id === "orders" || id === "months" })),
   ],
   kpis: ["total", "fba", "fbm", "catA", "toShip", "toOrder"],
-  actions: { open: true, sales: true, claims: false },
+  actions: { open: true, sales: true, claims: false, todos: true },
 };
 /** Uzupełnia zapisany układ o widżety dodane w nowszych wersjach (pojawiają się ukryte, do włączenia). */
 function normalizeLayout(saved: Layout | null | undefined): Layout {
@@ -45,9 +59,10 @@ function normalizeLayout(saved: Layout | null | undefined): Layout {
   return { widgets, kpis: saved.kpis.filter(k => k in KPIS), actions: { ...DEFAULT_LAYOUT.actions, ...saved.actions } };
 }
 
-function DeltaInline({ value, label = "od tygodnia" }: { value: number | null | undefined; label?: string }) {
+const DELTA_HELP = "Zmiana = sprzedaż z ostatnich 30 dni (dziś) minus sprzedaż z 30 dni liczona tydzień temu. ▲ rośnie, ▼ spada.";
+function DeltaInline({ value, label = "vs tydzień temu" }: { value: number | null | undefined; label?: string }) {
   if (value == null) return <em className="kpi-delta none">brak porównania</em>;
-  return <em className={`kpi-delta ${value > 0 ? "up" : value < 0 ? "down" : ""}`}>{value > 0 ? "▲" : value < 0 ? "▼" : "•"} {fmt(Math.abs(value))} {label}</em>;
+  return <em title={DELTA_HELP} className={`kpi-delta ${value > 0 ? "up" : value < 0 ? "down" : ""}`}>{value > 0 ? "▲" : value < 0 ? "▼" : "•"} {fmt(Math.abs(value))} {label}</em>;
 }
 
 /* ---------- Wybór produktu do trendu ---------- */
@@ -106,6 +121,7 @@ export default function Dashboard() {
   const salesQuery = trpc.sales.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 5 * 60_000, refetchOnWindowFocus: true });
   const claimsQuery = trpc.dashboard.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 60_000 });
   const statusQuery = trpc.sales.status.useQuery(undefined, { enabled: isAuthenticated });
+  const extraQuery = trpc.dashboardExtra.get.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 60_000, refetchOnWindowFocus: true });
   const layoutQuery = trpc.layout.get.useQuery(undefined, { enabled: isAuthenticated });
   const saveLayout = trpc.layout.save.useMutation();
   const resetLayout = trpc.layout.reset.useMutation({ onSuccess: () => utils.layout.get.invalidate() });
@@ -164,6 +180,8 @@ export default function Dashboard() {
 
   const widgetBody = (id: WidgetId, config?: Record<string, string>) => {
     if (salesQuery.isLoading && id !== "claims") return <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>;
+    if (EXTRA_WIDGETS.includes(id)) return <ExtraWidget id={id} x={extraQuery.data} />;
+    if (id === "myTodos") return <TodoList />;
     switch (id) {
       case "trend": return !hasSales ? <div className="sc-empty">Brak danych – pobierz je w module <Link href="/sprzedaz" className="sc-widget-link">Sprzedaż</Link></div>
         : <TrendWidget config={config} onConfig={cfg => patch("trend", { config: cfg })} catATrend={s!.trend} daysCount={s!.daysCount} firstDay={s!.firstDay} />;
@@ -220,6 +238,7 @@ export default function Dashboard() {
         {editing && <div className="edit-box"><strong>Sekcje panelu</strong>
           <label><input type="checkbox" checked={layout.actions.sales} onChange={e => update({ ...layout, actions: { ...layout.actions, sales: e.target.checked } })} />Sprzedaż</label>
           <label><input type="checkbox" checked={layout.actions.claims} onChange={e => update({ ...layout, actions: { ...layout.actions, claims: e.target.checked } })} />Reklamacje</label>
+          <label><input type="checkbox" checked={layout.actions.todos} onChange={e => update({ ...layout, actions: { ...layout.actions, todos: e.target.checked } })} />Moje zadania</label>
         </div>}
         {actionGroups.map(g => <div key={g.title} className="sc-action-group">
           <div className="sc-action-group-title">{g.title}</div>
@@ -229,7 +248,13 @@ export default function Dashboard() {
               <span className="sc-action-note"><b>{a.count}</b> {a.note}</span>
             </Link></li>)}</ul>}
         </div>)}
-        {!actionGroups.length && <div className="sc-muted small">Wszystkie sekcje są wyłączone – włącz je w trybie „Dostosuj”.</div>}
+        {layout.actions.todos && <div className="sc-action-group"><div className="sc-action-group-title">Moje zadania</div><TodoList compact /></div>}
+        {(() => { const x = extraQuery.data; const auto = x ? [
+          { title: "Braki zgłoszone przez produkcję", count: x.problems.length, note: "pozycji – zdecyduj, co dalej", level: x.problems.length ? "high" : "", href: "/zamowienia" },
+          { title: "Przypomnienia o produktach", count: x.reminders.filter(r => r.overdue).length, note: "na dziś lub zaległe", level: x.reminders.some(r => r.overdue) ? "medium" : "", href: "/produkty" },
+        ].filter(a => a.count > 0) : [];
+          return auto.length ? <div className="sc-action-group"><div className="sc-action-group-title">Zamówienia i produkty</div><ul className="sc-action-list">{auto.map(a => <li key={a.title}><Link href={a.href} className="sc-action"><span className="sc-action-title">{a.title}{a.level === "high" && <em className="sc-level high">PILNE</em>}</span><span className="sc-action-note"><b>{a.count}</b> {a.note}</span></Link></li>)}</ul></div> : null; })()}
+        {!actionGroups.length && !layout.actions.todos && <div className="sc-muted small">Wszystkie sekcje są wyłączone – włącz je w trybie „Dostosuj”.</div>}
       </> : <button className="sc-actions-rail" onClick={() => update({ ...layout, actions: { ...layout.actions, open: true } })} aria-label="Rozwiń panel Do zrobienia"><ChevronRight size={16} /><span>Do zrobienia</span>{actionCount > 0 && <span className="sc-pill-count">{actionCount}</span>}</button>}
     </aside>
 
@@ -246,6 +271,7 @@ export default function Dashboard() {
       </div>}
 
       {editing && <div className="kpi-picker"><span>Kafelki:</span>{(Object.keys(KPIS) as KpiId[]).map(id => <button key={id} className={`kpi-chip ${layout.kpis.includes(id) ? "on" : ""}`} onClick={() => toggleKpi(id)}>{layout.kpis.includes(id) ? <Check size={12} /> : <Plus size={12} />}{KPIS[id]}</button>)}</div>}
+      {layout.kpis.length > 0 && <p className="kpi-help" title={DELTA_HELP}>ⓘ Strzałki pod liczbami: sprzedaż z ostatnich 30 dni dziś w porównaniu z tą samą sumą sprzed tygodnia (▲ więcej, ▼ mniej).</p>}
       {layout.kpis.length > 0 && <section className="sc-kpi-strip" style={{ gridTemplateColumns: `repeat(${Math.min(layout.kpis.length, 7)}, minmax(0, 1fr))` }} aria-label="Najważniejsze liczby">{(layout.kpis as KpiId[]).map(kpiTile)}</section>}
 
       <div className="sc-toolbar">

@@ -1,0 +1,37 @@
+/** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
+export type ChangeEntry = { date: string; title: string; items: string[] };
+export const CHANGELOG: ChangeEntry[] = [
+  {
+    date: "2026-11-27", title: "Zamówienia – poprawki i nowe funkcje", items: [
+      "Dwa listy przewozowe przy zamówieniu: List FBA i List DHL (PDF do pobrania jednym kliknięciem).",
+      "Wyraźne oznaczenie PILNE – pilne pozycje zawsze na górze, także u produkcji.",
+      "Wpisywanie wykonania w oknie na środku ekranu, z potwierdzeniem „zapisano: X szt., wykonał(a) …”.",
+      "Potwierdzenie podpisu „Podpisujesz się jako” – bez imienia panel poprosi o nie przed zapisaniem.",
+      "Notatki do zamówienia jak czat – wpisy z produkcji, braki i korekty pojawiają się same.",
+      "Przyciski „Zapisz szkic” i „Wyślij na produkcję” na dole szkicu.",
+      "Produkcja może zgłosić brak (np. surowiec zepsuty) – pozycja świeci na czerwono, biuro decyduje.",
+      "Po wysłaniu na produkcję ilości są zablokowane – zmiana tylko przez „Korekta” z powodem.",
+      "Archiwum dla zakończonych zamówień i usuwanie pomyłek (tylko biuro).",
+    ],
+  },
+  {
+    date: "2026-11-27", title: "Ogólne", items: [
+      "Jeden układ nazw: nazwa polska, pod nią nazwa niemiecka i EAN – w Sprzedaży, Produktach i Zamówieniach.",
+      "Przypomnienia przy produkcie (za tydzień, miesiąc, wybrana data) – w dzwonku, jako dymek Windows i na Slacku.",
+      "Własne zadania w „Do zrobienia” na Pulpicie (prywatne dla każdej osoby).",
+      "Nowe widżety Pulpitu: zamówienia w toku, terminy produkcji, brakujący surowiec, uwagi zakupów, magazyn (MM i listy), braki z produkcji, wstrzymane i przypomnienia, moje zadania, ostatnie zmiany, zero na FBA, porównanie miesięcy.",
+      "Wyjaśnienie, jak liczona jest „Zmiana sprzedaży”.",
+      "Zgłaszanie błędów (trafiają też na Slacka #strona_poprawki) i „Co nowego” na górnym pasku.",
+      "Te same nazwy w menu i na pasku skrótów.",
+    ],
+  },
+  {
+    date: "2026-11-27", title: "Zamówienia i ulepszenia sprzedaży", items: [
+      "Nowy moduł Zamówienia: szkic → produkcja → magazyn, postęp, surowiec bez dzielenia pozycji, MM.",
+      "Czytelniejsze podpisy, kategorie z podpisem FBA/FBM, wykres miesięczny w karcie produktu w Sprzedaży.",
+      "Stan produktu (FBA/FBM) w karcie w Menedżerze produktów.",
+    ],
+  },
+  { date: "2026-11-26", title: "Menedżer produktów", items: ["Baza produktów i surowców ze starej strony, łączenie surowców, dostępność od zakupów, wstrzymanie zamawiania, eksport/import CSV."] },
+];
+export const CHANGELOG_VERSION = `${CHANGELOG[0].date}-${CHANGELOG.length}`;

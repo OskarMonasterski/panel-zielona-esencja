@@ -7,6 +7,7 @@ import { addTeamMember, createTicket, deleteTicket, findTicketBySheetReference, 
 import { dashboardRouter } from "./dashboard";
 import { productsRouter } from "./products";
 import { ordersRouter } from "./orders";
+import { bugsRouter, dashboardExtraRouter, remindersRouter, slackQueueRouter, todosRouter } from "./extras";
 import { alertsRouter, dashboardLayoutRouter, DEFAULT_SALES_SHEET, salesRouter } from "./sales";
 import { appendTicketToSheet, extractSheetRow, getSheetTabName, readTicketsFromSheet, testSheetsConnection, updateTicketInSheet, writeTechnicalIdToSheet } from "./sheets";
 
@@ -157,6 +158,11 @@ export const appRouter = router({
   layout: dashboardLayoutRouter,
   products: productsRouter,
   orders: ordersRouter,
+  reminders: remindersRouter,
+  todos: todosRouter,
+  bugs: bugsRouter,
+  dashboardExtra: dashboardExtraRouter,
+  slackQueue: slackQueueRouter,
 });
 
 export type AppRouter = typeof appRouter;

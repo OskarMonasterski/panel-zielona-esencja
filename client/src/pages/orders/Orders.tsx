@@ -4,10 +4,11 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { SupplyBadge } from "@/pages/Products";
-import { AlertTriangle, ClipboardList, Download, Factory, FlaskConical, Loader2, Lock, Plus, Search, Sparkles, Star, Truck, X } from "lucide-react";
+import { AlertOctagon, AlertTriangle, ClipboardList, Download, Factory, FlaskConical, Loader2, Lock, Plus, Search, Sparkles, Truck, X, Zap } from "lucide-react";
+import { ProductName } from "@/components/ProductName";
 import { FromShortagesDialog } from "./FromShortages";
 import { downloadCsv, fmt, fmtDate, NamesDatalist, ProgressBar, ProgressLegend, RawInfo, SignedAs, StageChip, STAGE_LABEL, usePanelName } from "./shared";
-import { ProducedButton } from "./OrderDetail";
+import { ProblemDialog, ProducedButton } from "./OrderDetail";
 
 type Tab = "zamowienia" | "produkcja" | "surowiec";
 
@@ -35,19 +36,21 @@ function OrdersList() {
   const [, navigate] = useLocation();
   const [name] = usePanelName();
   const q = trpc.orders.list.useQuery();
-  const [filter, setFilter] = useState<"open" | "done" | "all">("open");
+  const [filter, setFilter] = useState<"open" | "done" | "archive" | "all">("open");
   const [text, setText] = useState("");
   const [fromShortages, setFromShortages] = useState(false);
   const create = trpc.orders.create.useMutation({ onSuccess: r => { navigate(`/zamowienia/${r.id}`); }, onError: e => toast.error(e.message) });
   const all = q.data ?? [];
-  const list = useMemo(() => all.filter(o => (filter === "all" || (filter === "open" ? o.stage !== "wyslane" : o.stage === "wyslane")) && (!text.trim() || `${o.title} ${o.createdBy ?? ""} ${o.waybills.map(w => w.number).join(" ")}`.toLocaleLowerCase("pl-PL").includes(text.trim().toLocaleLowerCase("pl-PL")))), [all, filter, text]);
-  const counts = { open: all.filter(o => o.stage !== "wyslane").length, done: all.filter(o => o.stage === "wyslane").length, drafts: all.filter(o => o.status === "szkic").length };
-  const exportList = () => downloadCsv(`zamowienia-${new Date().toISOString().slice(0, 10)}.csv`, [["Zamówienie", "Etap", "Założył(a)", "Utworzono", "Wysłano do produkcji", "Pozycji", "Szt. FBA", "Szt. FBM", "Razem szt.", "Wyprodukowano szt.", "Gotowe %", "Da się zrobić z surowca %", "Brak surowca %", "Listy przewozowe"], ...list.map(o => [o.title, STAGE_LABEL[o.stage], o.createdBy, fmtDate(o.createdAt), fmtDate(o.sentAt), o.lineCount, o.qtyFba, o.qtyFbm, o.qtyFba + o.qtyFbm, o.progress.produced, String(o.progress.producedPct).replace(".", ","), String(o.progress.possiblePct).replace(".", ","), String(o.progress.missingPct).replace(".", ","), o.waybills.map(w => w.number).join(", ")])]);
+  const wbText = (o: typeof all[number]) => [o.waybills.fba?.number, o.waybills.fba?.fileName, o.waybills.dhl?.number, o.waybills.dhl?.fileName].filter(Boolean).join(" ");
+  const list = useMemo(() => all.filter(o => (filter === "archive" ? !!o.archivedAt : !o.archivedAt && (filter === "all" || (filter === "open" ? o.stage !== "wyslane" : o.stage === "wyslane"))) && (!text.trim() || `${o.title} ${o.createdBy ?? ""} ${wbText(o)}`.toLocaleLowerCase("pl-PL").includes(text.trim().toLocaleLowerCase("pl-PL")))), [all, filter, text]);
+  const live = all.filter(o => !o.archivedAt);
+  const counts = { open: live.filter(o => o.stage !== "wyslane").length, done: live.filter(o => o.stage === "wyslane").length, archive: all.length - live.length, problems: live.reduce((s, o) => s + o.problemCount, 0) };
+  const exportList = () => downloadCsv(`zamowienia-${new Date().toISOString().slice(0, 10)}.csv`, [["Zamówienie", "Etap", "Założył(a)", "Utworzono", "Wysłano do produkcji", "Pozycji", "Szt. FBA", "Szt. FBM", "Razem szt.", "Wyprodukowano szt.", "Gotowe %", "Da się zrobić z surowca %", "Brak surowca %", "Zgłoszone braki", "List FBA", "List DHL"], ...list.map(o => [o.title, STAGE_LABEL[o.stage], o.createdBy, fmtDate(o.createdAt), fmtDate(o.sentAt), o.lineCount, o.qtyFba, o.qtyFbm, o.qtyFba + o.qtyFbm, o.progress.produced, String(o.progress.producedPct).replace(".", ","), String(o.progress.possiblePct).replace(".", ","), String(o.progress.missingPct).replace(".", ","), o.problemCount, o.waybills.fba ? (o.waybills.fba.number || o.waybills.fba.fileName) : "", o.waybills.dhl ? (o.waybills.dhl.number || o.waybills.dhl.fileName) : ""])]);
 
   return <>
     <div className="sales-filters">
       <div className="sales-search"><Search size={15} /><input value={text} onChange={e => setText(e.target.value)} placeholder="Szukaj: nazwa zamówienia, osoba, nr listu przewozowego…" />{text && <button onClick={() => setText("")} aria-label="Wyczyść"><X size={13} /></button>}</div>
-      <div className="seg" role="group" aria-label="Filtr"><button className={filter === "open" ? "on" : ""} onClick={() => setFilter("open")}>W toku ({counts.open})</button><button className={filter === "done" ? "on" : ""} onClick={() => setFilter("done")}>Zakończone ({counts.done})</button><button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>Wszystkie</button></div>
+      <div className="seg" role="group" aria-label="Filtr"><button className={filter === "open" ? "on" : ""} onClick={() => setFilter("open")}>W toku ({counts.open})</button><button className={filter === "done" ? "on" : ""} onClick={() => setFilter("done")}>Zakończone ({counts.done})</button><button className={filter === "archive" ? "on" : ""} onClick={() => setFilter("archive")}>Archiwum ({counts.archive})</button><button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>Wszystkie bez archiwum</button></div>
       <button className="sc-chip" onClick={exportList} disabled={!list.length}><Download size={14} />Eksport CSV</button>
       <span className="filters-spacer" />
       {can(["biuro"]) ? <>
@@ -68,11 +71,12 @@ function OrdersList() {
           <td className="num strong">{fmt(o.qtyFba + o.qtyFbm)}</td>
           <td className="prog-cell">{o.lineCount ? <ProgressBar p={o.progress} /> : <span className="muted">brak pozycji</span>}</td>
           <td><div className="ord-flags">
-            {o.warningCount > 0 && <span className="flag warn" title="Pozycje z „Nie zamawiamy” albo z uwagami zakupów do surowca"><AlertTriangle size={11} />{o.warningCount} z uwagami</span>}
+            {o.problemCount > 0 && <span className="flag bad" title="Produkcja zgłosiła brak – trzeba zdecydować (korekta, czekamy, usunięcie)"><AlertOctagon size={11} />Braki z produkcji: {o.problemCount}</span>}
+            {o.warningCount - o.problemCount > 0 && <span className="flag warn" title="Pozycje z „Nie zamawiamy” albo z uwagami zakupów do surowca"><AlertTriangle size={11} />{o.warningCount - o.problemCount} z uwagami</span>}
             {o.mmPending > 0 && <span className="flag mm" title="Pozycje na FBA bez zaznaczonego MM (przesunięcia magazynowego)">MM do zrobienia: {o.mmPending}</span>}
-            {!o.warningCount && !o.mmPending && <span className="muted">—</span>}
+            {!o.warningCount && !o.mmPending && !o.problemCount && <span className="muted">—</span>}
           </div></td>
-          <td>{o.waybills.length ? <span className="flag wb"><Truck size={11} />{o.waybills.length === 1 ? o.waybills[0].number : `${o.waybills.length} listy`}</span> : <span className="muted">dodasz później</span>}</td>
+          <td><div className="ord-flags">{(["fba", "dhl"] as const).map(k => o.waybills[k] ? <span key={k} className="flag wb" title={[o.waybills[k]!.number, o.waybills[k]!.fileName].filter(Boolean).join(" · ")}><Truck size={11} />{k.toUpperCase()} ✓</span> : <span key={k} className="flag none">{k.toUpperCase()} –</span>)}</div></td>
         </tr>)}</tbody>
       </table>{!list.length && <div className="sc-empty">{all.length ? "Brak zamówień dla wybranego filtra." : "Nie ma jeszcze zamówień. Kliknij „Nowe zamówienie” albo „Nowe z braków”."}</div>}</div>}
     </section>
@@ -85,8 +89,9 @@ function ProductionLines() {
   const q = trpc.orders.productionLines.useQuery();
   const [onlyOpen, setOnlyOpen] = useState(true);
   const [text, setText] = useState("");
-  const rows = (q.data ?? []).filter(l => (!onlyOpen || ["do_produkcji", "w_produkcji"].includes(l.stage)) && (!text.trim() || `${l.product?.namePl ?? ""} ${l.product?.ean ?? ""} ${l.order.title}`.toLocaleLowerCase("pl-PL").includes(text.trim().toLocaleLowerCase("pl-PL"))))
-    .sort((a, b) => Number(b.priority) - Number(a.priority) || new Date(a.order.sentAt ?? 0).getTime() - new Date(b.order.sentAt ?? 0).getTime() || a.position - b.position);
+  const [problemFor, setProblemFor] = useState<NonNullable<typeof q.data>["lines"][number] | null>(null);
+  const rows = (q.data?.lines ?? []).filter(l => (!onlyOpen || ["do_produkcji", "w_produkcji"].includes(l.stage)) && (!text.trim() || `${l.product?.namePl ?? ""} ${l.product?.ean ?? ""} ${l.order.title}`.toLocaleLowerCase("pl-PL").includes(text.trim().toLocaleLowerCase("pl-PL"))))
+    .sort((a, b) => Number(b.priority) - Number(a.priority) || Number(!!b.problemReason) - Number(!!a.problemReason) || new Date(a.order.sentAt ?? 0).getTime() - new Date(b.order.sentAt ?? 0).getTime() || a.position - b.position);
   return <>
     <div className="sales-filters">
       <div className="sales-search"><Search size={15} /><input value={text} onChange={e => setText(e.target.value)} placeholder="Szukaj produktu lub zamówienia…" /></div>
@@ -96,17 +101,18 @@ function ProductionLines() {
     <section className="sc-widget sales-table-wrap">
       {q.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <div className="table-scroll"><table className="sales-table ord-lines">
         <thead><tr><th>Produkt</th><th>Zamówienie</th><th className="num">Do zrobienia<small className="th-sub">FBA + FBM</small></th><th>Surowiec</th><th>Etap</th><th>Termin</th><th>Wykonano</th></tr></thead>
-        <tbody>{rows.map(l => <tr key={l.id} className="no-click">
-          <td>{l.priority && <Star size={12} className="prio-star" />}<span className="prod-name">{l.product?.namePl || l.product?.ean || "?"}</span><small className="prod-ean">{l.product?.ean}</small></td>
+        <tbody>{rows.map(l => <tr key={l.id} className={`no-click ${l.priority ? "urgent" : ""} ${l.problemReason ? "has-problem" : ""}`}>
+          <td>{l.priority && <span className="urgent-chip"><Zap size={10} />PILNE</span>}<ProductName pl={l.product?.namePl} de={l.product?.nameDe} ean={l.product?.ean} />{l.problemReason && <div className="problem-inline small"><AlertOctagon size={12} />Brak: {l.problemReason}</div>}</td>
           <td><Link href={`/zamowienia/${l.orderId}`} className="ord-link">{l.order.title}</Link></td>
           <td className="num strong">{fmt(l.total)}<small className="prod-ean">{fmt(l.qtyFba)} + {fmt(l.qtyFbm)}</small></td>
           <td><RawInfo line={l} /></td>
           <td><StageChip stage={l.stage} /></td>
           <td>{l.plannedDate ? fmtDate(l.plannedDate) : <span className="muted">—</span>}</td>
-          <td><div className="produced-cell"><span><b>{fmt(l.producedQty)}</b> / {fmt(l.total)}</span>{can(["biuro", "produkcja"]) && <ProducedButton line={l} />}</div></td>
+          <td><div className="produced-cell"><span><b>{fmt(l.producedQty)}</b> / {fmt(l.total)}</span>{can(["biuro", "produkcja"]) && <><ProducedButton line={l} />{!l.problemReason && <button className="sc-chip tiny warn" onClick={() => setProblemFor(l)}><AlertOctagon size={11} />Zgłoś brak</button>}</>}</div></td>
         </tr>)}</tbody>
       </table>{!rows.length && <div className="sc-empty">Brak pozycji u produkcji.</div>}</div>}
     </section>
+    {problemFor && <ProblemDialog line={problemFor} reasons={q.data?.problemReasons ?? []} onClose={() => setProblemFor(null)} />}
   </>;
 }
 

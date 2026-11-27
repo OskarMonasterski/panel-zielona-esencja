@@ -7,8 +7,9 @@ import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { CatBadge, CatPair } from "@/pages/Sales";
+import { ProductName } from "@/components/ProductName";
 import { MonthlySalesChart } from "@/components/MonthlySalesChart";
-import { AlertCircle, Archive, ArchiveRestore, Ban, CalendarClock, Settings2, Trash2, Truck, ChevronDown, ChevronUp, Download, FlaskConical, History, Loader2, Lock, Merge, Package, Pencil, Play, Plus, Save, Search, StickyNote, Upload, X } from "lucide-react";
+import { AlarmClock, AlertCircle, Archive, ArchiveRestore, Ban, CalendarClock, Settings2, Trash2, Truck, ChevronDown, ChevronUp, Download, FlaskConical, History, Loader2, Lock, Merge, Package, Pencil, Play, Plus, Save, Search, StickyNote, Upload, X } from "lucide-react";
 
 type Out = inferRouterOutputs<AppRouter>["products"];
 type Product = Out["list"]["products"][number];
@@ -17,6 +18,7 @@ type SupplyStatus = Out["list"]["supplyStatuses"][number];
 type Tone = SupplyStatus["tone"];
 const TONES: Array<[Tone, string]> = [["red", "Czerwony"], ["orange", "Pomarańczowy"], ["blue", "Niebieski"], ["green", "Zielony"], ["gray", "Szary"]];
 const etaTxt = (eta: string | null | undefined) => eta ? new Date(`${eta}T00:00:00`).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" }) : "";
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const nameOf = (p: { namePl: string; ean: string }) => p.namePl.trim() || (p.ean ? `(bez nazwy) ${p.ean}` : "(bez nazwy)");
 
 const fmt = (n: number | null | undefined, d = 0) => n == null ? "—" : n.toLocaleString("pl-PL", { maximumFractionDigits: d });
@@ -201,6 +203,37 @@ function NoteBox({ p, editable }: { p: { id: number; notes: string | null }; edi
   </div>;
 }
 
+/* ---------- Przypomnienia przy produkcie ---------- */
+function ReminderBox({ productId, editable }: { productId: number; editable: boolean }) {
+  const utils = trpc.useUtils();
+  const q = trpc.reminders.forProduct.useQuery({ productId });
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState("");
+  const [note, setNote] = useState("");
+  const name = (() => { try { return localStorage.getItem("panelName") ?? ""; } catch { return ""; } })();
+  const inv = () => { utils.reminders.invalidate(); utils.products.list.invalidate(); };
+  const add = trpc.reminders.add.useMutation({ onSuccess: (_r, v) => { toast.success(`Ustawiono przypomnienie na ${new Date(`${v.dueDate}T00:00:00`).toLocaleDateString("pl-PL")}`, { description: "Tego dnia pojawi się w dzwonku, jako dymek Windows i na Slacku (Powiadomienia sprzedażowe)." }); setOpen(false); setDate(""); setNote(""); inv(); }, onError: e => toast.error(e.message) });
+  const done = trpc.reminders.done.useMutation({ onSuccess: inv });
+  const remove = trpc.reminders.remove.useMutation({ onSuccess: inv });
+  const plus = (days: number, months = 0) => { const d = new Date(); d.setMonth(d.getMonth() + months); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const quick: Array<[string, string]> = [["Za tydzień", plus(7)], ["Za 2 tygodnie", plus(14)], ["Za miesiąc", plus(0, 1)], ["Za 3 miesiące", plus(0, 3)], ["Za pół roku", plus(0, 6)]];
+  const list = q.data ?? [];
+  const submit = () => { if (!name.trim()) { toast.error("Wpisz swoje imię w „Podpisujesz się jako” (np. w Zamówieniach)"); return; } if (!date) { toast.error("Wybierz datę"); return; } add.mutate({ productId, dueDate: date, note: note.trim() || null, who: name.trim() }); };
+  return <div className="rem-box">
+    <div className="note-head"><AlarmClock size={14} /><strong>Przypomnienia</strong>{editable && !open && <button className="note-edit" onClick={() => setOpen(true)}>+ Przypomnij mi</button>}</div>
+    {list.length ? <ul className="rem-list">{list.map(r => <li key={r.id} className={r.doneAt ? "done" : r.dueDate <= todayIso() ? "due" : ""}>
+      <label><input type="checkbox" checked={!!r.doneAt} disabled={!editable} onChange={e => done.mutate({ id: r.id, done: e.target.checked })} /><b>{new Date(`${r.dueDate}T00:00:00`).toLocaleDateString("pl-PL")}</b></label>
+      <span>{r.note || "Sprawdź ten produkt"}<small>{r.createdBy ? `ustawił(a) ${r.createdBy}` : ""}{r.notifiedAt ? " · powiadomiono" : ""}</small></span>
+      {editable && <button className="sc-icon-btn" onClick={() => remove.mutate({ id: r.id })} aria-label="Usuń przypomnienie"><X size={12} /></button>}
+    </li>)}</ul> : !open && <p className="muted rem-empty">Brak. Np. „sprawdzić za miesiąc, czy znowu się opłaca”.</p>}
+    {open && <div className="rem-form">
+      <div className="block-suggest">{quick.map(([l, d]) => <button key={l} className={`sc-chip ${date === d ? "on" : ""}`} onClick={() => setDate(d)}>{l}</button>)}<input type="date" value={date} onChange={e => setDate(e.target.value)} aria-label="Data przypomnienia" /></div>
+      <input className="rem-note" value={note} onChange={e => setNote(e.target.value)} placeholder="Po co? np. sprawdzić, czy znowu opłaca się zamawiać" onKeyDown={e => { if (e.key === "Enter") submit(); }} />
+      <div className="pc-actions"><button className="sc-chip" onClick={() => setOpen(false)}>Anuluj</button><button className="button primary small" disabled={!date || add.isPending} onClick={submit}><AlarmClock size={13} />Ustaw przypomnienie</button></div>
+    </div>}
+  </div>;
+}
+
 /* ---------- Karta produktu ---------- */
 function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raws: Raw[]; reasons: string[]; statuses: SupplyStatus[]; onClose: () => void }) {
   const { can } = useRole();
@@ -233,6 +266,7 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
           <div className="pc-actions"><button className="sc-chip" onClick={() => setDraft(null)}>Anuluj</button><button className="button primary small" disabled={update.isPending} onClick={() => update.mutate({ id, ...draftToInput(draft, false) })}><Save size={14} />Zapisz zmiany</button></div>
         </> : <>
           <NoteBox p={p} editable={editable} />
+          <ReminderBox productId={p.id} editable={editable} />
           <div className="pc-raw">
             <div className="pc-raw-head"><FlaskConical size={15} /><strong>Surowiec</strong>{p.rawMaterial && <span className="pc-raw-name-inline">{p.rawMaterial.name}</span>}</div>
             {p.rawMaterial ? <>
@@ -244,7 +278,7 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
                 {can(["biuro", "zakupy"]) && !supplyOpen && <button className="note-edit" onClick={() => setSupplyOpen(true)}>Zmień dostępność</button>}</div>
               {supplyOpen && <SupplyEditor raw={p.rawMaterial} statuses={statuses} onDone={() => setSupplyOpen(false)} />}
               {p.siblings.length > 0 && <div className="pc-raw-siblings">Wspólny surowiec z: {p.siblings.map(s => s.namePl).join(", ")}</div>}
-              {p.rawMaterial.stockUpdatedAt && <small>Stan wpisany {new Date(p.rawMaterial.stockUpdatedAt).toLocaleDateString("pl-PL")}</small>}
+              {p.rawMaterial.stockKg != null && p.rawMaterial.stockUpdatedAt && <small>Stan wpisany {new Date(p.rawMaterial.stockUpdatedAt).toLocaleDateString("pl-PL")}</small>}
             </> : <div className="sc-muted small">Nie przypisano surowca.</div>}
           </div>
           <div className="pc-stock">
@@ -377,18 +411,17 @@ export default function Products() {
       </div>
       <section className="sc-widget sales-table-wrap">
         {listQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <div className="table-scroll"><table className="sales-table pm-table">
-          <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt")}{th("ean", "EAN")}<th>Kanały sprzedaży</th><th className="num">Waga 1 szt.</th><th className="num">Szt. w kartonie</th><th className="num">Kartonów na palecie</th><th>Surowiec i jego stan</th>{th("unitsFromRaw", "Z surowca wyjdzie", "num")}{th("sales", "Sprzedaż 30 dni (szt.)", "num")}{th("trend", "Trend 6 mies. · zmiana m/m")}</tr></thead>
+          <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt · nazwa DE · EAN")}<th>Kanały sprzedaży</th><th className="num">Waga 1 szt.</th><th className="num">Szt. w kartonie</th><th className="num">Kartonów na palecie</th><th>Surowiec i jego stan</th>{th("unitsFromRaw", "Z surowca wyjdzie", "num")}{th("sales", "Sprzedaż 30 dni (szt.)", "num")}{th("trend", "Trend 6 mies. · zmiana m/m")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.id} className={p.orderBlocked ? "blocked" : ""} onClick={() => setOpenId(p.id)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setOpenId(p.id); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
-            <td><span className={`prod-name ${p.namePl.trim() ? "" : "muted"}`}>{nameOf(p)}</span>
-              <small className="prod-ean">{p.nameDe || "— brak nazwy DE"}</small>
+            <td><ProductName pl={p.namePl} de={p.nameDe} ean={p.ean} />
               <span className="prod-flags">
+                {p.nextReminder && <span className={`rem-chip ${p.nextReminder.dueDate <= todayIso() ? "due" : ""}`} title={`Przypomnienie ${p.nextReminder.dueDate}${p.nextReminder.note ? `: ${p.nextReminder.note}` : ""}`}><AlarmClock size={11} />{new Date(`${p.nextReminder.dueDate}T00:00:00`).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" })}</span>}
                 {p.orderBlocked && <span className="block-chip" title={p.orderBlockReason ?? ""}><Ban size={11} />Nie zamawiamy{p.orderBlockReason ? `: ${p.orderBlockReason}` : ""}</span>}
                 {p.notes && <span className="note-chip" title={p.notes}><StickyNote size={11} />{p.notes.length > 42 ? `${p.notes.slice(0, 42)}…` : p.notes}</span>}
                 {p.issues.filter(i => i !== "noRawStock").length > 0 && <span className="issue-dot" title={p.issues.map(i => ISSUE[i]).join(", ")}>{p.issues.filter(i => i !== "noRawStock").length}</span>}
               </span>
             </td>
-            <td className="mono-cell">{p.ean || <span className="muted">—</span>}</td>
             <td><span className="ch-chips">{p.channelFba && <span className="ch-chip fba">FBA</span>}{p.channelFbm && <span className="ch-chip fbm">FBM</span>}</span></td>
             <td className="num">{weightTxt(p.unitWeightG)}</td>
             <td className="num">{fmt(p.cartonQty)}</td>

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { alerts, appSettings, salesHistory, salesMonthly, type InsertSalesHistoryRow, type SalesHistoryRow } from "../drizzle/schema";
+import { alerts, appSettings, products as productsTable, salesHistory, salesMonthly, type InsertSalesHistoryRow, type SalesHistoryRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb, getSheetsConfig } from "./db";
 import { readSheetValues } from "./sheets";
@@ -170,7 +170,9 @@ export const salesRouter = router({
   summary: protectedProcedure.query(async () => buildSalesSummary(await loadHistory(), await getSalesParams())),
   products: protectedProcedure.query(async () => {
     const { latestDay, days, products } = buildProducts(await loadHistory(), await getSalesParams());
-    return { latestDay, daysCount: days.length, products };
+    const db = await getDb();
+    const de = new Map(db ? (await db.select({ ean: productsTable.ean, nameDe: productsTable.nameDe }).from(productsTable)).map(p => [p.ean, p.nameDe]) : []);
+    return { latestDay, daysCount: days.length, products: products.map(p => ({ ...p, nameDe: de.get(p.ean) ?? null })) };
   }),
   productHistory: protectedProcedure.input(z.object({ ean: z.string().min(1) })).query(async ({ input }) => {
     const db = await getDb();

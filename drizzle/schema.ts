@@ -80,7 +80,7 @@ export const salesHistory = sqliteTable("salesHistory", {
 export const alerts = sqliteTable("alerts", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   dedupeKey: text("dedupeKey").notNull(),
-  kind: text("kind", { enum: ["low_stock", "ship", "order", "growth", "drop", "summary"] }).notNull(),
+  kind: text("kind", { enum: ["low_stock", "ship", "order", "growth", "drop", "summary", "reminder", "problem"] }).notNull(),
   severity: text("severity", { enum: ["high", "medium", "info"] }).notNull(),
   title: text("title").notNull(),
   body: text("body").notNull(),
@@ -192,6 +192,8 @@ export const orders = sqliteTable("orders", {
   createdBy: text("createdBy"),
   sentAt: ts("sentAt"),
   sentBy: text("sentBy"),
+  /** Zakończone zamówienia trafiają do archiwum (znikają z listy, można je przywrócić). */
+  archivedAt: ts("archivedAt"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
   updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
 });
@@ -216,6 +218,12 @@ export const orderLines = sqliteTable("orderLines", {
   mmDone: integer("mmDone", { mode: "boolean" }).notNull().default(false),
   mmBy: text("mmBy"),
   mmAt: ts("mmAt"),
+  /** Brak zgłoszony przez produkcję (np. surowiec zepsuty) – biuro decyduje, co dalej. */
+  problemReason: text("problemReason"),
+  problemQty: integer("problemQty"),
+  problemNote: text("problemNote"),
+  problemBy: text("problemBy"),
+  problemAt: ts("problemAt"),
   notes: text("notes"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
   updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
@@ -235,3 +243,53 @@ export const orderEvents = sqliteTable("orderEvents", {
 });
 export type OrderRow = typeof orders.$inferSelect;
 export type OrderLineRow = typeof orderLines.$inferSelect;
+
+/** Notatki do zamówienia (czat): pisane ręcznie oraz automatyczne – z produkcji, zgłoszone braki, korekty. Widoczne dla wszystkich. */
+export const orderNotes = sqliteTable("orderNotes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  orderId: integer("orderId").notNull(),
+  lineId: integer("lineId"),
+  kind: text("kind").notNull().default("notatka"),
+  text: text("text").notNull(),
+  who: text("who"),
+  role: text("role"),
+  editedAt: ts("editedAt"),
+  at: ts("at").$defaultFn(() => new Date()),
+});
+
+/** Przypomnienia przy produkcie (np. „sprawdzić za miesiąc, czy znowu się opłaca”). */
+export const productReminders = sqliteTable("productReminders", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  productId: integer("productId").notNull(),
+  dueDate: text("dueDate").notNull(),
+  note: text("note"),
+  createdBy: text("createdBy"),
+  notifiedAt: ts("notifiedAt"),
+  /** Kiedy przypomnienie poszło na Slacka (#powiadomienia-sprzedazowe). */
+  slackSentAt: ts("slackSentAt"),
+  doneAt: ts("doneAt"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+});
+
+/** Prywatne zadania („Do zrobienia”) – przypisane do imienia, później do konta. */
+export const todos = sqliteTable("todos", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  owner: text("owner").notNull(),
+  text: text("text").notNull(),
+  dueDate: text("dueDate"),
+  doneAt: ts("doneAt"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+});
+
+/** Zgłoszenia błędów na stronie (wysyłka na Slacka – później, przez webhook). */
+export const bugReports = sqliteTable("bugReports", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  text: text("text").notNull(),
+  page: text("page"),
+  who: text("who"),
+  role: text("role"),
+  status: text("status", { enum: ["nowe", "zrobione"] }).notNull().default("nowe"),
+  /** Kiedy zgłoszenie poszło na Slacka (#strona_poprawki). */
+  slackSentAt: ts("slackSentAt"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+});

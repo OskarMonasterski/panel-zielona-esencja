@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../../server/routers";
 import { trpc } from "@/lib/trpc";
-import { AlertTriangle, Check, HelpCircle, UserRound } from "lucide-react";
+import { toast } from "sonner";
+import { AlertTriangle, Check, CheckCircle2, HelpCircle, UserRound } from "lucide-react";
 
 type Out = inferRouterOutputs<AppRouter>["orders"];
 export type OrderSummary = Out["list"][number];
@@ -69,11 +70,25 @@ export function NamesDatalist() {
 export function SignedAs() {
   const [name, save] = usePanelName();
   const [val, setVal] = useState(name);
+  const [flash, setFlash] = useState(false);
   useEffect(() => setVal(name), [name]);
-  return <label className="signed-as" title="Imię zapisuje się przy Twoich działaniach (kto wykonał, spakował, zrobił MM). Pamiętane w tej przeglądarce.">
-    <UserRound size={14} />Podpisujesz się jako
-    <input list="panel-names" value={val} placeholder="wpisz imię" onChange={e => setVal(e.target.value)} onBlur={() => save(val.trim())} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
+  useEffect(() => { const h = () => { setFlash(true); document.getElementById("signed-as-input")?.focus(); setTimeout(() => setFlash(false), 2500); }; window.addEventListener("panel-name-needed", h); return () => window.removeEventListener("panel-name-needed", h); }, []);
+  const commit = () => { const v = val.trim(); if (v === name) return; save(v); if (v) toast.success(`Zapisano – podpisujesz się jako ${v}`, { description: "To imię zapisze się przy Twoich działaniach (wykonanie, MM, notatki, listy)." }); };
+  return <label className={`signed-as ${name ? "ok" : "empty"} ${flash ? "flash" : ""}`} title="Imię zapisuje się przy Twoich działaniach (kto wykonał, spakował, zrobił MM, napisał notatkę). Pamiętane w tej przeglądarce.">
+    {name ? <CheckCircle2 size={14} /> : <UserRound size={14} />}{name ? "Podpisujesz się jako" : "Wpisz swoje imię"}
+    <input id="signed-as-input" list="panel-names" value={val} placeholder="imię" onChange={e => setVal(e.target.value)} onBlur={commit} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
   </label>;
+}
+
+/** Zwraca imię albo – gdy puste – podświetla pole „Podpisujesz się jako” i pokazuje komunikat. */
+export function useRequireName() {
+  const [name] = usePanelName();
+  return () => {
+    if (name.trim()) return name.trim();
+    toast.error("Najpierw wpisz swoje imię w polu „Wpisz swoje imię” u góry – zapisze się przy tej czynności.");
+    window.dispatchEvent(new Event("panel-name-needed"));
+    return null;
+  };
 }
 
 export function downloadCsv(name: string, rows: Array<Array<string | number | null | undefined>>) {

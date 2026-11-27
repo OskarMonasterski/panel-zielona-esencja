@@ -7,6 +7,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { MonthlySalesChart } from "@/components/MonthlySalesChart";
+import { ProductName } from "@/components/ProductName";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, ExternalLink, Loader2, RefreshCw, Search, Settings2, X } from "lucide-react";
 
 type Product = inferRouterOutputs<AppRouter>["sales"]["products"]["products"][number];
@@ -48,7 +49,7 @@ function ProductDrawer({ product, onClose }: { product: Product; onClose: () => 
   return <>
     <div className="menu-overlay" onClick={onClose} />
     <aside className="sales-drawer" role="dialog" aria-label={product.namePl}>
-      <header><div><div className="eyebrow">EAN {product.ean}</div><h2>{product.namePl}</h2><div className="sales-drawer-cats">Kategoria sprzedaży: FBA <CatBadge cat={product.catFba} /> FBM <CatBadge cat={product.catFbm} /></div></div><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij"><X size={16} /></button></header>
+      <header><div><div className="eyebrow">EAN {product.ean}</div><h2>{product.namePl}</h2><div className="pc-sub">{product.nameDe || <em>brak nazwy DE</em>}</div><div className="sales-drawer-cats">Kategoria sprzedaży: FBA <CatBadge cat={product.catFba} /> FBM <CatBadge cat={product.catFbm} /></div></div><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij"><X size={16} /></button></header>
       <section className="drawer-stats">
         <div><span>Sprzedaż z 30 dni</span><b>{fmt(product.salesTotal30)}</b><small>FBA {fmt(product.salesFba30)} · FBM {fmt(product.salesFbm30)}</small></div>
         <div><span>Zmiana od tygodnia</span><b><Delta value={product.delta7} pct={product.delta7Pct} /></b><small>to {pct(product.share)} całej naszej sprzedaży</small></div>
@@ -115,7 +116,7 @@ export default function Sales() {
     const q = query.trim().toLocaleLowerCase("pl-PL");
     const list = products.filter(p => {
       if (onlySelling && p.salesTotal30 <= 0) return false;
-      if (q && !`${p.namePl} ${p.ean}`.toLocaleLowerCase("pl-PL").includes(q)) return false;
+      if (q && !`${p.namePl} ${p.nameDe ?? ""} ${p.ean}`.toLocaleLowerCase("pl-PL").includes(q)) return false;
       if (cat !== "all") {
         const match = catBasis === "fba" ? p.catFba === cat : catBasis === "fbm" ? p.catFbm === cat : p.catFba === cat || p.catFbm === cat;
         if (!match) return false;
@@ -140,8 +141,8 @@ export default function Sales() {
   </th>;
 
   const exportCsv = () => {
-    const head = ["EAN", "Produkt", "Kategoria FBA", "Kategoria FBM", "Sprzedaż FBA 30 dni", "Sprzedaż FBM 30 dni", "Sprzedaż razem 30 dni", "Zmiana sprzedaży od tygodnia", "Udział w sprzedaży %", "FBA dostępne", "FBA w drodze", "Zapas FBA (dni)", "Stan w magazynie (FBM)", "Zapas w magazynie (dni)", "FBA – co zrobić", "Ile wysłać na FBA", "Magazyn – co zrobić", "Ile zamówić do magazynu"];
-    const rows = filtered.map(p => [p.ean, p.namePl, p.catFba ?? "", p.catFbm ?? "", p.salesFba30, p.salesFbm30, p.salesTotal30, p.delta7 ?? "", String(p.share).replace(".", ","), p.availFba, p.inboundFba, p.coverageFbaWithInbound ?? "", p.stockFbm, p.coverageFbm ?? "", p.fbaDecision, p.fbaToShip, p.fbmDecision, p.fbmToOrder]);
+    const head = ["EAN", "Produkt", "Nazwa DE", "Kategoria FBA", "Kategoria FBM", "Sprzedaż FBA 30 dni", "Sprzedaż FBM 30 dni", "Sprzedaż razem 30 dni", "Zmiana sprzedaży od tygodnia", "Udział w sprzedaży %", "FBA dostępne", "FBA w drodze", "Zapas FBA (dni)", "Stan w magazynie (FBM)", "Zapas w magazynie (dni)", "FBA – co zrobić", "Ile wysłać na FBA", "Magazyn – co zrobić", "Ile zamówić do magazynu"];
+    const rows = filtered.map(p => [p.ean, p.namePl, p.nameDe ?? "", p.catFba ?? "", p.catFbm ?? "", p.salesFba30, p.salesFbm30, p.salesTotal30, p.delta7 ?? "", String(p.share).replace(".", ","), p.availFba, p.inboundFba, p.coverageFbaWithInbound ?? "", p.stockFbm, p.coverageFbm ?? "", p.fbaDecision, p.fbaToShip, p.fbmDecision, p.fbmToOrder]);
     const csv = [head, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
     const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = `sprzedaz-${productsQuery.data?.latestDay ?? "dane"}.csv`; a.click(); URL.revokeObjectURL(url);
@@ -180,7 +181,7 @@ export default function Sales() {
     </header>
 
     <div className="sales-filters">
-      <div className="sales-search"><Search size={15} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Szukaj produktu lub EAN…" />{query && <button onClick={() => setQuery("")} aria-label="Wyczyść"><X size={13} /></button>}</div>
+      <div className="sales-search"><Search size={15} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Szukaj: nazwa PL/DE lub EAN…" />{query && <button onClick={() => setQuery("")} aria-label="Wyczyść"><X size={13} /></button>}</div>
       <div className="seg" role="group" aria-label="Kategoria">{(["all", "A", "B", "C", "D"] as const).map(k => <button key={k} className={cat === k ? "on" : ""} onClick={() => setCat(k)}>{k === "all" ? "Wszystkie" : `Kat. ${k}`}</button>)}</div>
       <select value={catBasis} onChange={e => setCatBasis(e.target.value as typeof catBasis)} aria-label="Kategoria według kanału"><option value="any">kategoria FBA lub FBM</option><option value="fba">tylko kategoria FBA</option><option value="fbm">tylko kategoria FBM</option></select>
       <select value={decision} onChange={e => setDecision(e.target.value as typeof decision)} aria-label="Decyzja"><option value="all">Wszystkie produkty</option><option value="ship">Tylko do wysłania na FBA</option><option value="order">Tylko do zamówienia do magazynu</option></select>
@@ -193,10 +194,10 @@ export default function Sales() {
       {productsQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>
         : empty ? <div className="sales-empty"><strong>Brak danych sprzedaży</strong><p>Kliknij „Pobierz z arkusza”. Potrzebny jest klucz konta serwisowego Google z dostępem do arkusza „Braki”.</p>{st?.lastError && <p className="sales-error">Ostatni błąd: {st.lastError}</p>}<button className="button primary" onClick={() => sync.mutate()} disabled={sync.isPending}><RefreshCw size={15} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz z arkusza"}</button></div>
         : <div className="table-scroll"><table className="sales-table">
-          <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt")}{th("salesFba30", "Sprzedaż FBA", "num", "30 dni, szt.")}{th("salesFbm30", "Sprzedaż FBM", "num", "30 dni, szt.")}{th("salesTotal30", "Sprzedaż razem", "num", "30 dni, szt.")}{th("delta7", "Zmiana sprzedaży", "num", "od tygodnia")}{th("share", "Udział w sprzedaży", "num", "całej firmy")}{th("coverageFbaWithInbound", "Zapas na FBA", "num", "na ile dni")}{th("coverageFbm", "Zapas w magazynie", "num", "na ile dni")}{th("fbaToShip", "Wysłać na FBA", "num", "szt.")}{th("fbmToOrder", "Zamówić do magazynu", "num", "szt.")}</tr></thead>
+          <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt", "", "nazwa DE · EAN")}{th("salesFba30", "Sprzedaż FBA", "num", "30 dni, szt.")}{th("salesFbm30", "Sprzedaż FBM", "num", "30 dni, szt.")}{th("salesTotal30", "Sprzedaż razem", "num", "30 dni, szt.")}{th("delta7", "Zmiana sprzedaży", "num", "od tygodnia")}{th("share", "Udział w sprzedaży", "num", "całej firmy")}{th("coverageFbaWithInbound", "Zapas na FBA", "num", "na ile dni")}{th("coverageFbm", "Zapas w magazynie", "num", "na ile dni")}{th("fbaToShip", "Wysłać na FBA", "num", "szt.")}{th("fbmToOrder", "Zamówić do magazynu", "num", "szt.")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.ean} onClick={() => setSelected(p)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setSelected(p); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
-            <td><span className="prod-name">{p.namePl}</span><small className="prod-ean">{p.ean}</small></td>
+            <td><ProductName pl={p.namePl} de={p.nameDe} ean={p.ean} /></td>
             <td className="num">{fmt(p.salesFba30)}</td>
             <td className="num">{fmt(p.salesFbm30)}</td>
             <td className="num strong">{fmt(p.salesTotal30)}</td>

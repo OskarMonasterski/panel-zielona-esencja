@@ -7,6 +7,8 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { startSalesScheduler } from "../sales";
+import { registerOrderFileRoutes } from "../orders";
+import { startReminderScheduler } from "../extras";
 import { getUserByOpenId } from "../db";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -27,9 +29,7 @@ function currentVersion() {
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
     const server = net.createServer();
-    startSalesScheduler(async () => (await getUserByOpenId("local-team"))?.id ?? null);
-
-  server.listen(port, () => {
+    server.listen(port, () => {
       server.close(() => resolve(true));
     });
     server.on("error", () => resolve(false));
@@ -53,6 +53,8 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+  registerOrderFileRoutes(app);
+  app.use((_req, res, next) => { res.setHeader("X-Panel-Autorzy", "Oskar Monasterski - Zielona Esencja"); next(); });
   app.get("/api/version", (_req, res) => { res.set("Cache-Control", "no-store"); res.json({ version: currentVersion() }); });
   // tRPC API
   app.use(
@@ -77,6 +79,7 @@ async function startServer() {
   }
 
   startSalesScheduler(async () => (await getUserByOpenId("local-team"))?.id ?? null);
+  startReminderScheduler();
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
