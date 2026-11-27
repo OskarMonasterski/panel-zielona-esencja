@@ -655,3 +655,5 @@ html.dark .w-recent li small { color: #a7b4aa; }
 html.dark .when-late { background: #4b1c16; color: #e59b95; }
 html.dark .when-today { background: #4b3616; color: #f5c284; }
 html.dark .when-tmr { background: #162d4b; color: #9bb8de; }
+html.dark .block-remind { color: #d9a5a0; }
+html.dark .remind-picker input[type=date] { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }

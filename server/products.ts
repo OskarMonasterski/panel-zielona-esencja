@@ -215,14 +215,24 @@ export const productsRouter = router({
   }),
 
   /** Wstrzymanie / wznowienie zamawiania produktu z powodem. */
-  setOrderBlock: protectedProcedure.input(z.object({ id: z.number().int().positive(), blocked: z.boolean(), reason: z.string().trim().max(500).optional().nullable() })).mutation(async ({ ctx, input }) => {
+  /**
+   * „Nie zamawiamy” razem z przypomnieniem – jedna funkcja: powód + kiedy sprawdzić ponownie.
+   * Wznowienie zamawiania zamyka otwarte przypomnienia; zmiana daty podmienia przypomnienie.
+   */
+  setOrderBlock: protectedProcedure.input(z.object({ id: z.number().int().positive(), blocked: z.boolean(), reason: z.string().trim().max(500).optional().nullable(), remindAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(), who: z.string().trim().max(80).optional().nullable() })).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "wstrzymywać zamawiania");
     const d = await db();
     const before = (await d.select().from(products).where(eq(products.id, input.id)).limit(1))[0];
     if (!before) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono produktu" });
-    const next = { orderBlocked: input.blocked, orderBlockReason: input.blocked ? (input.reason || null) : null };
+    const next = { orderBlocked: input.blocked, orderBlockReason: input.blocked ? (input.reason ?? before.orderBlockReason ?? null) : null };
     await d.update(products).set(next).where(eq(products.id, input.id));
-    await logChanges("product", input.id, before, next, role);
+    await logChanges("product", input.id, before, next, input.who || role);
+    const open = (await d.select().from(productReminders).where(eq(productReminders.productId, input.id))).filter(r => !r.doneAt);
+    if (!input.blocked || input.remindAt !== undefined) for (const r of open) await d.update(productReminders).set({ doneAt: new Date() }).where(eq(productReminders.id, r.id));
+    if (input.blocked && input.remindAt) {
+      await d.insert(productReminders).values({ productId: input.id, dueDate: input.remindAt, note: `Sprawdzić, czy dalej „Nie zamawiamy”${next.orderBlockReason ? ` (${next.orderBlockReason})` : ""}`, createdBy: input.who || null });
+      await d.insert(productChanges).values({ entity: "product", entityId: input.id, field: "przypomnienie", newValue: input.remindAt, who: input.who || role });
+    }
     return { ok: true };
   }),
 

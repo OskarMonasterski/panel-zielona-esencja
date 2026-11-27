@@ -165,16 +165,42 @@ function SupplyStatusesDialog({ statuses, onClose }: { statuses: SupplyStatus[];
 }
 
 /* ---------- Wstrzymanie zamawiania ---------- */
+const isoPlus = (days: number, months = 0) => { const d = new Date(); d.setMonth(d.getMonth() + months); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const REMIND_OPTIONS: Array<[string, () => string | null]> = [["Bez przypomnienia", () => null], ["Za tydzień", () => isoPlus(7)], ["Za 2 tygodnie", () => isoPlus(14)], ["Za miesiąc", () => isoPlus(0, 1)], ["Za 3 miesiące", () => isoPlus(0, 3)], ["Za pół roku", () => isoPlus(0, 6)]];
+const plDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("pl-PL");
+
+/** Wybór „kiedy sprawdzić ponownie” – szybkie terminy albo własna data. */
+function RemindPicker({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+  return <div className="block-suggest remind-picker">{REMIND_OPTIONS.map(([l, f]) => { const v = f(); return <button key={l} className={`sc-chip ${value === v ? "on" : ""}`} onClick={() => onChange(v)}>{l}</button>; })}<input type="date" value={value ?? ""} onChange={e => onChange(e.target.value || null)} aria-label="Własna data przypomnienia" /></div>;
+}
+
+/** „Nie zamawiamy” + przypomnienie w jednym miejscu. */
 function OrderBlock({ p, editable, reasons }: { p: { id: number; orderBlocked: boolean; orderBlockReason: string | null }; editable: boolean; reasons: string[] }) {
   const utils = trpc.useUtils();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [remember, setRemember] = useState(true);
+  const [remindAt, setRemindAt] = useState<string | null>(null);
+  const [changeDate, setChangeDate] = useState(false);
+  const who = (() => { try { return localStorage.getItem("panelName") || null; } catch { return null; } })();
+  const remQ = trpc.reminders.forProduct.useQuery({ productId: p.id }, { enabled: p.orderBlocked });
+  const next = (remQ.data ?? []).find(r => !r.doneAt);
   const saveReasons = trpc.products.saveBlockReasons.useMutation({ onSuccess: () => utils.products.list.invalidate(), onError: e => toast.error(e.message) });
-  const m = trpc.products.setOrderBlock.useMutation({ onSuccess: (_r, v) => { toast.success(v.blocked ? "Wstrzymano zamawianie" : "Wznowiono zamawianie"); setOpen(false); setReason(""); utils.products.invalidate(); }, onError: e => toast.error(e.message) });
+  const m = trpc.products.setOrderBlock.useMutation({ onSuccess: (_r, v) => {
+    toast.success(!v.blocked ? "Wznowiono zamawianie" : v.remindAt ? `Nie zamawiamy – przypomnę ${plDate(v.remindAt)}` : v.remindAt === null && changeDate ? "Usunięto przypomnienie" : "Wstrzymano zamawianie", v.blocked && v.remindAt ? { description: "Tego dnia przyjdzie powiadomienie w dzwonku, dymek Windows i wiadomość na Slacku." } : undefined);
+    setOpen(false); setReason(""); setRemindAt(null); setChangeDate(false); utils.products.invalidate(); utils.reminders.invalidate();
+  }, onError: e => toast.error(e.message) });
   const isNew = reason.trim() && !reasons.includes(reason.trim());
-  const submit = () => { const r = reason.trim(); if (!r) return; if (isNew && remember) saveReasons.mutate([...reasons, r]); m.mutate({ id: p.id, blocked: true, reason: r }); };
-  if (p.orderBlocked) return <div className="block-banner"><Ban size={16} /><div><b>Nie zamawiamy</b>{p.orderBlockReason && <span>{p.orderBlockReason}</span>}</div>{editable && <button className="sc-chip" onClick={() => m.mutate({ id: p.id, blocked: false })}><Play size={13} />Wznów</button>}</div>;
+  const submit = () => { const r = reason.trim(); if (!r) return; if (isNew && remember) saveReasons.mutate([...reasons, r]); m.mutate({ id: p.id, blocked: true, reason: r, remindAt, who }); };
+  if (p.orderBlocked) return <div className="block-banner">
+    <Ban size={16} />
+    <div>
+      <b>Nie zamawiamy</b>{p.orderBlockReason && <span>{p.orderBlockReason}</span>}
+      <span className="block-remind"><AlarmClock size={12} />{next ? <>Sprawdzić ponownie: <b>{plDate(next.dueDate)}</b></> : "Bez przypomnienia"}{editable && !changeDate && <button className="link-btn" onClick={() => { setChangeDate(true); setRemindAt(next?.dueDate ?? null); }}>{next ? "zmień" : "ustaw przypomnienie"}</button>}</span>
+      {changeDate && <div className="block-remind-edit"><RemindPicker value={remindAt} onChange={setRemindAt} /><div className="pc-actions"><button className="sc-chip" onClick={() => setChangeDate(false)}>Anuluj</button><button className="button primary small" disabled={m.isPending} onClick={() => m.mutate({ id: p.id, blocked: true, remindAt, who })}>Zapisz</button></div></div>}
+    </div>
+    {editable && !changeDate && <button className="sc-chip" onClick={() => m.mutate({ id: p.id, blocked: false, who })}><Play size={13} />Wznów</button>}
+  </div>;
   if (!editable) return null;
   if (!open) return <button className="block-link" onClick={() => setOpen(true)}><Ban size={13} />Wstrzymaj zamawianie…</button>;
   return <div className="block-form">
@@ -183,7 +209,9 @@ function OrderBlock({ p, editable, reasons }: { p: { id: number; orderBlocked: b
       : <p className="sc-muted small block-empty">Nie macie jeszcze zapisanych powodów – wpisz pierwszy, zapisze się na liście do ponownego użycia.</p>}
     <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Wpisz powód, np. brak papierów na import" autoFocus onKeyDown={e => { if (e.key === "Enter") submit(); }} />
     {isNew && <label className="block-remember"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />Dodaj „{reason.trim()}” do listy powodów</label>}
-    <div className="pc-actions"><button className="sc-chip" onClick={() => setOpen(false)}>Anuluj</button><button className="button primary small" disabled={!reason.trim() || m.isPending} onClick={submit}><Ban size={13} />Wstrzymaj</button></div>
+    <b className="block-q2"><AlarmClock size={13} />Kiedy sprawdzić ponownie?</b>
+    <RemindPicker value={remindAt} onChange={setRemindAt} />
+    <div className="pc-actions"><span className="pf-optional">{remindAt ? `Przypomnienie: ${plDate(remindAt)} – w dzwonku, dymek Windows i Slack.` : "Bez przypomnienia."}</span><button className="sc-chip" onClick={() => setOpen(false)}>Anuluj</button><button className="button primary small" disabled={!reason.trim() || m.isPending} onClick={submit}><Ban size={13} />Wstrzymaj</button></div>
   </div>;
 }
 
@@ -200,37 +228,6 @@ function NoteBox({ p, editable }: { p: { id: number; notes: string | null }; edi
     <div className="note-head"><StickyNote size={14} /><strong>Notatka</strong></div>
     <textarea rows={3} value={val} onChange={e => setVal(e.target.value)} autoFocus placeholder="np. nie zamawiać przed sezonem, zmiana dostawcy od stycznia…" />
     <div className="pc-actions"><button className="sc-chip" onClick={() => setVal(null)}>Anuluj</button><button className="button primary small" disabled={m.isPending} onClick={() => m.mutate({ id: p.id, notes: val.trim() || null })}><Save size={13} />Zapisz</button></div>
-  </div>;
-}
-
-/* ---------- Przypomnienia przy produkcie ---------- */
-function ReminderBox({ productId, editable }: { productId: number; editable: boolean }) {
-  const utils = trpc.useUtils();
-  const q = trpc.reminders.forProduct.useQuery({ productId });
-  const [open, setOpen] = useState(false);
-  const [date, setDate] = useState("");
-  const [note, setNote] = useState("");
-  const name = (() => { try { return localStorage.getItem("panelName") ?? ""; } catch { return ""; } })();
-  const inv = () => { utils.reminders.invalidate(); utils.products.list.invalidate(); };
-  const add = trpc.reminders.add.useMutation({ onSuccess: (_r, v) => { toast.success(`Ustawiono przypomnienie na ${new Date(`${v.dueDate}T00:00:00`).toLocaleDateString("pl-PL")}`, { description: "Tego dnia pojawi się w dzwonku, jako dymek Windows i na Slacku (Powiadomienia sprzedażowe)." }); setOpen(false); setDate(""); setNote(""); inv(); }, onError: e => toast.error(e.message) });
-  const done = trpc.reminders.done.useMutation({ onSuccess: inv });
-  const remove = trpc.reminders.remove.useMutation({ onSuccess: inv });
-  const plus = (days: number, months = 0) => { const d = new Date(); d.setMonth(d.getMonth() + months); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  const quick: Array<[string, string]> = [["Za tydzień", plus(7)], ["Za 2 tygodnie", plus(14)], ["Za miesiąc", plus(0, 1)], ["Za 3 miesiące", plus(0, 3)], ["Za pół roku", plus(0, 6)]];
-  const list = q.data ?? [];
-  const submit = () => { if (!name.trim()) { toast.error("Wpisz swoje imię w „Podpisujesz się jako” (np. w Zamówieniach)"); return; } if (!date) { toast.error("Wybierz datę"); return; } add.mutate({ productId, dueDate: date, note: note.trim() || null, who: name.trim() }); };
-  return <div className="rem-box">
-    <div className="note-head"><AlarmClock size={14} /><strong>Przypomnienia</strong>{editable && !open && <button className="note-edit" onClick={() => setOpen(true)}>+ Przypomnij mi</button>}</div>
-    {list.length ? <ul className="rem-list">{list.map(r => <li key={r.id} className={r.doneAt ? "done" : r.dueDate <= todayIso() ? "due" : ""}>
-      <label><input type="checkbox" checked={!!r.doneAt} disabled={!editable} onChange={e => done.mutate({ id: r.id, done: e.target.checked })} /><b>{new Date(`${r.dueDate}T00:00:00`).toLocaleDateString("pl-PL")}</b></label>
-      <span>{r.note || "Sprawdź ten produkt"}<small>{r.createdBy ? `ustawił(a) ${r.createdBy}` : ""}{r.notifiedAt ? " · powiadomiono" : ""}</small></span>
-      {editable && <button className="sc-icon-btn" onClick={() => remove.mutate({ id: r.id })} aria-label="Usuń przypomnienie"><X size={12} /></button>}
-    </li>)}</ul> : !open && <p className="muted rem-empty">Brak. Np. „sprawdzić za miesiąc, czy znowu się opłaca”.</p>}
-    {open && <div className="rem-form">
-      <div className="block-suggest">{quick.map(([l, d]) => <button key={l} className={`sc-chip ${date === d ? "on" : ""}`} onClick={() => setDate(d)}>{l}</button>)}<input type="date" value={date} onChange={e => setDate(e.target.value)} aria-label="Data przypomnienia" /></div>
-      <input className="rem-note" value={note} onChange={e => setNote(e.target.value)} placeholder="Po co? np. sprawdzić, czy znowu opłaca się zamawiać" onKeyDown={e => { if (e.key === "Enter") submit(); }} />
-      <div className="pc-actions"><button className="sc-chip" onClick={() => setOpen(false)}>Anuluj</button><button className="button primary small" disabled={!date || add.isPending} onClick={submit}><AlarmClock size={13} />Ustaw przypomnienie</button></div>
-    </div>}
   </div>;
 }
 
@@ -266,7 +263,6 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
           <div className="pc-actions"><button className="sc-chip" onClick={() => setDraft(null)}>Anuluj</button><button className="button primary small" disabled={update.isPending} onClick={() => update.mutate({ id, ...draftToInput(draft, false) })}><Save size={14} />Zapisz zmiany</button></div>
         </> : <>
           <NoteBox p={p} editable={editable} />
-          <ReminderBox productId={p.id} editable={editable} />
           <div className="pc-raw">
             <div className="pc-raw-head"><FlaskConical size={15} /><strong>Surowiec</strong>{p.rawMaterial && <span className="pc-raw-name-inline">{p.rawMaterial.name}</span>}</div>
             {p.rawMaterial ? <>

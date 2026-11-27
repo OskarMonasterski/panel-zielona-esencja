@@ -17,7 +17,7 @@ export const CHANGELOG: ChangeEntry[] = [
   {
     date: "2026-11-27", title: "Ogólne", items: [
       "Jeden układ nazw: nazwa polska, pod nią nazwa niemiecka i EAN – w Sprzedaży, Produktach i Zamówieniach.",
-      "Przypomnienia przy produkcie (za tydzień, miesiąc, wybrana data) – w dzwonku, jako dymek Windows i na Slacku.",
+      "„Nie zamawiamy” z przypomnieniem w jednym kroku: powód + kiedy sprawdzić ponownie (dzwonek, dymek Windows, Slack).",
       "Własne zadania w „Do zrobienia” na Pulpicie (prywatne dla każdej osoby).",
       "Nowe widżety Pulpitu: zamówienia w toku, terminy produkcji, brakujący surowiec, uwagi zakupów, magazyn (MM i listy), braki z produkcji, wstrzymane i przypomnienia, moje zadania, ostatnie zmiany, zero na FBA, porównanie miesięcy.",
       "Wyjaśnienie, jak liczona jest „Zmiana sprzedaży”.",

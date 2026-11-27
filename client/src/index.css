@@ -1000,3 +1000,8 @@ td .supply-badge { margin-top: 3px; }
 .wb-actions .link-btn { font-size: 12px; font-weight: 700; }
 .ord-lines .line-actions { justify-content: flex-start; }
 .ord-lines .line-actions .sc-chip { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; }
+.block-remind { display: inline-flex !important; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 4px; font-size: 11.5px !important; color: #6e2a24; }
+.block-remind .link-btn { font-size: 11.5px; }
+.block-remind-edit { margin-top: 8px; }
+.block-q2 { display: flex; align-items: center; gap: 5px; margin-top: 12px; }
+.remind-picker input[type=date] { height: 30px; padding: 0 8px; border: 1px solid #d5e0d1; border-radius: 8px; background: #fff; color: #102120; font: inherit; font-size: 12px; }
