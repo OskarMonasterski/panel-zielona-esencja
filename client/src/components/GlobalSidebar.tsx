@@ -4,6 +4,7 @@ import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, P
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
 import { BugReport, WhatsNew } from "@/components/TopbarExtras";
+import { MusicPlayer } from "@/components/MusicPlayer";
 import { ROLES, useRole } from "@/hooks/useRole";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -143,6 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="topbar-right">
         <WhatsNew />
         <BugReport />
+        <MusicPlayer />
         <AlertsBell />
         <button className="topbar-icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"} title={theme === "dark" ? "Tryb jasny" : "Tryb ciemny"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
         <span className="topbar-avatar" title={user?.name || ""}>{initial}</span>

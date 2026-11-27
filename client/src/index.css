@@ -1005,3 +1005,29 @@ td .supply-badge { margin-top: 3px; }
 .block-remind-edit { margin-top: 8px; }
 .block-q2 { display: flex; align-items: center; gap: 5px; margin-top: 12px; }
 .remind-picker input[type=date] { height: 30px; padding: 0 8px; border: 1px solid #d5e0d1; border-radius: 8px; background: #fff; color: #102120; font: inherit; font-size: 12px; }
+/* ---- Odtwarzacz ---- */
+.music { position: relative; display: inline-flex; align-items: center; }
+.music .topbar-icon.music-on { color: #c6fcbc; background: rgba(198,252,188,.14); }
+.music .music-more { width: 22px; margin-left: -6px; opacity: .75; }
+.music-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 90; width: 300px; padding: 12px; border: 1px solid #dce7d9; border-radius: 12px; background: #fff; box-shadow: 0 18px 44px rgba(0,35,21,.25); color: #102120; font-size: 12.5px; }
+.music-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: #003420; font-size: 13px; }
+.music-now { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+.music-title { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+.music-eq i { width: 3px; height: 4px; border-radius: 1px; background: #1A791F; }
+.music-eq.on i { animation: eq .8s ease-in-out infinite; }
+.music-eq.on i:nth-child(2) { animation-delay: .2s; } .music-eq.on i:nth-child(3) { animation-delay: .4s; }
+@keyframes eq { 50% { height: 14px; } }
+.music-ctrl { display: flex; align-items: center; gap: 4px; margin: 8px 0 4px; }
+.music-ctrl input[type=range] { flex: 1; accent-color: #1A791F; }
+.music-loop { margin: 2px 0 6px; font-size: 11.5px; }
+.music-list { list-style: none; margin: 0 0 8px; padding: 0; max-height: 180px; overflow-y: auto; }
+.music-list li { display: flex; align-items: center; gap: 4px; border-radius: 7px; }
+.music-list li.on { background: #eef8ea; }
+.music-pick { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px 6px; border: 0; background: transparent; color: #102120; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.music-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-add { cursor: pointer; }
+.music-note { margin: 6px 0 0; color: #7a8d7e; font-size: 10.5px; }
+html.dark .music-menu { background: #17221b; border-color: #2a3a2f; color: #dfe8e1; }
+html.dark .music-pick { color: #dfe8e1; }
+html.dark .music-list li.on { background: #142a1a; }

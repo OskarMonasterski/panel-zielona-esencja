@@ -1,6 +1,7 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-11-27", title: "Muzyka 🎵", items: ["Mały odtwarzacz na górnym pasku – dodajesz własne pliki MP3 ze swojego komputera (zostają tylko w Twojej przeglądarce)."] },
   {
     date: "2026-11-27", title: "Zamówienia – poprawki i nowe funkcje", items: [
       "Dwa listy przewozowe przy zamówieniu: List FBA i List DHL (PDF do pobrania jednym kliknięciem).",
