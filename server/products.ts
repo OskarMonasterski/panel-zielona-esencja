@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { appSettings, productChanges, productReminders, products, rawMaterials, salesHistory, salesMonthly, type ProductRow, type RawMaterialRow } from "../drizzle/schema";
+import { appSettings, orderLines, orders, productChanges, productReminders, products, rawMaterials, salesHistory, salesMonthly, type ProductRow, type RawMaterialRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import seed from "./seed/oldSystem.json";
@@ -117,6 +117,12 @@ export const productsRouter = router({
   list: protectedProcedure.query(async () => {
     await seedProductsIfEmpty();
     const d = await db();
+    // Braki zgłoszone przez produkcję = brak surowca → pokazujemy przy surowcu (dla zakupów)
+    const probLines = (await d.select().from(orderLines)).filter(l => l.problemReason && l.stage !== "wyslane");
+    const orderTitles = new Map((await d.select({ id: orders.id, title: orders.title }).from(orders)).map(o => [o.id, o.title]));
+    const prodRaw = new Map((await d.select({ id: products.id, rawMaterialId: products.rawMaterialId, namePl: products.namePl, ean: products.ean }).from(products)).map(p => [p.id, p]));
+    const problemsByRaw = new Map<number, Array<{ orderId: number; orderTitle: string; productName: string; ean: string; reason: string; qty: number | null; by: string | null; at: Date | null }>>();
+    for (const l of probLines) { const pr = prodRaw.get(l.productId); if (!pr?.rawMaterialId) continue; const arr = problemsByRaw.get(pr.rawMaterialId) ?? []; arr.push({ orderId: l.orderId, orderTitle: orderTitles.get(l.orderId) ?? "", productName: pr.namePl || pr.ean, ean: pr.ean, reason: l.problemReason!, qty: l.problemQty, by: l.problemBy, at: l.problemAt }); problemsByRaw.set(pr.rawMaterialId, arr); }
     const openRem = (await d.select().from(productReminders)).filter(r => !r.doneAt).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
     const nextRem = new Map<number, { dueDate: string; note: string | null }>(); for (const r of openRem) if (!nextRem.has(r.productId)) nextRem.set(r.productId, { dueDate: r.dueDate, note: r.note });
     const [all, raws, sales, monthly] = await Promise.all([
@@ -135,7 +141,7 @@ export const productsRouter = router({
     return {
       months,
       products: all.map(p => ({ ...view(p, p.rawMaterialId ? rawById.get(p.rawMaterialId) : undefined, sales.get(p.ean), dup, p.rawMaterialId ? (usage.get(p.rawMaterialId) ?? 1) - 1 : 0), spark: spark.get(p.ean) ?? null, nextReminder: nextRem.get(p.id) ?? null })),
-      rawMaterials: raws.map(r => ({ ...r, productCount: usage.get(r.id) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name, "pl")),
+      rawMaterials: raws.map(r => ({ ...r, productCount: usage.get(r.id) ?? 0, productionProblems: problemsByRaw.get(r.id) ?? [] })).sort((a, b) => a.name.localeCompare(b.name, "pl")),
       blockReasons: await getOpt<string[]>(BLOCK_KEY, []),
       supplyStatuses: await getOpt<SupplyStatus[]>(SUPPLY_KEY, DEFAULT_SUPPLY_STATUSES),
     };

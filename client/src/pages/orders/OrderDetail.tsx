@@ -8,6 +8,7 @@ import { SupplyBadge } from "@/pages/Products";
 import { ProductName } from "@/components/ProductName";
 import { AlertOctagon, Archive, ArchiveRestore, ArrowLeft, Ban, CheckCircle2, ChevronDown, ChevronUp, Download, ExternalLink, Factory, FileText, History, Loader2, Lock, MessageSquare, Pencil, Plus, Save, Search, Send, Sparkles, Trash2, Truck, Undo2, Upload, X, Zap } from "lucide-react";
 import { FromShortagesDialog } from "./FromShortages";
+import { InfoLine, ProductHover, ProductInfoCard, useProductInfo } from "./ProductInfo";
 import { downloadCsv, fmt, fmtDate, NamesDatalist, ProgressBar, ProgressLegend, RawInfo, SignedAs, StageChip, STAGE_LABEL, STAGE_ORDER, usePanelName, useRequireName, type OrderDetail as OrderData, type OrderLine } from "./shared";
 
 /* ---------- Okno na środku ekranu ---------- */
@@ -202,6 +203,7 @@ function QtyCell({ value, editable, onSave }: { value: number; editable: boolean
 /* ---------- Dodawanie pozycji (tylko w szkicu) ---------- */
 function LineAdder({ orderId, existing }: { orderId: number; existing: number[] }) {
   const utils = trpc.useUtils();
+  const info = useProductInfo();
   const [name] = usePanelName();
   const pq = trpc.products.list.useQuery();
   const [q, setQ] = useState("");
@@ -219,7 +221,7 @@ function LineAdder({ orderId, existing }: { orderId: number; existing: number[] 
       {pick ? <div className="picked"><b>{pick.namePl || pick.ean}</b><small>EAN {pick.ean}</small><button className="sc-icon-btn" onClick={() => setPick(null)} aria-label="Zmień produkt"><X size={13} /></button></div>
         : <div className="sales-search"><Search size={15} /><input value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Dodaj produkt: wpisz nazwę lub EAN…" /></div>}
       {open && !pick && hits.length > 0 && <div className="pp-menu">{hits.map(p => <button key={p.id} onMouseDown={() => { setPick({ id: p.id, namePl: p.namePl, ean: p.ean }); setOpen(false); }}>
-        <span className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></span><span className="pp-name">{p.namePl || "(bez nazwy)"}<small>{p.nameDe ? `${p.nameDe} · ` : ""}EAN {p.ean}{existing.includes(p.id) ? " · już w zamówieniu" : ""}</small></span>
+        <span className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></span><span className="pp-name">{p.namePl || "(bez nazwy)"}<small>{p.nameDe ? `${p.nameDe} · ` : ""}EAN {p.ean}{existing.includes(p.id) ? " · już w zamówieniu" : ""}</small><InfoLine ean={p.ean} info={info} /></span>
         {p.orderBlocked && <span className="block-chip"><Ban size={11} />Nie zamawiamy</span>}
       </button>)}</div>}
     </div>
@@ -227,11 +229,15 @@ function LineAdder({ orderId, existing }: { orderId: number; existing: number[] 
     <label>Na FBM<input className="qty-input" inputMode="numeric" value={fbm} onChange={e => setFbm(e.target.value)} placeholder="0" onKeyDown={e => { if (e.key === "Enter") submit(); }} /></label>
     <span className="adder-total">= {fmt(num(fba) + num(fbm))} szt.</span>
     <button className="button primary small" disabled={!pick || add.isPending} onClick={submit}><Plus size={13} />Dodaj</button>
+    {pick && <div className="adder-info"><ProductInfoCard productId={pick.id} ean={pick.ean} info={info} />
+      {(() => { const sp = info.sales.get(pick.ean); return sp && (sp.fbmToOrder > 0 || sp.fbaToShip > 0) ? <button className="sc-chip tiny" onClick={() => { const total = Math.ceil(sp.fbmToOrder / 10) * 10; const f = Math.min(sp.fbaToShip, total); setFba(String(f)); setFbm(String(Math.max(0, total - f))); }}>Wpisz ilości z braków ({fmt(Math.min(sp.fbaToShip, Math.ceil(sp.fbmToOrder / 10) * 10))} + {fmt(Math.max(0, Math.ceil(sp.fbmToOrder / 10) * 10 - Math.min(sp.fbaToShip, Math.ceil(sp.fbmToOrder / 10) * 10)))})</button> : null; })()}
+    </div>}
   </div>;
 }
 
 /* ---------- Strona zamówienia ---------- */
 export default function OrderDetail() {
+  const info = useProductInfo();
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   const [, navigate] = useLocation();
@@ -318,7 +324,7 @@ export default function OrderDetail() {
           {stagesForRole.length > 0 && sent && <td className="sel-col"><input type="checkbox" checked={selected.includes(l.id)} onChange={e => setSelected(s => e.target.checked ? [...s, l.id] : s.filter(x => x !== l.id))} aria-label="Zaznacz pozycję" /></td>}
           <td className="prod-cell">
             <button className={`urgent-btn ${l.priority ? "on" : ""}`} disabled={!isBiuro} onClick={() => updateLine.mutate({ id: l.id, priority: !l.priority, who: name || null })} title={isBiuro ? (l.priority ? "Kliknij, aby zdjąć „Pilne”" : "Oznacz jako pilne") : ""}><Zap size={11} />{l.priority ? "PILNE" : "pilne?"}</button>
-            <ProductName pl={l.product?.namePl} de={l.product?.nameDe} ean={l.product?.ean} />
+            {l.product ? <ProductHover productId={l.product.id} ean={l.product.ean} info={info}><ProductName pl={l.product.namePl} de={l.product.nameDe} ean={l.product.ean} /></ProductHover> : <ProductName pl={null} />}
             <span className="prod-flags">
               {l.product?.orderBlocked && <span className="block-chip" title={l.product.orderBlockReason ?? ""}><Ban size={11} />Nie zamawiamy{l.product.orderBlockReason ? `: ${l.product.orderBlockReason}` : ""}</span>}
               {l.raw?.supplyStatus && <SupplyBadge raw={l.raw} statuses={statuses} compact />}

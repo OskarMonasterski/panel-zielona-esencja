@@ -11,7 +11,7 @@ import { ProductName } from "@/components/ProductName";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, ExternalLink, Loader2, RefreshCw, Search, Settings2, X } from "lucide-react";
 
 type Product = inferRouterOutputs<AppRouter>["sales"]["products"]["products"][number];
-type SortKey = "namePl" | "salesTotal30" | "salesFba30" | "salesFbm30" | "delta7" | "share" | "coverageFbaWithInbound" | "coverageFbm" | "fbaToShip" | "fbmToOrder";
+type SortKey = "namePl" | "availFba" | "stockFbm" | "salesTotal30" | "salesFba30" | "salesFbm30" | "delta7" | "share" | "coverageFbaWithInbound" | "coverageFbm" | "fbaToShip" | "fbmToOrder";
 
 const fmt = (n: number | null | undefined) => n == null ? "—" : n.toLocaleString("pl-PL");
 export const pct = (n: number) => `${n.toLocaleString("pl-PL", { maximumFractionDigits: 1 })}%`;
@@ -194,7 +194,7 @@ export default function Sales() {
       {productsQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>
         : empty ? <div className="sales-empty"><strong>Brak danych sprzedaży</strong><p>Kliknij „Pobierz z arkusza”. Potrzebny jest klucz konta serwisowego Google z dostępem do arkusza „Braki”.</p>{st?.lastError && <p className="sales-error">Ostatni błąd: {st.lastError}</p>}<button className="button primary" onClick={() => sync.mutate()} disabled={sync.isPending}><RefreshCw size={15} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz z arkusza"}</button></div>
         : <div className="table-scroll"><table className="sales-table">
-          <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt", "", "nazwa DE · EAN")}{th("salesFba30", "Sprzedaż FBA", "num", "30 dni, szt.")}{th("salesFbm30", "Sprzedaż FBM", "num", "30 dni, szt.")}{th("salesTotal30", "Sprzedaż razem", "num", "30 dni, szt.")}{th("delta7", "Zmiana sprzedaży", "num", "od tygodnia")}{th("share", "Udział w sprzedaży", "num", "całej firmy")}{th("coverageFbaWithInbound", "Zapas na FBA", "num", "na ile dni")}{th("coverageFbm", "Zapas w magazynie", "num", "na ile dni")}{th("fbaToShip", "Wysłać na FBA", "num", "szt.")}{th("fbmToOrder", "Zamówić do magazynu", "num", "szt.")}</tr></thead>
+          <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt", "", "nazwa DE · EAN")}{th("salesFba30", "Sprzedaż FBA", "num", "30 dni, szt.")}{th("salesFbm30", "Sprzedaż FBM", "num", "30 dni, szt.")}{th("salesTotal30", "Sprzedaż razem", "num", "30 dni, szt.")}{th("delta7", "Zmiana sprzedaży", "num", "od tygodnia")}{th("share", "Udział w sprzedaży", "num", "całej firmy")}{th("availFba", "Stan FBA", "num", "dostępne · w drodze")}{th("stockFbm", "Stan magazyn", "num", "nasz magazyn")}{th("coverageFbaWithInbound", "Zapas na FBA", "num", "na ile dni")}{th("coverageFbm", "Zapas w magazynie", "num", "na ile dni")}{th("fbaToShip", "Wysłać na FBA", "num", "szt.")}{th("fbmToOrder", "Zamówić do magazynu", "num", "szt.")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.ean} onClick={() => setSelected(p)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setSelected(p); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
             <td><ProductName pl={p.namePl} de={p.nameDe} ean={p.ean} /></td>
@@ -203,6 +203,8 @@ export default function Sales() {
             <td className="num strong">{fmt(p.salesTotal30)}</td>
             <td className="num"><Delta value={p.delta7} /></td>
             <td className="num muted">{pct(p.share)}</td>
+            <td className="num stock-cell"><b>{fmt(p.availFba)}</b>{p.inboundFba > 0 && <small>+{fmt(p.inboundFba)} w drodze</small>}</td>
+            <td className="num stock-cell"><b>{fmt(p.stockFbm)}</b></td>
             <td className="num"><Coverage days={p.coverageFbaWithInbound} warn={p.fbaDecision === "Wysłać"} /></td>
             <td className="num"><Coverage days={p.coverageFbm} warn={p.fbmDecision === "Zamówić"} /></td>
             <td className="num">{p.fbaDecision === "Wysłać" ? <span className="decision act">{fmt(p.fbaToShip)}</span> : <span className="decision ok">Nie trzeba</span>}</td>

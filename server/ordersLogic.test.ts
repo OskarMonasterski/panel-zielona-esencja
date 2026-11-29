@@ -52,3 +52,15 @@ describe("z braków", () => {
     expect(defaultTitle(d, ["Zamówienie z 26.11"])).toBe("Zamówienie z 26.11 (2)");
   });
 });
+
+describe("brak zgłoszony przez produkcję", () => {
+  it("bez ilości: nic nie da się zrobić mimo stanu, surowiec zostaje dla innych", () => {
+    const m = allocateRaw([line({ id: 1, total: 100, problem: { qty: null } }), line({ id: 2, total: 100 })], new Map([[1, 1000]]));
+    expect(m.get(1)!).toMatchObject({ status: "problem", possible: 0, missingKg: 50 });
+    expect(m.get(2)!).toMatchObject({ status: "ok", possible: 100 });
+  });
+  it("z ilością: tyle sztuk mniej", () => {
+    const a = allocateRaw([line({ id: 1, total: 100, problem: { qty: 30 } })], new Map([[1, 1000]])).get(1)!;
+    expect(a).toMatchObject({ status: "problem", possible: 70, missingKg: 15 });
+  });
+});

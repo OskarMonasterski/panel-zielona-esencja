@@ -9,6 +9,7 @@ import { ProductName } from "@/components/ProductName";
 import { FromShortagesDialog } from "./FromShortages";
 import { downloadCsv, fmt, fmtDate, NamesDatalist, ProgressBar, ProgressLegend, RawInfo, SignedAs, StageChip, STAGE_LABEL, usePanelName } from "./shared";
 import { ProblemDialog, ProducedButton } from "./OrderDetail";
+import { ProductHover, useProductInfo } from "./ProductInfo";
 
 type Tab = "zamowienia" | "produkcja" | "surowiec";
 
@@ -86,6 +87,7 @@ function OrdersList() {
 
 function ProductionLines() {
   const { can } = useRole();
+  const info = useProductInfo();
   const q = trpc.orders.productionLines.useQuery();
   const [onlyOpen, setOnlyOpen] = useState(true);
   const [text, setText] = useState("");
@@ -102,7 +104,7 @@ function ProductionLines() {
       {q.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <div className="table-scroll"><table className="sales-table ord-lines">
         <thead><tr><th>Produkt</th><th>Zamówienie</th><th className="num">Do zrobienia<small className="th-sub">FBA + FBM</small></th><th>Surowiec</th><th>Etap</th><th>Termin</th><th>Wykonano</th></tr></thead>
         <tbody>{rows.map(l => <tr key={l.id} className={`no-click ${l.priority ? "urgent" : ""} ${l.problemReason ? "has-problem" : ""}`}>
-          <td>{l.priority && <span className="urgent-chip"><Zap size={10} />PILNE</span>}<ProductName pl={l.product?.namePl} de={l.product?.nameDe} ean={l.product?.ean} />{l.problemReason && <div className="problem-inline small"><AlertOctagon size={12} />Brak: {l.problemReason}</div>}</td>
+          <td>{l.priority && <span className="urgent-chip"><Zap size={10} />PILNE</span>}{l.product ? <ProductHover productId={l.product.id} ean={l.product.ean} info={info}><ProductName pl={l.product.namePl} de={l.product.nameDe} ean={l.product.ean} /></ProductHover> : null}{l.problemReason && <div className="problem-inline small"><AlertOctagon size={12} />Brak: {l.problemReason}</div>}</td>
           <td><Link href={`/zamowienia/${l.orderId}`} className="ord-link">{l.order.title}</Link></td>
           <td className="num strong">{fmt(l.total)}<small className="prod-ean">{fmt(l.qtyFba)} + {fmt(l.qtyFbm)}</small></td>
           <td><RawInfo line={l} /></td>
@@ -123,21 +125,23 @@ function RawNeeds() {
   const [open, setOpen] = useState<number | null>(null);
   const rows = q.data?.rows ?? [];
   const missing = rows.filter(r => (r.missingKg ?? 0) > 0);
+  const salesByRaw = useMemo(() => { const m = new Map<number, { szt: number; kg: number }>(); for (const p of statusesQ.data?.products ?? []) { if (!p.rawMaterialId || p.salesFba30 == null || p.status !== "active") continue; const e = m.get(p.rawMaterialId) ?? { szt: 0, kg: 0 }; const n = p.salesFba30 + (p.salesFbm30 ?? 0); e.szt += n; e.kg += (n * (p.unitWeightG ?? 0)) / 1000; m.set(p.rawMaterialId, e); } return m; }, [statusesQ.data]);
   return <>
     <div className="raw-kpis">
-      <div className="raw-kpi static warn"><b>{missing.length}</b><span>surowców, których brakuje na otwarte zamówienia</span></div>
+      <div className="raw-kpi static warn"><b>{missing.length + rows.filter(r => r.problems.length && !((r.missingKg ?? 0) > 0)).length}</b><span>surowców, których brakuje na otwarte zamówienia (w tym zgłoszone przez produkcję)</span></div>
       <div className="raw-kpi static"><b>{fmt(missing.reduce((s, r) => s + (r.missingKg ?? 0), 0), 1)} kg</b><span>łącznie brakuje</span></div>
       <div className="raw-kpi static"><b>{rows.filter(r => r.stockKg == null).length}</b><span>bez wpisanego stanu – nie wiadomo, czy wystarczy</span></div>
     </div>
     <section className="sc-widget sales-table-wrap">
       {q.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <div className="table-scroll"><table className="sales-table raw-needs">
-        <thead><tr><th>Surowiec</th><th className="num">Potrzeba<small className="th-sub">na wszystkie otwarte zamówienia</small></th><th className="num">w tym u produkcji<small className="th-sub">bez szkiców</small></th><th className="num">Na stanie</th><th className="num">Brakuje</th><th>Dostępność (zakupy)</th><th>Zamówienia</th></tr></thead>
+        <thead><tr><th>Surowiec</th><th className="num">Sprzedaż 30 dni<small className="th-sub">produkty z surowca</small></th><th className="num">Potrzeba<small className="th-sub">na wszystkie otwarte zamówienia</small></th><th className="num">w tym u produkcji<small className="th-sub">bez szkiców</small></th><th className="num">Na stanie</th><th className="num">Brakuje</th><th>Dostępność (zakupy)</th><th>Zamówienia</th></tr></thead>
         <tbody>{rows.map(r => <tr key={r.rawId} onClick={() => setOpen(o => o === r.rawId ? null : r.rawId)}>
-          <td><span className="raw-name">{r.name}</span></td>
+          <td><span className="raw-name">{r.name}</span>{r.problems.length > 0 && <div className="prod-problem-box">{r.problems.map((pp, i) => <div key={i}><AlertOctagon size={12} /><span><b>Brak zgłoszony przez produkcję:</b> {pp.reason}{pp.qty ? ` – ${fmt(pp.qty)} szt.` : ""}<small>{pp.productName} · {pp.orderTitle}{pp.by ? ` · ${pp.by}` : ""}</small></span></div>)}</div>}</td>
+          <td className="num">{(() => { const so = salesByRaw.get(r.rawId); return so ? <><b>{fmt(so.szt)} szt.</b><small className="prod-ean">≈ {fmt(so.kg, 0)} kg</small></> : <span className="muted">—</span>; })()}</td>
           <td className="num strong">{fmt(r.needKg, 1)} kg</td>
           <td className="num">{fmt(r.needSentKg, 1)} kg</td>
           <td className="num">{r.stockKg == null ? <span className="warn-txt">nie wpisano</span> : `${fmt(r.stockKg, 1)} kg`}</td>
-          <td className={`num ${(r.missingKg ?? 0) > 0 ? "cov-bad" : "cov-ok"}`}>{r.missingKg == null ? "?" : r.missingKg > 0 ? `${fmt(r.missingKg, 1)} kg` : "wystarczy"}</td>
+          <td className={`num ${(r.missingKg ?? 0) > 0 || r.problems.length ? "cov-bad" : "cov-ok"}`}>{r.missingKg == null ? "?" : r.missingKg > 0 ? `${fmt(r.missingKg, 1)} kg` : r.problems.length ? "brak wg produkcji" : "wystarczy"}</td>
           <td>{r.supplyStatus ? <SupplyBadge raw={r} statuses={statuses} /> : <span className="muted">bez uwag</span>}</td>
           <td>{open === r.rawId ? <ul className="need-items">{r.items.map((i, k) => <li key={k}><Link href={`/zamowienia/${i.orderId}`} onClick={e => e.stopPropagation()}>{i.orderTitle}</Link>{i.draft && <em> (szkic)</em>}: {i.productName} – {fmt(i.remaining)} szt. = {fmt(i.needKg, 1)} kg</li>)}</ul> : <span className="muted">{r.items.length} poz. – kliknij, aby rozwinąć</span>}</td>
         </tr>)}</tbody>

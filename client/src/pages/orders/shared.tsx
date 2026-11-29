@@ -49,6 +49,7 @@ export function RawInfo({ line }: { line: Pick<OrderLine, "alloc" | "raw" | "tot
   if (!a) return <span className="muted">—</span>;
   if (a.status === "done") return <span className="raw-info ok"><Check size={12} />wykonane</span>;
   if (a.status === "unknown") return <span className="raw-info unknown"><HelpCircle size={12} />{a.reason === "noWeight" ? "brak wagi produktu" : a.reason === "noRaw" ? "brak przypisanego surowca" : "stan surowca niewpisany"}{a.needKg != null && <small>potrzeba {fmt(a.needKg, 1)} kg</small>}</span>;
+  if (a.status === "problem") return <span className="raw-info bad"><AlertTriangle size={12} />brak surowca – zgłosiła produkcja<small>{a.possible ? `da się zrobić ${fmt(a.possible)} z ${fmt(a.remaining)} szt. · ` : ""}{a.missingKg != null ? `brakuje ok. ${fmt(a.missingKg, 1)} kg` : ""}</small></span>;
   if (a.status === "ok") return <span className="raw-info ok"><Check size={12} />surowca wystarczy<small>potrzeba {fmt(a.needKg, 1)} kg</small></span>;
   return <span className={`raw-info ${a.status === "none" ? "bad" : "warn"}`}><AlertTriangle size={12} />{a.status === "none" ? "brak surowca" : `starczy na ${fmt(a.possible)} z ${fmt(a.remaining)} szt.`}<small>brakuje {fmt(a.missingKg, 1)} kg{line.raw?.stockKg != null ? ` · na stanie ${fmt(line.raw.stockKg, 1)} kg` : ""}</small></span>;
 }

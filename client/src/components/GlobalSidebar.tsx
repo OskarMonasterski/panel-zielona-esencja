@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Plus, Search, ShieldAlert, Sun, X, ClipboardList } from "lucide-react";
+import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Pin, PinOff, Plus, Search, ShieldAlert, Sun, X, ClipboardList } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
 import { BugReport, WhatsNew } from "@/components/TopbarExtras";
@@ -104,7 +104,25 @@ function RoleSwitcher() {
   </div>;
 }
 
+/** Chowa górne paski przy przewijaniu w dół, pokazuje przy przewijaniu w górę (gdy włączone). */
+function useAutoHideBars(enabled: boolean) {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    if (!enabled) { setHidden(false); return; }
+    let last = window.scrollY, ticking = false;
+    const onScroll = () => {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => { const y = window.scrollY; if (y < 80) setHidden(false); else if (y > last + 6) setHidden(true); else if (y < last - 6) setHidden(false); last = y; ticking = false; });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [enabled]);
+  return hidden;
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const [autoHide, setAutoHide] = useState(() => { try { return localStorage.getItem("barsAutoHide") !== "0"; } catch { return true; } });
+  const barsHidden = useAutoHideBars(autoHide);
   const { loading, isAuthenticated, user } = useAuth();
   const [location] = useLocation();
   const { theme, toggleTheme } = useTheme();
@@ -131,7 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = (href: string) => href === "/" ? location === "/" : location.startsWith(href.split(/[?#]/)[0]);
   const initial = (user?.name || "Z").slice(0, 1).toUpperCase();
 
-  return <div className="app-shell">
+  return <div className={`app-shell ${barsHidden ? "bars-hidden" : ""} ${!autoHide ? "bars-pinned" : ""}`}>
     <header className="topbar">
       <div className="topbar-left">
         <button className="topbar-icon" onClick={() => setMenuOpen(true)} aria-label="Otwórz menu" title="Menu"><Menu size={20} /></button>
@@ -142,6 +160,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <GlobalSearch />
       <div className="topbar-right">
+        <button className={`topbar-icon bars-pin ${autoHide ? "" : "on"}`} onClick={() => { const v = !autoHide; setAutoHide(v); try { localStorage.setItem("barsAutoHide", v ? "1" : "0"); } catch { /* */ } }} aria-label={autoHide ? "Przypnij górny pasek" : "Chowaj górny pasek przy przewijaniu"} title={autoHide ? "Pasek chowa się przy przewijaniu w dół – kliknij, aby przypiąć" : "Pasek przypięty – kliknij, aby chował się przy przewijaniu"}>{autoHide ? <PinOff size={16} /> : <Pin size={16} />}</button>
         <WhatsNew />
         <BugReport />
         <MusicPlayer />

@@ -358,7 +358,8 @@ export default function Products() {
   const exportQuery = trpc.products.exportCsv.useQuery(undefined, { enabled: false });
   const create = trpc.products.create.useMutation({ onSuccess: r => { toast.success("Dodano produkt"); utils.products.invalidate(); setAdding(null); setOpenId(r.id); }, onError: e => toast.error(e.message) });
   useEffect(() => { const onKey = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (importing) setImporting(false); else if (adding) setAdding(null); else setOpenId(null); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [importing, adding]);
-  useEffect(() => { const s = new URLSearchParams(search); if (s.get("q")) setQ(s.get("q")!); if (s.get("tab") === "surowce") setTab("surowce"); }, [search]);
+  const [rawInit, setRawInit] = useState<{ q: string; filter: string; key: number }>({ q: "", filter: "", key: 0 });
+  useEffect(() => { const s = new URLSearchParams(search); if (s.get("tab") === "surowce") { setTab("surowce"); setRawInit(r => ({ q: s.get("q") ?? "", filter: s.get("filtr") ?? "", key: r.key + 1 })); } else if (s.get("q")) setQ(s.get("q")!); }, [search]);
 
   const data = listQuery.data;
   const all = data?.products ?? [];
@@ -429,7 +430,7 @@ export default function Products() {
           </tr>)}</tbody>
         </table>{!filtered.length && <div className="sc-empty">Brak produktów dla wybranych filtrów.</div>}</div>}
       </section>
-    </> : <RawMaterialsTab raws={raws} products={all} statuses={statuses} />}
+    </> : <RawMaterialsTab key={rawInit.key} raws={raws} products={all} statuses={statuses} initialQ={rawInit.q} initialFilter={rawInit.filter} />}
 
     {openId != null && <ProductCard id={openId} raws={raws} reasons={reasons} statuses={statuses} onClose={() => setOpenId(null)} />}
     {adding && <div className="modal-backdrop" onClick={() => setAdding(null)}><div className="modal-card wide" onClick={e => e.stopPropagation()} role="dialog" aria-label="Nowy produkt">
@@ -444,12 +445,12 @@ export default function Products() {
 }
 
 /* ---------- Zakładka Surowce ---------- */
-type RawFilter = "all" | "noStock" | "supply" | "dupes";
-function RawMaterialsTab({ raws, products, statuses }: { raws: Raw[]; products: Product[]; statuses: SupplyStatus[] }) {
+type RawFilter = "all" | "noStock" | "supply" | "dupes" | "production";
+function RawMaterialsTab({ raws, products, statuses, initialQ = "", initialFilter = "" }: { raws: Raw[]; products: Product[]; statuses: SupplyStatus[]; initialQ?: string; initialFilter?: string }) {
   const { can } = useRole();
   const utils = trpc.useUtils();
-  const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<RawFilter>("all");
+  const [q, setQ] = useState(initialQ);
+  const [filter, setFilter] = useState<RawFilter>(initialFilter === "produkcja" ? "production" : "all");
   const [selected, setSelected] = useState<number[]>([]);
   const [mergeTarget, setMergeTarget] = useState<number | null>(null);
   const [mergeName, setMergeName] = useState("");
@@ -462,9 +463,12 @@ function RawMaterialsTab({ raws, products, statuses }: { raws: Raw[]; products: 
   const byRaw = useMemo(() => { const m = new Map<number, Product[]>(); for (const p of products) if (p.rawMaterialId && p.status === "active") m.set(p.rawMaterialId, [...(m.get(p.rawMaterialId) ?? []), p]); return m; }, [products]);
   const dupeKeys = useMemo(() => { const c = new Map<string, number>(); for (const r of raws) c.set(normName(r.name), (c.get(normName(r.name)) ?? 0) + 1); return new Set(Array.from(c).filter(([, n]) => n > 1).map(([k]) => k)); }, [raws]);
   const used = raws.filter(r => r.productCount > 0);
-  const cnt = { noStock: used.filter(r => r.stockKg == null).length, supply: raws.filter(r => r.supplyStatus).length, dupes: raws.filter(r => dupeKeys.has(normName(r.name))).length };
+  const cnt = { noStock: used.filter(r => r.stockKg == null).length, supply: raws.filter(r => r.supplyStatus).length, dupes: raws.filter(r => dupeKeys.has(normName(r.name))).length, production: raws.filter(r => r.productionProblems.length).length };
+  /** Sprzedaż z 30 dni wszystkich produktów z danego surowca – w sztukach i w przeliczeniu na kg (żeby zakupy wiedziały, ile schodzi). */
+  const salesOf = (r: Raw) => { const ps = byRaw.get(r.id) ?? []; let szt = 0, kg = 0, known = false; for (const p of ps) { if (p.salesFba30 == null) continue; known = true; const n = p.salesFba30 + (p.salesFbm30 ?? 0); szt += n; kg += (n * (p.unitWeightG ?? 0)) / 1000; } return known ? { szt, kg } : null; };
   const t = q.trim().toLocaleLowerCase("pl-PL");
-  const list = raws.filter(r => (filter === "all" || (filter === "noStock" ? r.productCount > 0 && r.stockKg == null : filter === "supply" ? !!r.supplyStatus : dupeKeys.has(normName(r.name)))) && (!t || `${r.name} ${(byRaw.get(r.id) ?? []).map(p => p.namePl).join(" ")}`.toLocaleLowerCase("pl-PL").includes(t)));
+  const list = raws.filter(r => (filter === "all" || (filter === "noStock" ? r.productCount > 0 && r.stockKg == null : filter === "supply" ? !!r.supplyStatus : filter === "production" ? r.productionProblems.length > 0 : dupeKeys.has(normName(r.name)))) && (!t || `${r.name} ${(byRaw.get(r.id) ?? []).map(p => `${p.namePl} ${p.ean}`).join(" ")}`.toLocaleLowerCase("pl-PL").includes(t)))
+    .sort((a, b) => b.productionProblems.length - a.productionProblems.length);
   const sel = raws.filter(r => selected.includes(r.id));
   const target = sel.find(r => r.id === mergeTarget) ?? sel[0];
   const known = sel.filter(r => r.stockKg != null);
@@ -472,14 +476,15 @@ function RawMaterialsTab({ raws, products, statuses }: { raws: Raw[]; products: 
   const toggle = (id: number) => setSelected(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
 
   return <>
-    <div className="raw-kpis">
+    <div className="raw-kpis four">
+      <button className={`raw-kpi bad ${filter === "production" ? "on" : ""}`} onClick={() => setFilter(f => f === "production" ? "all" : "production")}><b>{cnt.production}</b><span>brak zgłoszony przez produkcję</span></button>
       <button className={`raw-kpi ${filter === "noStock" ? "on" : ""}`} onClick={() => setFilter(f => f === "noStock" ? "all" : "noStock")}><b>{cnt.noStock}</b><span>bez wpisanego stanu</span></button>
       <button className={`raw-kpi warn ${filter === "supply" ? "on" : ""}`} onClick={() => setFilter(f => f === "supply" ? "all" : "supply")}><b>{cnt.supply}</b><span>z uwagami zakupów (brak, dostawa, problem)</span></button>
       <button className={`raw-kpi ${filter === "dupes" ? "on" : ""}`} onClick={() => setFilter(f => f === "dupes" ? "all" : "dupes")}><b>{cnt.dupes}</b><span>możliwe duplikaty nazw</span></button>
     </div>
     <div className="sales-filters">
       <div className="sales-search"><Search size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Szukaj surowca lub produktu…" /></div>
-      <div className="seg" role="group" aria-label="Filtr">{([["all", "Wszystkie"], ["noStock", "Bez stanu"], ["supply", "Uwagi zakupów"], ["dupes", "Duplikaty"]] as const).map(([k, l]) => <button key={k} className={filter === k ? "on" : ""} onClick={() => setFilter(k)}>{l}</button>)}</div>
+      <div className="seg" role="group" aria-label="Filtr">{([["all", "Wszystkie"], ["production", "Zgłoszone przez produkcję"], ["noStock", "Bez stanu"], ["supply", "Uwagi zakupów"], ["dupes", "Duplikaty"]] as const).map(([k, l]) => <button key={k} className={filter === k ? "on" : ""} onClick={() => setFilter(k)}>{l}</button>)}</div>
       {canStock && <button className="sc-chip" onClick={() => setNewRaw({ name: "", stockKg: "" })}><Plus size={14} />Nowy surowiec</button>}
       {canStock && <button className="sc-chip" onClick={() => setStatusesOpen(true)}><Settings2 size={14} />Statusy dostępności</button>}
       {!canStock && <span className="role-note"><Lock size={13} />Stany i dostępność wpisują: biuro i zakupy</span>}
@@ -495,11 +500,14 @@ function RawMaterialsTab({ raws, products, statuses }: { raws: Raw[]; products: 
     </div>}
     {canStock && sel.length === 1 && <div className="merge-hint">Zaznacz jeszcze jeden surowiec, aby je połączyć.</div>}
     <section className="sc-widget sales-table-wrap"><div className="table-scroll"><table className="sales-table raw-table">
-      <thead><tr>{canStock && <th className="sel-col" aria-label="Zaznacz" />}<th>Surowiec</th><th className="num">Stan (kg)</th><th>Wystarczy na (szt.)</th><th>Dostępność (zakupy)</th><th>Aktualizacja</th></tr></thead>
+      <thead><tr>{canStock && <th className="sel-col" aria-label="Zaznacz" />}<th>Surowiec</th><th className="num">Stan (kg)</th><th className="num">Sprzedaż 30 dni<small className="th-sub">produkty z surowca</small></th><th>Wystarczy na (szt.)</th><th>Dostępność (zakupy)</th><th>Aktualizacja</th></tr></thead>
       <tbody>{list.map(r => { const ps = byRaw.get(r.id) ?? []; const dupe = dupeKeys.has(normName(r.name)); return <tr key={r.id} className={`no-click ${selected.includes(r.id) ? "selected" : ""}`}>
         {canStock && <td className="sel-col"><input type="checkbox" checked={selected.includes(r.id)} onChange={() => toggle(r.id)} aria-label={`Zaznacz ${r.name}`} /></td>}
-        <td><span className="raw-name">{r.name}</span>{dupe && <button className="dupe-chip" onClick={() => { setFilter("dupes"); setQ(r.name); setSelected(raws.filter(x => normName(x.name) === normName(r.name)).map(x => x.id)); }} disabled={!canStock} title="Zaznacz surowce o tej samej nazwie do połączenia">duplikat nazwy</button>}</td>
+        <td><span className="raw-name">{r.name}</span>
+          {r.productionProblems.length > 0 && <div className="prod-problem-box">{r.productionProblems.map((pp, i) => <div key={i}><AlertCircle size={12} /><span><b>Brak zgłoszony przez produkcję:</b> {pp.reason}{pp.qty ? ` – nie da się zrobić ${fmt(pp.qty)} szt.` : ""}<small>{pp.productName} · {pp.orderTitle}{pp.by ? ` · ${pp.by}` : ""}{pp.at ? ` · ${new Date(pp.at).toLocaleDateString("pl-PL")}` : ""}</small></span></div>)}</div>}
+          {dupe && <button className="dupe-chip" onClick={() => { setFilter("dupes"); setQ(r.name); setSelected(raws.filter(x => normName(x.name) === normName(r.name)).map(x => x.id)); }} disabled={!canStock} title="Zaznacz surowce o tej samej nazwie do połączenia">duplikat nazwy</button>}</td>
         <td className="num">{canStock ? <StockEdit raw={r} compact /> : r.stockKg == null ? <span className="muted">nie wpisano</span> : fmt(r.stockKg, 1)}</td>
+        <td className="num">{(() => { const so = salesOf(r); return so ? <><b>{fmt(so.szt)} szt.</b><small className="prod-ean">≈ {fmt(so.kg, 0)} kg surowca</small></> : <span className="muted">—</span>; })()}</td>
         <td><div className="raw-products">{ps.length ? ps.map(p => <span key={p.id} className={`raw-prod ${p.orderBlocked ? "blocked" : ""}`} title={p.orderBlocked ? `Nie zamawiamy: ${p.orderBlockReason ?? ""}` : ""}>{nameOf(p)}<b>{p.unitsFromRaw == null ? (r.stockKg == null ? "" : " · brak wagi") : ` · ${fmt(p.unitsFromRaw)} szt.`}</b></span>) : <span className="muted">brak aktywnych produktów</span>}</div></td>
         <td className="supply-cell">{editSupply === r.id ? <SupplyEditor raw={r} statuses={statuses} onDone={() => setEditSupply(null)} /> : <>
           {r.supplyStatus ? <SupplyBadge raw={r} statuses={statuses} /> : <span className="muted">bez uwag</span>}

@@ -19,15 +19,26 @@ export function FromShortagesDialog({ existingProductIds, onAdd, onClose, busy }
   }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const val = (r: typeof rows[number]) => edit[r.ean] ?? { fba: r.qtyFba, fbm: r.qtyFbm };
   const selected = rows.filter(r => checked[r.ean] && r.productId);
+  const selectable = rows.filter(r => r.productId);
+  const allOn = selectable.length > 0 && selectable.every(r => checked[r.ean]);
+  const setAll = (fn: (r: typeof rows[number]) => boolean) => setChecked(Object.fromEntries(rows.map(r => [r.ean, !!r.productId && fn(r)])));
   const totals = useMemo(() => selected.reduce((s, r) => ({ fba: s.fba + val(r).fba, fbm: s.fbm + val(r).fbm }), { fba: 0, fbm: 0 }), [selected, edit]); // eslint-disable-line react-hooks/exhaustive-deps
   const setQty = (r: typeof rows[number], k: "fba" | "fbm", v: string) => { const n = Math.max(0, Math.round(Number(v.replace(",", ".")) || 0)); setEdit(e => ({ ...e, [r.ean]: { ...val(r), [k]: n } })); };
 
   return <div className="modal-backdrop" onClick={onClose}><div className="modal-card xwide" onClick={e => e.stopPropagation()} role="dialog" aria-label="Pozycje z braków">
     <header><h3><Sparkles size={17} /> Pozycje z braków</h3><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij okno"><X size={16} /></button></header>
     <p className="sc-muted small">Propozycja z modułu Sprzedaż: ilość do zrobienia to „Zamówić do magazynu” (obejmuje też to, co trzeba wysłać na FBA). Część na FBA = „Wysłać na FBA”, reszta na FBM. Produkty, które tylko trzeba wysłać ze stanu, tu się nie pojawiają. Ilości możesz poprawić przed dodaniem.</p>
+    <div className="fs-bulk">
+      <span>Zaznacz:</span>
+      <button className="sc-chip tiny" onClick={() => setAll(() => true)}>wszystkie ({selectable.length})</button>
+      <button className="sc-chip tiny" onClick={() => setAll(r => !r.orderBlocked && !existingProductIds.includes(r.productId!))}>bez „Nie zamawiamy”</button>
+      <button className="sc-chip tiny" onClick={() => setAll(r => (r.catFba === "A" || r.catFbm === "A") && !r.orderBlocked)}>tylko kategoria A</button>
+      <button className="sc-chip tiny" onClick={() => setAll(r => r.qtyFba > 0 && !r.orderBlocked)}>tylko z ilością na FBA</button>
+      <button className="sc-chip tiny" onClick={() => setAll(() => false)}>odznacz wszystkie</button>
+    </div>
     <label className="sales-check round-toggle"><input type="checkbox" checked={round} onChange={e => setRound(e.target.checked)} />Zaokrąglaj w górę do pełnych dziesiątek (np. 1847 → 1850)</label>
     {q.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Liczenie…</div> : !rows.length ? <div className="sc-empty">Brak produktów do zamówienia według danych sprzedaży.</div> :
-      <div className="import-preview tall"><table className="sc-table compact fs-table"><thead><tr><th /><th>Kategoria</th><th>Produkt</th><th className="num">Na FBA</th><th className="num">Na FBM</th><th className="num">Razem</th></tr></thead><tbody>
+      <div className="import-preview tall"><table className="sc-table compact fs-table"><thead><tr><th><input type="checkbox" checked={allOn} onChange={e => setAll(() => e.target.checked)} aria-label="Zaznacz lub odznacz wszystkie" title="Zaznacz / odznacz wszystkie" /></th><th>Kategoria</th><th>Produkt</th><th className="num">Na FBA</th><th className="num">Na FBM</th><th className="num">Razem</th></tr></thead><tbody>
         {rows.map(r => { const v = val(r); const inOrder = !!r.productId && existingProductIds.includes(r.productId); return <tr key={r.ean} className={checked[r.ean] ? "" : "off"}>
           <td><input type="checkbox" disabled={!r.productId} checked={!!checked[r.ean]} onChange={e => setChecked(c => ({ ...c, [r.ean]: e.target.checked }))} aria-label={`Dodaj ${r.namePl}`} /></td>
           <td className="cats"><CatPair fba={r.catFba} fbm={r.catFbm} /></td>

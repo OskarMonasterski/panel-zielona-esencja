@@ -95,7 +95,7 @@ async function computeAll() {
   const openLines = allLines.filter(l => l.stage !== "wyslane" && orderById.has(l.orderId));
   const alloc = allocateRaw(openLines.map(l => {
     const p = prodById.get(l.productId);
-    return { id: l.id, orderKey: orderKey(orderById.get(l.orderId)!), priority: l.priority, position: l.position, total: l.qtyFba + l.qtyFbm, produced: l.producedQty, rawId: p?.rawMaterialId ?? null, weightG: p?.unitWeightG ?? null };
+    return { id: l.id, orderKey: orderKey(orderById.get(l.orderId)!), priority: l.priority, position: l.position, total: l.qtyFba + l.qtyFbm, produced: l.producedQty, rawId: p?.rawMaterialId ?? null, weightG: p?.unitWeightG ?? null, problem: l.problemReason ? { qty: l.problemQty } : null };
   }), new Map(raws.map(r => [r.id, r.stockKg])));
   return { allOrders, allLines, prodById, rawById, alloc };
 }
@@ -170,20 +170,21 @@ export const ordersRouter = router({
   /** Zakupy: ile surowca potrzeba na wszystkie otwarte zamówienia, ile jest i ile brakuje. */
   rawNeeds: protectedProcedure.query(async () => {
     const ctx = await computeAll();
-    const byRaw = new Map<number, { rawId: number; name: string; stockKg: number | null; supplyStatus: string | null; supplyNote: string | null; supplyEta: string | null; needKg: number; needSentKg: number; items: Array<{ orderId: number; orderTitle: string; productName: string; remaining: number; needKg: number; draft: boolean }> }>();
+    const byRaw = new Map<number, { rawId: number; name: string; stockKg: number | null; supplyStatus: string | null; supplyNote: string | null; supplyEta: string | null; needKg: number; needSentKg: number; items: Array<{ orderId: number; orderTitle: string; productName: string; remaining: number; needKg: number; draft: boolean }>; problems: Array<{ orderId: number; orderTitle: string; productName: string; reason: string; qty: number | null; by: string | null }> }>();
     const noData: Array<{ orderTitle: string; productName: string; reason: string }> = [];
     for (const l of ctx.allLines) {
       const o = ctx.allOrders.find(x => x.id === l.orderId); const a = ctx.alloc.get(l.id); const p = ctx.prodById.get(l.productId);
       if (!o || !a || !p || a.remaining === 0) continue;
       if (!p.rawMaterialId || a.needKg == null) { noData.push({ orderTitle: o.title, productName: p.namePl || p.ean, reason: !p.unitWeightG ? "brak wagi produktu" : "brak surowca" }); continue; }
       const r = ctx.rawById.get(p.rawMaterialId)!;
-      const e = byRaw.get(r.id) ?? { rawId: r.id, name: r.name, stockKg: r.stockKg, supplyStatus: r.supplyStatus, supplyNote: r.supplyNote, supplyEta: r.supplyEta, needKg: 0, needSentKg: 0, items: [] };
+      const e = byRaw.get(r.id) ?? { rawId: r.id, name: r.name, stockKg: r.stockKg, supplyStatus: r.supplyStatus, supplyNote: r.supplyNote, supplyEta: r.supplyEta, needKg: 0, needSentKg: 0, items: [], problems: [] };
       e.needKg += a.needKg; if (o.status === "wyslane") e.needSentKg += a.needKg;
+      if (l.problemReason) e.problems.push({ orderId: o.id, orderTitle: o.title, productName: p.namePl || p.ean, reason: l.problemReason, qty: l.problemQty, by: l.problemBy });
       e.items.push({ orderId: o.id, orderTitle: o.title, productName: p.namePl || p.ean, remaining: a.remaining, needKg: a.needKg, draft: o.status === "szkic" });
       byRaw.set(r.id, e);
     }
     const rows = Array.from(byRaw.values()).map(e => ({ ...e, needKg: Math.round(e.needKg * 10) / 10, needSentKg: Math.round(e.needSentKg * 10) / 10, missingKg: e.stockKg == null ? null : Math.max(0, Math.round((e.needKg - e.stockKg) * 10) / 10) }));
-    rows.sort((a, b) => (b.missingKg ?? -1) - (a.missingKg ?? -1) || a.name.localeCompare(b.name, "pl"));
+    rows.sort((a, b) => b.problems.length - a.problems.length || (b.missingKg ?? -1) - (a.missingKg ?? -1) || a.name.localeCompare(b.name, "pl"));
     return { rows, noData };
   }),
 
@@ -405,7 +406,8 @@ export const ordersRouter = router({
     const txt = `Zgłoszono brak: ${input.reason}${input.qty ? ` – nie da się zrobić ${input.qty} szt.` : ""}${input.note ? ` (${input.note})` : ""}`;
     await addNote({ orderId: l.orderId, lineId: l.id, kind: "brak", text: txt, who: input.who, role });
     await logEvent({ orderId: l.orderId, lineId: l.id, kind: "zgłoszono brak", qty: input.qty ?? null, who: input.who, role, note: input.reason });
-    await d.insert(alerts).values({ dedupeKey: `problem-${l.id}-${Date.now()}`, kind: "problem", severity: "high", title: `Brak w zamówieniu: ${p?.namePl || p?.ean || "pozycja"}`, body: `${o.title} · ${input.reason}${input.qty ? ` · brakuje na ${input.qty} szt.` : ""} · zgłosił(a) ${input.who}`, ean: p?.ean ?? null, day: new Date().toISOString().slice(0, 10) }).onConflictDoNothing();
+    const raw = p?.rawMaterialId ? (await d.select().from(rawMaterials).where(eq(rawMaterials.id, p.rawMaterialId)).limit(1))[0] : undefined;
+    await d.insert(alerts).values({ dedupeKey: `problem-${l.id}-${Date.now()}`, kind: "problem", severity: "high", title: `Brak surowca: ${raw?.name || p?.namePl || "pozycja"}`, body: `Zgłosiła produkcja (${input.who}): ${input.reason}${input.qty ? ` · nie da się zrobić ${input.qty} szt.` : ""} · produkt: ${p?.namePl || p?.ean} · ${o.title}`, ean: p?.ean ?? null, day: new Date().toISOString().slice(0, 10) }).onConflictDoNothing();
     return { ok: true };
   }),
   clearProblem: protectedProcedure.input(z.object({ lineId: z.number().int().positive(), note: z.string().trim().max(300).optional().nullable(), who })).mutation(async ({ ctx, input }) => {

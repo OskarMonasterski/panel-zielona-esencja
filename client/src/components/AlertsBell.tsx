@@ -5,7 +5,9 @@ import { trpc } from "@/lib/trpc";
 
 const ICONS = { low_stock: PackageX, ship: Truck, order: AlertTriangle, growth: TrendingUp, drop: TrendingDown, summary: Info, reminder: AlarmClock, problem: Factory } as const;
 /** Dokąd prowadzi powiadomienie: przypomnienie → produkt, brak z produkcji → zamówienia, reszta → sprzedaż. */
-const targetOf = (a: { kind: string; ean: string | null }) => a.kind === "reminder" ? `/produkty?q=${encodeURIComponent(a.ean ?? "")}` : a.kind === "problem" ? "/zamowienia" : a.ean ? `/sprzedaz?q=${encodeURIComponent(a.ean)}` : "/sprzedaz";
+const roleNow = () => { try { return localStorage.getItem("panelRole") ?? "biuro"; } catch { return "biuro"; } };
+/** Brak z produkcji: zakupy → surowiec (tam ustawiają status), reszta → zamówienia. */
+const targetOf = (a: { kind: string; ean: string | null }) => a.kind === "reminder" ? `/produkty?q=${encodeURIComponent(a.ean ?? "")}` : a.kind === "problem" ? (roleNow() === "zakupy" ? `/produkty?tab=surowce&q=${encodeURIComponent(a.ean ?? "")}` : "/zamowienia") : a.ean ? `/sprzedaz?q=${encodeURIComponent(a.ean)}` : "/sprzedaz";
 const LAST_NOTIFIED = "alertsLastNotifiedId";
 
 function relative(value: Date | string) {

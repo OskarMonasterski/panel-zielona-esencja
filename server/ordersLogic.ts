@@ -30,6 +30,8 @@ export function stageAfterProduction(stage: Stage, produced: number, total: numb
 export type AllocLine = {
   id: number; orderKey: number; priority: boolean; position: number;
   total: number; produced: number; rawId: number | null; weightG: number | null;
+  /** Produkcja zgłosiła brak surowca: bez ilości = nic się nie da zrobić; z ilością = tyle sztuk mniej. */
+  problem?: { qty: number | null } | null;
 };
 export type Alloc = {
   remaining: number;
@@ -37,7 +39,7 @@ export type Alloc = {
   possible: number | null;
   needKg: number | null;
   missingKg: number | null;
-  status: "done" | "ok" | "partial" | "none" | "unknown";
+  status: "done" | "ok" | "partial" | "none" | "unknown" | "problem";
   reason?: "noRaw" | "noStock" | "noWeight";
 };
 
@@ -54,6 +56,15 @@ export function allocateRaw(lines: AllocLine[], stockByRaw: Map<number, number |
     const remaining = Math.max(0, l.total - l.produced);
     const needKg = l.weightG ? round1((remaining * l.weightG) / 1000) : null;
     if (remaining === 0) { out.set(l.id, { remaining, possible: 0, needKg: 0, missingKg: 0, status: "done" }); continue; }
+    if (l.problem) {
+      // Zgłoszony brak = brak surowca, niezależnie od wpisanego stanu. Pozycja nie zabiera surowca innym.
+      const cannot = l.problem.qty ? Math.min(remaining, l.problem.qty) : remaining;
+      const possibleRaw = l.weightG && l.rawId != null && left.has(l.rawId) ? Math.floor((left.get(l.rawId)! * 1000) / l.weightG + 1e-9) : null;
+      const possible = Math.max(0, Math.min(remaining - cannot, possibleRaw ?? remaining - cannot));
+      if (l.weightG && l.rawId != null && left.has(l.rawId)) left.set(l.rawId, Math.max(0, round3(left.get(l.rawId)! - (possible * l.weightG) / 1000)));
+      out.set(l.id, { remaining, possible, needKg, missingKg: l.weightG ? round1(((remaining - possible) * l.weightG) / 1000) : null, status: "problem" });
+      continue;
+    }
     if (!l.weightG) { out.set(l.id, { remaining, possible: null, needKg: null, missingKg: null, status: "unknown", reason: "noWeight" }); continue; }
     if (l.rawId == null) { out.set(l.id, { remaining, possible: null, needKg, missingKg: null, status: "unknown", reason: "noRaw" }); continue; }
     if (!left.has(l.rawId)) { out.set(l.id, { remaining, possible: null, needKg, missingKg: null, status: "unknown", reason: "noStock" }); continue; }

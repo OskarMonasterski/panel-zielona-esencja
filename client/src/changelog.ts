@@ -1,6 +1,14 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-11-30", title: "Poprawki: zamówienia, sprzedaż, surowce", items: [
+    "„Z braków”: zaznacz / odznacz wszystkie jednym kliknięciem (oraz szybkie wybory: bez „Nie zamawiamy”, tylko kat. A, tylko z FBA).",
+    "Przy dodawaniu produktu do zamówienia: stan FBA i magazynu, sprzedaż, zapas i sugestia z braków – w wyszukiwarce i na karcie produktu; po najechaniu na produkt w zamówieniu pokazuje się karta jak w Sprzedaży.",
+    "Sprzedaż: kolumny Stan FBA (dostępne + w drodze) i Stan magazyn.",
+    "Brak zgłoszony przez produkcję = brak surowca: liczy się do „brak surowca”, widać go przy surowcu (zakładka Surowce i „Surowiec potrzebny na zamówienia”).",
+    "Zakupy po kliknięciu powiadomienia o braku trafiają prosto do surowca; przy surowcu widać sprzedaż z 30 dni (szt. i kg).",
+    "Górny pasek chowa się przy przewijaniu w dół (pinezka na pasku przypina go na stałe); karta produktu nie jest już ucinana.",
+  ] },
   { date: "2026-11-27", title: "Muzyka 🎵", items: ["Mały odtwarzacz na górnym pasku – dodajesz własne pliki MP3 ze swojego komputera (zostają tylko w Twojej przeglądarce)."] },
   {
     date: "2026-11-27", title: "Zamówienia – poprawki i nowe funkcje", items: [

@@ -128,14 +128,14 @@ export const dashboardExtraRouter = router({
       .sort((a, b) => a.plannedDate.localeCompare(b.plannedDate));
 
     // Surowiec brakujący na otwarte zamówienia
-    const need = new Map<number, { name: string; stockKg: number | null; needKg: number }>();
+    const need = new Map<number, { name: string; stockKg: number | null; needKg: number; reported: boolean }>();
     for (const o of open) for (const l of o.lines) {
       if (!l.raw || l.alloc?.needKg == null || !l.alloc.remaining) continue;
-      const e = need.get(l.raw.id) ?? { name: l.raw.name, stockKg: l.raw.stockKg, needKg: 0 };
-      e.needKg += l.alloc.needKg; need.set(l.raw.id, e);
+      const e = need.get(l.raw.id) ?? { name: l.raw.name, stockKg: l.raw.stockKg, needKg: 0, reported: false };
+      e.needKg += l.alloc.needKg; if (l.problemReason) e.reported = true; need.set(l.raw.id, e);
     }
     const rawShortage = Array.from(need.values()).map(e => ({ ...e, needKg: Math.round(e.needKg * 10) / 10, missingKg: e.stockKg == null ? null : Math.max(0, Math.round((e.needKg - e.stockKg) * 10) / 10) }))
-      .filter(e => e.missingKg == null || e.missingKg > 0).sort((a, b) => (b.missingKg ?? -1) - (a.missingKg ?? -1)).slice(0, 8);
+      .filter(e => e.reported || e.missingKg == null || e.missingKg > 0).sort((a, b) => Number(b.reported) - Number(a.reported) || (b.missingKg ?? -1) - (a.missingKg ?? -1)).slice(0, 8);
 
     const raws = await d.select().from(rawMaterials);
     const supplyIssues = raws.filter(r => r.supplyStatus).map(r => ({ id: r.id, name: r.name, supplyStatus: r.supplyStatus, supplyNote: r.supplyNote, supplyEta: r.supplyEta }));
@@ -143,7 +143,7 @@ export const dashboardExtraRouter = router({
     const mmPending = sentLines.filter(l => l.qtyFba > 0 && !l.mmDone && ["wyprodukowane", "przyjete", "spakowane", "wyslane"].includes(l.stage)).map(l => ({ orderId: l.orderId, orderTitle: l.orderTitle, name: l.product?.namePl || "?", qtyFba: l.qtyFba }));
     const noWaybills = summaries.filter(o => o.status === "wyslane" && o.lines.some(l => ["spakowane", "wyslane"].includes(l.stage)) && (!o.waybills.fba || !o.waybills.dhl))
       .map(o => ({ orderId: o.id, title: o.title, missing: [!o.waybills.fba && "FBA", !o.waybills.dhl && "DHL"].filter(Boolean) as string[] }));
-    const problems = sentLines.filter(l => l.problemReason).map(l => ({ orderId: l.orderId, orderTitle: l.orderTitle, name: l.product?.namePl || "?", reason: l.problemReason!, qty: l.problemQty, by: l.problemBy, at: l.problemAt }));
+    const problems = sentLines.filter(l => l.problemReason).map(l => ({ orderId: l.orderId, orderTitle: l.orderTitle, name: l.product?.namePl || "?", ean: l.product?.ean ?? "", rawName: l.raw?.name ?? null, reason: l.problemReason!, qty: l.problemQty, by: l.problemBy, at: l.problemAt }));
 
     const allProducts = await d.select().from(products);
     const prodById = new Map(allProducts.map(p => [p.id, p]));

@@ -250,7 +250,9 @@ export default function Dashboard() {
         </div>)}
         {layout.actions.todos && <div className="sc-action-group"><div className="sc-action-group-title">Moje zadania</div><TodoList compact /></div>}
         {(() => { const x = extraQuery.data; const auto = x ? [
-          { title: "Braki zgłoszone przez produkcję", count: x.problems.length, note: "pozycji – zdecyduj, co dalej", level: x.problems.length ? "high" : "", href: "/zamowienia" },
+          (() => { const zak = (() => { try { return localStorage.getItem("panelRole") === "zakupy"; } catch { return false; } })(); return zak
+            ? { title: "Brak surowca zgłoszony przez produkcję", count: x.problems.length, note: "surowców – sprawdź i ustaw dostępność", level: x.problems.length ? "high" : "", href: "/produkty?tab=surowce&filtr=produkcja" }
+            : { title: "Braki zgłoszone przez produkcję", count: x.problems.length, note: "pozycji – zdecyduj, co dalej", level: x.problems.length ? "high" : "", href: "/zamowienia" }; })(),
           { title: "Przypomnienia o produktach", count: x.reminders.filter(r => r.overdue).length, note: "na dziś lub zaległe", level: x.reminders.some(r => r.overdue) ? "medium" : "", href: "/produkty" },
         ].filter(a => a.count > 0) : [];
           return auto.length ? <div className="sc-action-group"><div className="sc-action-group-title">Zamówienia i produkty</div><ul className="sc-action-list">{auto.map(a => <li key={a.title}><Link href={a.href} className="sc-action"><span className="sc-action-title">{a.title}{a.level === "high" && <em className="sc-level high">PILNE</em>}</span><span className="sc-action-note"><b>{a.count}</b> {a.note}</span></Link></li>)}</ul></div> : null; })()}
