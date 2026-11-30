@@ -88,6 +88,8 @@ export const alerts = sqliteTable("alerts", {
   day: text("day").notNull(),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
   readAt: ts("readAt"),
+  /** Usunięte z listy (zostaje w bazie, żeby to samo powiadomienie nie wróciło przy kolejnym pobraniu danych). */
+  dismissedAt: ts("dismissedAt"),
 }, table => [uniqueIndex("alerts_dedupe").on(table.dedupeKey)]);
 
 /** Surowiec – z jednego surowca może powstawać kilka produktów (np. gluten 1 kg i wiadro 3 kg). */

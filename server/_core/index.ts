@@ -9,6 +9,7 @@ import { appRouter } from "../routers";
 import { startSalesScheduler } from "../sales";
 import { registerOrderFileRoutes } from "../orders";
 import { startReminderScheduler } from "../extras";
+import { registerBackupRoutes, startBackupScheduler } from "../backup";
 import { getUserByOpenId } from "../db";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -54,6 +55,7 @@ async function startServer() {
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   registerOrderFileRoutes(app);
+  registerBackupRoutes(app);
   app.use((_req, res, next) => { res.setHeader("X-Panel-Autorzy", "Oskar Monasterski - Zielona Esencja"); next(); });
   app.get("/api/version", (_req, res) => { res.set("Cache-Control", "no-store"); res.json({ version: currentVersion() }); });
   // tRPC API
@@ -80,6 +82,7 @@ async function startServer() {
 
   startSalesScheduler(async () => (await getUserByOpenId("local-team"))?.id ?? null);
   startReminderScheduler();
+  startBackupScheduler();
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);

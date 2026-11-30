@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { alerts, appSettings, products as productsTable, salesHistory, salesMonthly, type InsertSalesHistoryRow, type SalesHistoryRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb, getSheetsConfig } from "./db";
@@ -120,8 +120,8 @@ export const alertsRouter = router({
   list: protectedProcedure.query(async () => {
     const db = await getDb();
     if (!db) return { items: [], unread: 0 };
-    const items = await db.select().from(alerts).orderBy(desc(alerts.id)).limit(60);
-    const unread = (await db.select({ n: sql<number>`count(*)` }).from(alerts).where(isNull(alerts.readAt)))[0]?.n ?? 0;
+    const items = await db.select().from(alerts).where(isNull(alerts.dismissedAt)).orderBy(desc(alerts.id)).limit(60);
+    const unread = (await db.select({ n: sql<number>`count(*)` }).from(alerts).where(and(isNull(alerts.readAt), isNull(alerts.dismissedAt))))[0]?.n ?? 0;
     return { items, unread: Number(unread) };
   }),
   markAllRead: protectedProcedure.mutation(async () => {
@@ -136,6 +136,16 @@ export const alertsRouter = router({
     await db.update(alerts).set({ readAt: new Date() }).where(eq(alerts.id, input.id));
     return { ok: true };
   }),
+  /** Usuwanie z listy – pojedynczo, przeczytane albo wszystkie. */
+  dismiss: protectedProcedure.input(z.object({ id: z.number().int().positive().optional(), scope: z.enum(["one", "read", "all"]) })).mutation(async ({ input }) => {
+    const db = await getDb();
+    if (!db) return { ok: false };
+    const now = new Date();
+    if (input.scope === "one" && input.id) await db.update(alerts).set({ dismissedAt: now, readAt: now }).where(eq(alerts.id, input.id));
+    if (input.scope === "read") await db.update(alerts).set({ dismissedAt: now }).where(and(isNull(alerts.dismissedAt), isNotNull(alerts.readAt)));
+    if (input.scope === "all") await db.update(alerts).set({ dismissedAt: now, readAt: now }).where(isNull(alerts.dismissedAt));
+    return { ok: true };
+  }),
   getParams: protectedProcedure.query(() => getAlertParams()),
   saveParams: protectedProcedure.input(z.object({ lowStockDays: z.number().int().min(1).max(90), changePct: z.number().min(5).max(200), minSales: z.number().int().min(0).max(100000) })).mutation(async ({ input }) => {
     await setSetting("alerts.params", JSON.stringify(input));
@@ -146,7 +156,7 @@ export const alertsRouter = router({
 const layoutSchema = z.object({
   widgets: z.array(z.object({ id: z.string(), visible: z.boolean(), wide: z.boolean(), config: z.record(z.string(), z.string()).optional() })).max(40),
   kpis: z.array(z.string()).max(12),
-  actions: z.object({ open: z.boolean(), sales: z.boolean(), claims: z.boolean() }),
+  actions: z.object({ open: z.boolean(), sales: z.boolean(), claims: z.boolean(), todos: z.boolean().optional() }),
 });
 
 /** Układ pulpitu – zapisywany osobno dla każdego użytkownika. */

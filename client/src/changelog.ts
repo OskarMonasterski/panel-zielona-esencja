@@ -1,6 +1,15 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-11-30", title: "Ustawienia, kopie zapasowe, porządki", items: [
+    "Nowe Ustawienia (koło zębate na górnym pasku): tryb jasny/ciemny, górny pasek, podpis, progi powiadomień, dymki Windows, kopie zapasowe, autostart.",
+    "Automatyczna kopia bazy raz dziennie (14 ostatnich dni) + „Zrób kopię teraz” i pobieranie.",
+    "Powiadomienia: usuwanie pojedynczo, „Usuń przeczytane” i „Wyczyść”.",
+    "„Z braków”: zamiast przycisków – wyszukiwarka i Filtr (kategoria, „Nie zamawiamy”, FBA, już w zamówieniu); zaznaczanie dotyczy widocznych.",
+    "Karta produktu: sprzedaż miesięczna z liczbami i zmianą % miesiąc do miesiąca.",
+    "„Surowiec potrzebny na zamówienia”: od razu widać, na co surowiec jest potrzebny, i przycisk „Otwórz surowiec”.",
+    "Pinezka górnego paska przeniesiona na prawą stronę paska skrótów; usunięty zdublowany skrót „Kategoria A”.",
+  ] },
   { date: "2026-11-30", title: "Poprawki: zamówienia, sprzedaż, surowce", items: [
     "„Z braków”: zaznacz / odznacz wszystkie jednym kliknięciem (oraz szybkie wybory: bez „Nie zamawiamy”, tylko kat. A, tylko z FBA).",
     "Przy dodawaniu produktu do zamówienia: stan FBA i magazynu, sprzedaż, zapas i sugestia z braków – w wyszukiwarce i na karcie produktu; po najechaniu na produkt w zamówieniu pokazuje się karta jak w Sprzedaży.",

@@ -168,13 +168,7 @@ export default function Sales() {
             {st.serviceAccountEmail && <p>Udostępnij arkusz (Wyświetlający) adresowi:<br /><b className="mono">{st.serviceAccountEmail}</b></p>}
             {st.ticketsSheetIsSalesSheet && <p className="warn">Uwaga: w ustawieniach Rejestru zgłoszeń wpisany jest arkusz „Braki”. Reklamacje powinny wskazywać swój arkusz „Reklamacje”.</p>}
             {st.lastError && <p className="warn">Ostatni błąd: {st.lastError}</p>}
-            <strong className="settings-sub">Progi powiadomień</strong>
-            <div className="settings-grid">
-              <label>Kończy się (kat. A), dni zapasu poniżej<input type="number" min={1} max={90} value={ap.lowStockDays} onChange={e => setAp({ ...ap, lowStockDays: Number(e.target.value) })} /></label>
-              <label>Zmiana sprzedaży w tydzień, % od<input type="number" min={5} max={200} value={ap.changePct} onChange={e => setAp({ ...ap, changePct: Number(e.target.value) })} /></label>
-              <label>Tylko produkty od (szt./30 dni)<input type="number" min={0} value={ap.minSales} onChange={e => setAp({ ...ap, minSales: Number(e.target.value) })} /></label>
-            </div>
-            <div className="sales-settings-row"><button className="text-action" onClick={() => saveAp.mutate(ap)}>Zapisz progi</button></div>
+            <p className="settings-moved">Progi powiadomień są teraz w <b>Ustawieniach</b> (koło zębate na górnym pasku).</p>
           </div>}
         </div>
       </div>

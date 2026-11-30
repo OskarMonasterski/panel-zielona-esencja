@@ -3,6 +3,8 @@ import { trpc } from "@/lib/trpc";
 import { CatPair, Coverage } from "@/pages/Sales";
 import { Ban, FlaskConical } from "lucide-react";
 
+const MON = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+const monthShort = (m?: string) => m ? MON[Number(m.split("-")[1]) - 1] ?? m : "";
 const fmt = (n: number | null | undefined, d = 0) => n == null ? "—" : n.toLocaleString("pl-PL", { maximumFractionDigits: d });
 
 /** Dane sprzedaży i stanów po EAN (z arkusza „Braki”) + dane produktu (surowiec, wstrzymanie, trend). */
@@ -52,7 +54,15 @@ export function ProductInfoCard({ productId, ean, info }: { productId: number; e
       </div>
     </> : <p className="sc-muted small">Brak tego produktu w danych sprzedaży (arkusz „Braki”).</p>}
     {p?.rawMaterial && <div className="pinfo-raw"><FlaskConical size={12} />Surowiec <b>{p.rawMaterial.name}</b>: {p.rawMaterial.stockKg == null ? <span className="warn-txt">stan niewpisany</span> : <>{fmt(p.rawMaterial.stockKg, 1)} kg · starczy na <b>{fmt(p.unitsFromRaw)} szt.</b></>}</div>}
-    {spark && <div className="pinfo-spark" title="Sprzedaż miesięczna – ostatnie miesiące">{spark.map((v, i) => <i key={i} style={{ height: `${Math.max(6, (v / max) * 100)}%` }} title={`${info.months[i] ?? ""}: ${fmt(v)} szt.`} />)}<small>sprzedaż miesięczna</small></div>}
+    {spark && <div className="pinfo-months">
+      <div className="pm-title">Sprzedaż miesięczna (szt.) i zmiana do poprzedniego miesiąca</div>
+      <div className="pm-cols">{spark.map((v, i) => { const prev = i ? spark[i - 1] : null; const ch = prev ? Math.round(((v - prev) / prev) * 100) : null; return <div key={i} className="pm-col">
+        <span className="pm-val">{v >= 1000 ? `${(v / 1000).toLocaleString("pl-PL", { maximumFractionDigits: 1 })}k` : fmt(v)}</span>
+        <span className="pm-bar"><i style={{ height: `${Math.max(4, (v / max) * 100)}%` }} className={i === spark.length - 1 ? "last" : ""} /></span>
+        <span className="pm-mon">{monthShort(info.months[i])}</span>
+        <span className={`pm-ch ${ch == null ? "" : ch >= 5 ? "up" : ch <= -5 ? "down" : "flat"}`}>{ch == null ? "—" : `${ch > 0 ? "▲" : ch < 0 ? "▼" : ""}${Math.abs(ch)}%`}</span>
+      </div>; })}</div>
+    </div>}
     {info.day && <small className="pinfo-foot">Dane sprzedaży: {new Date(`${info.day}T00:00:00`).toLocaleDateString("pl-PL")}</small>}
   </div>;
 }

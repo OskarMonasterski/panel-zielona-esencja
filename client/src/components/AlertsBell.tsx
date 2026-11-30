@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { AlarmClock, AlertTriangle, Bell, Factory, BellRing, CheckCheck, Info, PackageX, TrendingDown, TrendingUp, Truck } from "lucide-react";
+import { AlarmClock, AlertTriangle, Bell, Factory, Trash2, X, BellRing, CheckCheck, Info, PackageX, TrendingDown, TrendingUp, Truck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 const ICONS = { low_stock: PackageX, ship: Truck, order: AlertTriangle, growth: TrendingUp, drop: TrendingDown, summary: Info, reminder: AlarmClock, problem: Factory } as const;
@@ -32,6 +32,7 @@ export function AlertsBell() {
   const alertsQuery = trpc.alerts.list.useQuery(undefined, { refetchInterval: 60_000, refetchOnWindowFocus: true });
   const markAll = trpc.alerts.markAllRead.useMutation({ onSuccess: () => utils.alerts.list.invalidate() });
   const markOne = trpc.alerts.markRead.useMutation({ onSuccess: () => utils.alerts.list.invalidate() });
+  const dismiss = trpc.alerts.dismiss.useMutation({ onSuccess: () => utils.alerts.list.invalidate() });
   const items = alertsQuery.data?.items ?? [];
   const unread = alertsQuery.data?.unread ?? 0;
   const urgent = items.some(a => !a.readAt && a.severity === "high");
@@ -77,7 +78,12 @@ export function AlertsBell() {
       {unread > 0 && <span className={`topbar-badge ${urgent ? "late" : ""}`}>{unread > 99 ? "99+" : unread}</span>}
     </button>
     {open && <div className="alerts-panel" role="dialog" aria-label="Powiadomienia">
-      <header><strong>Powiadomienia</strong>{unread > 0 && <button className="text-action" onClick={() => markAll.mutate()}><CheckCheck size={14} />Oznacz wszystkie</button>}</header>
+      <header><strong>Powiadomienia</strong>
+        <span className="alerts-actions">
+          {unread > 0 && <button className="text-action" onClick={() => markAll.mutate()} title="Oznacz wszystkie jako przeczytane"><CheckCheck size={14} />Przeczytane</button>}
+          {items.some(a => a.readAt) && <button className="text-action" onClick={() => dismiss.mutate({ scope: "read" })} title="Usuń z listy wszystkie przeczytane"><Trash2 size={13} />Usuń przeczytane</button>}
+          {items.length > 0 && <button className="text-action danger" onClick={() => dismiss.mutate({ scope: "all" })} title="Wyczyść całą listę"><X size={13} />Wyczyść</button>}
+        </span></header>
       {permission !== "granted" && permission !== "unsupported" && <div className="alerts-desktop">
         <span>{permission === "denied" ? "Dymki Windows są zablokowane w przeglądarce. Odblokuj je w ustawieniach strony (ikona kłódki przy adresie)." : "Chcesz dostawać dymki Windows, także gdy panel jest w tle?"}</span>
         {permission === "default" && <button className="button primary small" onClick={enableDesktop}>Włącz dymki</button>}
@@ -85,7 +91,7 @@ export function AlertsBell() {
       {!items.length ? <div className="alerts-empty">Brak powiadomień. Pojawią się po najbliższym pobraniu danych sprzedaży.</div>
         : <ul>{items.map(a => {
           const Icon = ICONS[a.kind] ?? Info;
-          return <li key={a.id}><button className={`alert-item ${a.readAt ? "" : "unread"} sev-${a.severity}`} onClick={() => { if (!a.readAt) markOne.mutate({ id: a.id }); setOpen(false); navigate(targetOf(a)); }}>
+          return <li key={a.id} className="alert-row"><button className="alert-del" onClick={e => { e.stopPropagation(); dismiss.mutate({ id: a.id, scope: "one" }); }} aria-label="Usuń powiadomienie" title="Usuń"><X size={13} /></button><button className={`alert-item ${a.readAt ? "" : "unread"} sev-${a.severity}`} onClick={() => { if (!a.readAt) markOne.mutate({ id: a.id }); setOpen(false); navigate(targetOf(a)); }}>
             <span className="alert-icon"><Icon size={15} /></span>
             <span className="alert-text"><strong>{a.title}</strong><span>{a.body}</span><small>{a.createdAt ? relative(a.createdAt) : ""}</small></span>
           </button></li>;

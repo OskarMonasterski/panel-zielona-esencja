@@ -5,6 +5,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
 import { BugReport, WhatsNew } from "@/components/TopbarExtras";
 import { MusicPlayer } from "@/components/MusicPlayer";
+import { SettingsButton } from "@/components/SettingsPanel";
 import { ROLES, useRole } from "@/hooks/useRole";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -22,7 +23,6 @@ export const MODULES = [
 const SHORTCUTS = [
   { id: "pulpit", href: "/", label: "Pulpit" },
   { id: "sprzedaz", href: "/sprzedaz", label: "Sprzedaż FBA / FBM" },
-  { id: "katA", href: "/sprzedaz?kat=A", label: "Kategoria A" },
   { id: "zamowienia", href: "/zamowienia", label: "Zamówienia" },
   { id: "produkty", href: "/produkty", label: "Menedżer produktów" },
   { id: "reklamacje", href: "/reklamacje", label: "Rejestr zgłoszeń" },
@@ -160,11 +160,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <GlobalSearch />
       <div className="topbar-right">
-        <button className={`topbar-icon bars-pin ${autoHide ? "" : "on"}`} onClick={() => { const v = !autoHide; setAutoHide(v); try { localStorage.setItem("barsAutoHide", v ? "1" : "0"); } catch { /* */ } }} aria-label={autoHide ? "Przypnij górny pasek" : "Chowaj górny pasek przy przewijaniu"} title={autoHide ? "Pasek chowa się przy przewijaniu w dół – kliknij, aby przypiąć" : "Pasek przypięty – kliknij, aby chował się przy przewijaniu"}>{autoHide ? <PinOff size={16} /> : <Pin size={16} />}</button>
         <WhatsNew />
         <BugReport />
         <MusicPlayer />
         <AlertsBell />
+        <SettingsButton autoHide={autoHide} setAutoHide={v => { setAutoHide(v); try { localStorage.setItem("barsAutoHide", v ? "1" : "0"); } catch { /* */ } }} />
         <button className="topbar-icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"} title={theme === "dark" ? "Tryb jasny" : "Tryb ciemny"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
         <span className="topbar-avatar" title={user?.name || ""}>{initial}</span>
       </div>
@@ -172,6 +172,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
     <nav className="shortcut-bar" aria-label="Skróty">
       {SHORTCUTS.filter(s => shortcuts.includes(s.id)).map(s => <Link key={s.id} href={s.href} className={`shortcut ${isActive(s.href) && !s.href.includes("?") ? "active" : ""}`}>{s.id === "nowa" && <Plus size={13} />}{s.label}</Link>)}
+      <span className="shortcut-spacer" />
+      <button className={`shortcut-pin ${autoHide ? "" : "on"}`} onClick={() => { const v = !autoHide; setAutoHide(v); try { localStorage.setItem("barsAutoHide", v ? "1" : "0"); } catch { /* */ } }} aria-label={autoHide ? "Przypnij górny pasek" : "Chowaj górny pasek przy przewijaniu"} title={autoHide ? "Pasek chowa się przy przewijaniu w dół – kliknij, aby przypiąć" : "Pasek przypięty – kliknij, aby chował się przy przewijaniu"}>{autoHide ? <PinOff size={14} /> : <Pin size={14} />}<span>{autoHide ? "Przypnij pasek" : "Pasek przypięty"}</span></button>
       <div className="shortcut-edit" ref={editRef}>
         <button className="shortcut-edit-btn" onClick={() => setEditShortcuts(v => !v)} aria-label="Edytuj skróty" title="Edytuj skróty"><Pencil size={13} /></button>
         {editShortcuts && <div className="shortcut-edit-menu">

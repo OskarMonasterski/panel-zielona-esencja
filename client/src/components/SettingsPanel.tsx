@@ -1,0 +1,114 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
+import { useTheme } from "@/contexts/ThemeContext";
+import { Bell, Database, Download, HardDriveDownload, Info, Moon, Palette, Pin, Power, Save, Settings, Sun, UserRound, X } from "lucide-react";
+
+const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const fmtSize = (b: number) => b > 1024 * 1024 ? `${(b / 1024 / 1024).toLocaleString("pl-PL", { maximumFractionDigits: 1 })} MB` : `${Math.round(b / 1024)} KB`;
+
+/** Ustawienia panelu w jednym miejscu (koło zębate na górnym pasku). Źródło danych zostaje w module Sprzedaż. */
+export function SettingsButton({ autoHide, setAutoHide }: { autoHide: boolean; setAutoHide: (v: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button className="topbar-icon" onClick={() => setOpen(true)} aria-label="Ustawienia panelu" title="Ustawienia"><Settings size={18} /></button>
+    {open && <SettingsPanel onClose={() => setOpen(false)} autoHide={autoHide} setAutoHide={setAutoHide} />}
+  </>;
+}
+
+type Tab = "wyglad" | "powiadomienia" | "kopie" | "info";
+function SettingsPanel({ onClose, autoHide, setAutoHide }: { onClose: () => void; autoHide: boolean; setAutoHide: (v: boolean) => void }) {
+  const [tab, setTab] = useState<Tab>("wyglad");
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [onClose]);
+  return <div className="modal-backdrop" onClick={onClose}><div className="modal-card settings-card" onClick={e => e.stopPropagation()} role="dialog" aria-label="Ustawienia">
+    <header><h3><Settings size={17} />Ustawienia</h3><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij okno"><X size={16} /></button></header>
+    <div className="settings-layout">
+      <nav className="settings-nav">
+        {([["wyglad", "Wygląd i pasek", Palette], ["powiadomienia", "Powiadomienia", Bell], ["kopie", "Kopie zapasowe", Database], ["info", "O panelu", Info]] as const).map(([k, l, I]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><I size={15} />{l}</button>)}
+      </nav>
+      <div className="settings-body">
+        {tab === "wyglad" && <Appearance autoHide={autoHide} setAutoHide={setAutoHide} />}
+        {tab === "powiadomienia" && <Notifications />}
+        {tab === "kopie" && <Backups />}
+        {tab === "info" && <About />}
+      </div>
+    </div>
+  </div></div>;
+}
+
+function Appearance({ autoHide, setAutoHide }: { autoHide: boolean; setAutoHide: (v: boolean) => void }) {
+  const { theme, toggleTheme } = useTheme();
+  const [name, setName] = useState(() => pref("panelName", ""));
+  const saveName = () => { try { localStorage.setItem("panelName", name.trim()); } catch { /* */ } window.dispatchEvent(new Event("panel-name")); toast.success(name.trim() ? `Zapisano – podpisujesz się jako ${name.trim()}` : "Usunięto imię"); };
+  return <>
+    <section className="set-sec"><h4>Tryb</h4>
+      <div className="seg"><button className={theme !== "dark" ? "on" : ""} onClick={() => theme === "dark" && toggleTheme?.()}><Sun size={13} />Jasny</button><button className={theme === "dark" ? "on" : ""} onClick={() => theme !== "dark" && toggleTheme?.()}><Moon size={13} />Ciemny</button></div>
+    </section>
+    <section className="set-sec"><h4>Górny pasek</h4>
+      <label className="set-row"><input type="radio" checked={autoHide} onChange={() => setAutoHide(true)} /><span><b>Chowaj przy przewijaniu w dół</b><small>Więcej miejsca na tabele; pasek wraca, gdy przewiniesz w górę.</small></span></label>
+      <label className="set-row"><input type="radio" checked={!autoHide} onChange={() => setAutoHide(false)} /><span><b>Zawsze widoczny</b><small>To samo ustawisz pinezką po prawej na pasku skrótów.</small></span></label>
+    </section>
+    <section className="set-sec"><h4><UserRound size={14} />Podpisujesz się jako</h4>
+      <div className="set-inline"><input list="panel-names" value={name} onChange={e => setName(e.target.value)} placeholder="Twoje imię" onKeyDown={e => { if (e.key === "Enter") saveName(); }} /><button className="button primary small" onClick={saveName}><Save size={13} />Zapisz</button></div>
+      <small className="set-help">Imię zapisuje się przy wykonaniu, MM, notatkach i listach przewozowych. Pamiętane w tej przeglądarce.</small>
+    </section>
+  </>;
+}
+
+function Notifications() {
+  const utils = trpc.useUtils();
+  const q = trpc.alerts.getParams.useQuery();
+  const [ap, setAp] = useState({ lowStockDays: 7, changePct: 20, minSales: 100 });
+  useEffect(() => { if (q.data) setAp(q.data); }, [q.data]);
+  const save = trpc.alerts.saveParams.useMutation({ onSuccess: () => { toast.success("Zapisano progi powiadomień"); utils.alerts.invalidate(); }, onError: e => toast.error(e.message) });
+  const supported = typeof window !== "undefined" && "Notification" in window;
+  const [perm, setPerm] = useState<string>(supported ? Notification.permission : "unsupported");
+  const enable = async () => { if (!supported) return; const r = await Notification.requestPermission(); setPerm(r); if (r === "granted") new Notification("Dymki włączone", { body: "Tak będą wyglądać powiadomienia z panelu." }); };
+  const test = () => { if (perm === "granted") new Notification("Test powiadomienia", { body: "Dymki Windows działają w tej przeglądarce." }); };
+  return <>
+    <section className="set-sec"><h4>Progi powiadomień o sprzedaży</h4>
+      <div className="set-grid">
+        <label>Kończy się (kategoria A) – zapas poniżej (dni)<input type="number" min={1} max={90} value={ap.lowStockDays} onChange={e => setAp({ ...ap, lowStockDays: Number(e.target.value) })} /></label>
+        <label>Duża zmiana sprzedaży w tydzień – od (%)<input type="number" min={5} max={200} value={ap.changePct} onChange={e => setAp({ ...ap, changePct: Number(e.target.value) })} /></label>
+        <label>Tylko produkty sprzedające od (szt./30 dni)<input type="number" min={0} value={ap.minSales} onChange={e => setAp({ ...ap, minSales: Number(e.target.value) })} /></label>
+      </div>
+      <div className="pc-actions"><button className="button primary small" onClick={() => save.mutate(ap)} disabled={save.isPending}><Save size={13} />Zapisz progi</button></div>
+    </section>
+    <section className="set-sec"><h4>Dymki Windows w tej przeglądarce</h4>
+      <p className="set-help">{perm === "granted" ? "Włączone – nowe powiadomienia pokażą się jako dymek, także gdy panel jest w tle." : perm === "denied" ? "Zablokowane. Kliknij kłódkę obok adresu (localhost:3000) → Powiadomienia → Zezwalaj, i odśwież stronę." : perm === "unsupported" ? "Ta przeglądarka nie obsługuje dymków." : "Jeszcze nie włączone."}</p>
+      <div className="set-inline">{perm === "default" && <button className="button primary small" onClick={enable}><Bell size={13} />Włącz dymki</button>}{perm === "granted" && <button className="sc-chip" onClick={test}>Pokaż testowy dymek</button>}</div>
+    </section>
+    <section className="set-sec"><h4>Slack</h4><p className="set-help">Poranny raport (dni robocze 7:45) i przypomnienia o produktach (co godzinę 8–17) idą na kanał „Powiadomienia sprzedażowe”, gdy laptop i aplikacja Claude są włączone. Zgłoszenia błędów – na #strona_poprawki.</p></section>
+  </>;
+}
+
+function Backups() {
+  const utils = trpc.useUtils();
+  const q = trpc.backups.list.useQuery();
+  const make = trpc.backups.create.useMutation({ onSuccess: r => { toast.success(`Zrobiono kopię: ${r.name}`); utils.backups.invalidate(); }, onError: e => toast.error(e.message) });
+  const items = q.data?.items ?? [];
+  return <>
+    <section className="set-sec"><h4>Kopie zapasowe bazy</h4>
+      <p className="set-help">Panel sam robi kopię raz dziennie (zachowuje 14 ostatnich dni) w folderze <code>{q.data?.dir ?? "data\\kopie"}</code>. Możesz też zrobić kopię ręcznie, np. przed dużymi zmianami, i pobrać ją na pendrive lub Dysk Google.</p>
+      <div className="set-inline"><button className="button primary small" disabled={make.isPending} onClick={() => make.mutate()}><HardDriveDownload size={13} />Zrób kopię teraz</button></div>
+      <ul className="backup-list">{items.map(b => <li key={b.name}><Database size={13} /><span>{b.name}<small>{new Date(b.at).toLocaleString("pl-PL")} · {fmtSize(b.size)}</small></span><a className="sc-chip tiny" href={`/api/kopie/${encodeURIComponent(b.name)}`} download><Download size={12} />Pobierz</a></li>)}
+        {!items.length && <li className="muted">Pierwsza automatyczna kopia powstanie w ciągu minuty od uruchomienia panelu.</li>}</ul>
+      <p className="set-help">Przywracanie: daj znać – podmienię bazę na wybraną kopię (żeby nic nie nadpisać przypadkiem, robimy to razem).</p>
+    </section>
+    <section className="set-sec"><h4><Power size={14} />Uruchamianie razem z Windows</h4>
+      <ol className="set-steps">
+        <li>W folderze <b>Panel BOK</b> kliknij prawym na <b>„Uruchom panel BOK.bat”</b> → <b>Pokaż więcej opcji</b> → <b>Utwórz skrót</b>.</li>
+        <li>Naciśnij <b>Win + R</b>, wpisz <code>shell:startup</code> i Enter – otworzy się folder Autostart.</li>
+        <li>Przenieś utworzony skrót do tego folderu.</li>
+      </ol>
+      <p className="set-help">Od teraz panel włączy się sam po zalogowaniu do Windows – dane sprzedaży, kopie i przypomnienia będą działać bez pamiętania o uruchomieniu. Nie wymaga uprawnień administratora.</p>
+    </section>
+  </>;
+}
+
+function About() {
+  return <section className="set-sec"><h4>Panel operacyjny Zielona Esencja</h4>
+    <p className="set-help">Autor: <b>Oskar Monasterski</b>. © {new Date().getFullYear()} Zielona Esencja – wszelkie prawa zastrzeżone.</p>
+    <p className="set-help">Lista zmian: ikona prezentu na górnym pasku. Błędy i pomysły: ikona robaczka. <Pin size={12} /> Pinezka po prawej na pasku skrótów przypina górny pasek.</p>
+  </section>;
+}

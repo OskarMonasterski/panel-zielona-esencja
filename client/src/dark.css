@@ -681,3 +681,33 @@ html.dark .raw-kpi.bad { border-color: #402926; }
 html.dark .prod-problem-box { border: 1px solid #402926; background: #4b1b16; color: #e69a94; }
 html.dark .prod-problem-box small { color: #cdadad; }
 html.dark .raw-table tr:has(.prod-problem-box) td { background: #261917; }
+html.dark .alerts-actions .text-action.danger { color: #e59995; }
+html.dark .alert-del { color: #a2afa5; }
+html.dark .alert-del:hover { background: #4b1b16; color: #e59995; }
+html.dark .settings-nav { border-right: 1px solid #26392d; }
+html.dark .settings-nav button { color: #bbd0c2; }
+html.dark .settings-nav button:hover { background: #1c2617; }
+html.dark .settings-nav button.on { background: #23461a; color: #92e89e; }
+html.dark .set-sec h4 { color: #e4f3e0; }
+html.dark .set-row small, html.dark .set-help { color: #9cb3a2; }
+html.dark .set-inline input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .set-grid label { color: #b4c6b9; }
+html.dark .set-grid input { border: 1px solid #31382e; background: #12221a; color: #e3ebe5; }
+html.dark .set-steps { color: #bbd0c2; }
+html.dark .set-steps code, html.dark .set-help code { background: #1d2617; }
+html.dark .backup-list li { border-bottom: 1px solid #26392d; }
+html.dark .backup-list li small { color: #a7b4aa; }
+html.dark .settings-moved { color: #a4baa9; }
+html.dark .fs-filter { border: 1px solid #26392d; background: #12221a; }
+html.dark .fs-filter b { color: #e4f3e0; }
+html.dark .fs-cat { border: 1px solid #26392d; }
+html.dark .fs-cat.on { background: #23461a; color: #92e89e; }
+html.dark .fs-count { color: #a4baa9; }
+html.dark .pm-title { color: #9cb3a2; }
+html.dark .pm-val { color: #e3ebe5; }
+html.dark .pm-bar i { background: #25461b; }
+html.dark .pm-mon { color: #9cb3a2; }
+html.dark .pm-ch.up { color: #8fd94a; }
+html.dark .pm-ch.down { color: #e59995; }
+html.dark .pm-ch.flat { color: #a2afa5; }
+html.dark .need-items li small { color: #a7b4aa; }
