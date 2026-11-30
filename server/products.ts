@@ -290,7 +290,8 @@ export const productsRouter = router({
       const saved = raws.find(x => x.subiektName === r.name);
       const exact = saved ?? raws.find(x => normRawName(x.name) === normRawName(r.name));
       const suggestions = raws.map(x => ({ id: x.id, name: x.name, score: nameSimilarity(r.name, x.name), products: usedBy.get(x.id) ?? 0 })).filter(x => x.score >= 0.55).sort((a, b) => b.score - a.score || b.products - a.products).slice(0, 4);
-      return { name: r.name, stock: r.stock, match: exact ? { id: exact.id, name: exact.name, stockKg: exact.stockKg, how: saved ? "zapamiętane" as const : "ta sama nazwa" as const, products: usedBy.get(exact.id) ?? 0 } : null, suggestions };
+      const nz = /\bNZ\b/.test(r.name);
+      return { name: r.name, stock: r.stock, nz, match: exact ? { id: exact.id, name: exact.name, stockKg: exact.stockKg, how: saved ? "zapamiętane" as const : "ta sama nazwa" as const, products: usedBy.get(exact.id) ?? 0 } : null, suggestions };
     });
   }),
   subiektApply: protectedProcedure.input(z.object({ items: z.array(z.object({ rawId: z.number().int().positive(), subiektName: z.string().max(300), stockKg: z.number().min(0).max(10_000_000) })).min(1).max(5000), who: z.string().trim().max(80).optional().nullable() })).mutation(async ({ ctx, input }) => {

@@ -765,3 +765,9 @@ html.dark .sd-date { color: #a4baa9; }
 html.dark .subiekt-steps { color: #b8ccbe; }
 html.dark .subiekt-inputs textarea { border: 1px solid #2f3e28; }
 html.dark .subiekt-pick select { border: 1px solid #2f3e28; }
+html.dark .ship-mini-bar { background: #1d2617; }
+html.dark .label-up { color: #8fd94a; }
+html.dark .label-rm:hover { background: #4b1c16; color: #e59995; }
+html.dark .ship-inline-date input { border: 1px solid #2f3e28; }
+html.dark .ship-table tr.is-done td { background: #1e2617; }
+html.dark html.dark .label-up { color: #b6db9f; }

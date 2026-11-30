@@ -231,9 +231,9 @@ function SubiektImport({ raws, onClose }: { raws: Raw[]; onClose: () => void }) 
   const utils = trpc.useUtils();
   const [paste, setPaste] = useState("");
   const [rows, setRows] = useState<Preview[] | null>(null);
-  const [view, setView] = useState<"match" | "check" | "none">("match");
+  const [view, setView] = useState<"match" | "check" | "none" | "nz">("match");
   const who = (() => { try { return localStorage.getItem("panelName") || null; } catch { return null; } })();
-  const preview = trpc.products.subiektPreview.useMutation({ onSuccess: r => { setRows(r.map(x => ({ ...x, rawId: x.match?.id ?? null }))); setView("match"); }, onError: e => toast.error(e.message) });
+  const preview = trpc.products.subiektPreview.useMutation({ onSuccess: r => { setRows(r.map(x => ({ ...x, rawId: x.nz ? null : x.match?.id ?? null }))); setView("match"); }, onError: e => toast.error(e.message) });
   const apply = trpc.products.subiektApply.useMutation({ onSuccess: r => { toast.success(`Zapisano stany: ${r.saved} surowców (zmienionych: ${r.changed})`, { description: "Pary nazw są zapamiętane – następnym razem dopasują się same." }); utils.products.invalidate(); utils.orders.invalidate(); onClose(); }, onError: e => toast.error(e.message) });
   const send = (table: unknown[][]) => { const r = rowsFromTable(table); if (!r.length) { toast.error("Nie znalazłem nazw i stanów – sprawdź, czy są kolumny „Nazwa” i „Stan”."); return; } preview.mutate({ rows: r.slice(0, 5000) }); };
   const onFile = async (f: File) => {
@@ -244,7 +244,7 @@ function SubiektImport({ raws, onClose }: { raws: Raw[]; onClose: () => void }) 
   };
   const set = (i: number, rawId: number | null) => setRows(rs => rs && rs.map((r, j) => j === i ? { ...r, rawId } : r));
   const byName = useMemo(() => [...raws].sort((a, b) => a.name.localeCompare(b.name, "pl")), [raws]);
-  const groups = rows ? { match: rows.filter(r => r.match), check: rows.filter(r => !r.match && r.suggestions.length), none: rows.filter(r => !r.match && !r.suggestions.length) } : null;
+  const groups = rows ? { match: rows.filter(r => !r.nz && r.match), check: rows.filter(r => !r.nz && !r.match && r.suggestions.length), none: rows.filter(r => !r.nz && !r.match && !r.suggestions.length), nz: rows.filter(r => r.nz) } : null;
   const chosen = (rows ?? []).filter(r => r.rawId && r.stock != null);
   const dupTargets = (() => { const c = new Map<number, number>(); chosen.forEach(r => c.set(r.rawId!, (c.get(r.rawId!) ?? 0) + 1)); return new Set(Array.from(c).filter(([, n]) => n > 1).map(([k]) => k)); })();
   return <div className="modal-backdrop" onClick={onClose}><div className="modal-card wide subiekt-dialog" onClick={e => e.stopPropagation()} role="dialog" aria-label="Stany z Subiekta">
@@ -267,8 +267,9 @@ function SubiektImport({ raws, onClose }: { raws: Raw[]; onClose: () => void }) 
         <button className={view === "match" ? "on" : ""} onClick={() => setView("match")}>Dopasowane ({groups!.match.length})</button>
         <button className={view === "check" ? "on" : ""} onClick={() => setView("check")}>Do sprawdzenia – podobne nazwy ({groups!.check.length})</button>
         <button className={view === "none" ? "on" : ""} onClick={() => setView("none")}>Nie ma w panelu ({groups!.none.length})</button>
+        {groups!.nz.length > 0 && <button className={view === "nz" ? "on" : ""} onClick={() => setView("nz")}>NZ – nie zamawiamy ({groups!.nz.length})</button>}
       </div>
-      <p className="sc-muted small widget-sub">{view === "match" ? "Te same nazwy albo pary zapamiętane wcześniej – stany zapiszą się od razu." : view === "check" ? "Panel znalazł podobne nazwy, ale nie jest pewny. Kliknij właściwy surowiec albo zostaw „pomiń”." : "Tych surowców z Subiekta nie ma w panelu (np. przyprawy spoza Amazona). Możesz je pominąć albo przypisać ręcznie."}</p>
+      <p className="sc-muted small widget-sub">{view === "match" ? "Te same nazwy albo pary zapamiętane wcześniej – stany zapiszą się od razu." : view === "check" ? "Panel znalazł podobne nazwy, ale nie jest pewny. Kliknij właściwy surowiec albo zostaw „pomiń”." : view === "nz" ? "„NZ” w Subiekcie = nie zamawiać. Te surowce są pomijane – nie zapisują się w panelu (chyba że sam wybierzesz surowiec)." : "Tych surowców z Subiekta nie ma w panelu (np. przyprawy spoza Amazona). Możesz je pominąć albo przypisać ręcznie."}</p>
       <div className="table-scroll subiekt-table"><table className="sales-table">
         <thead><tr><th>Nazwa w Subiekcie</th><th className="num">Stan w Subiekcie</th><th>Surowiec w panelu</th><th className="num">Teraz w panelu</th></tr></thead>
         <tbody>{rows.map((r, i) => ({ r, i })).filter(({ r }) => groups![view].includes(r)).map(({ r, i }) => { const cur = raws.find(x => x.id === r.rawId); return <tr key={i} className="no-click">
