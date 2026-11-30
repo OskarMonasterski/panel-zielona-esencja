@@ -289,7 +289,7 @@ export default function OrderDetail() {
       </div>
       <div className="sales-head-actions">
         <SignedAs />
-        <button className="sc-chip print-btn" onClick={() => printProductionSheet({ title: o.title, subtitle: `${o.sentAt ? `Wysłano na produkcję ${fmtDate(o.sentAt, true)}${o.sentBy ? ` (${o.sentBy})` : ""}` : "SZKIC – jeszcze niewysłane na produkcję"}`, notes: o.notes, lines, who: name || null })}><Printer size={14} />Drukuj dla produkcji</button>
+        <button className="sc-chip print-btn" onClick={() => printProductionSheet({ title: o.title, subtitle: `${o.sentAt ? `Wysłano na produkcję ${fmtDate(o.sentAt, true)}${o.sentBy ? ` (${o.sentBy})` : ""}` : "SZKIC – jeszcze niewysłane na produkcję"}`, lines, who: name || null })}><Printer size={14} />Drukuj dla produkcji</button>
         <button className="sc-chip" onClick={exportOrder}><Download size={14} />Eksport CSV</button>
         {isBiuro && sent && o.canRevert && <button className="sc-chip" onClick={() => { const who = requireName(); if (who) revert.mutate({ id, who }); }} title="Możliwe, dopóki produkcja nic nie wpisała"><Undo2 size={14} />Cofnij do szkicu</button>}
         {isBiuro && o.complete && !o.archivedAt && <button className="sc-chip" onClick={() => archive.mutate({ id, archived: true, who: name || null })}><Archive size={14} />Do archiwum</button>}
