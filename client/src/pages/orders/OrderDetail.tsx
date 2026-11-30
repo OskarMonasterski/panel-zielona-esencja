@@ -320,7 +320,7 @@ export default function OrderDetail() {
       <div className="table-scroll"><table className="sales-table ord-lines">
         <thead><tr>
           {stagesForRole.length > 0 && sent && <th className="sel-col"><input type="checkbox" checked={lines.length > 0 && selected.length === lines.length} onChange={e => setSelected(e.target.checked ? lines.map(l => l.id) : [])} aria-label="Zaznacz wszystkie" /></th>}
-          <th>Produkt</th><th className="num">Na FBA</th><th className="num">Na FBM</th><th className="num">Razem<small className="th-sub">kartony</small></th><th>Surowiec<small className="th-sub">tylko informacja</small></th><th>Etap</th><th>Termin produkcji</th><th>Wykonano<small className="th-sub">kto wykonał</small></th><th title="MM – przesunięcie magazynowe (towar zdjęty ze stanu). Tylko pozycje na FBA.">MM<small className="th-sub">tylko FBA</small></th><th>Magazyn<small className="th-sub">kto przyjął / spakował</small></th>
+          <th>Produkt</th><th className="num">Na FBA</th><th className="num">Na FBM</th><th className="num">Razem<small className="th-sub">kartony</small></th><th>Surowiec<small className="th-sub">tylko informacja</small></th><th>Etap</th><th>Termin produkcji</th><th>Wykonano<small className="th-sub">kto wykonał</small></th><th>Magazyn<small className="th-sub">kto przyjął / spakował</small></th>
         </tr></thead>
         <tbody>{lines.map(l => <tr key={l.id} className={`no-click ${selected.includes(l.id) ? "selected" : ""} ${l.priority ? "urgent" : ""} ${l.problemReason ? "has-problem" : ""}`}>
           {stagesForRole.length > 0 && sent && <td className="sel-col"><input type="checkbox" checked={selected.includes(l.id)} onChange={e => setSelected(s => e.target.checked ? [...s, l.id] : s.filter(x => x !== l.id))} aria-label="Zaznacz pozycję" /></td>}
@@ -353,10 +353,6 @@ export default function OrderDetail() {
             {l.producedBy && <small className="muted">{l.producedBy}</small>}
             {sent && can(["biuro", "produkcja"]) && l.producedQty < l.total && <ProducedButton line={l} />}
           </div></td>
-          <td className="mm-cell">{l.qtyFba > 0 ? <label className={`mm-box ${l.mmDone ? "on" : ""}`} title={l.mmDone ? `MM zrobione${l.mmBy ? ` – ${l.mmBy}` : ""}${l.mmAt ? `, ${fmtDate(l.mmAt, true)}` : ""}` : "Zaznacz, gdy zrobicie przesunięcie magazynowe (towar zdjęty ze stanu)"}>
-            <input type="checkbox" checked={l.mmDone} disabled={!can(["biuro", "magazyn"]) || draft} onChange={e => { const who = requireName(); if (who) setMm.mutate({ lineId: l.id, done: e.target.checked, who }); }} />MM
-            {l.mmDone && l.mmBy && <small>{l.mmBy}</small>}
-          </label> : <span className="muted" title="Pozycja bez ilości na FBA – MM nie dotyczy">—</span>}</td>
           <td className="small-cell">{[l.receivedBy && `przyjął(a): ${l.receivedBy}`, l.packedBy && `spakował(a): ${l.packedBy}`, l.shippedBy && `wysłał(a): ${l.shippedBy}`].filter(Boolean).join(" · ") || <span className="muted">—</span>}</td>
         </tr>)}</tbody>
       </table>{!lines.length && <div className="sc-empty">Brak pozycji. {isBiuro && draft ? "Dodaj produkt powyżej albo kliknij „Dodaj z braków”." : ""}</div>}</div>

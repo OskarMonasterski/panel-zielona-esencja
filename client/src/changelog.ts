@@ -3,10 +3,10 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   { date: "2026-12-01", title: "Wysyłki FBA, stany z Subiekta, kartka dla produkcji", items: [
     "Nowy moduł Wysyłki FBA: plan wyjazdów pon–pt (poniedziałek 2 auta, można dodać auto), orientacyjne zapełnienie palet i licznik spakowanych kartonów.",
-    "Nowa wysyłka: wrzucasz PDF-y FBA i DHL – panel sam łączy pary po numerze wysyłki i odczytuje produkt, kartony, sztuki, magazyn Amazon i MHD; sprawdza, czy etykiety DHL pasują.",
-    "Magazyn: przyciski do etykiet FBA/DHL, wpisywanie spakowanych kartonów, „Brak towaru” z powiadomieniem dla biura, „Auto wyjechało”.",
-    "Zakładki „Do wysłania z zamówień” (część FBA z zamówień) i Archiwum wysyłek.",
-    "Listy przewozowe zniknęły z zamówień – etykiety są tylko w Wysyłkach.",
+    "Wysyłka działa jak zamówienie: klikasz i widzisz listę produktów. Pod każdym produktem wgrywasz etykietę FBA i DHL (PDF), magazyn je drukuje.",
+    "MM przeniesione z zamówień do wysyłek; magazyn odhacza MM, spakowane kartony, „Brak towaru” i „Auto wyjechało” (wysyłka trafia do archiwum).",
+    "„Dodaj z zamówień (FBA)”: część FBA z zamówień wysłanych na produkcję – ile zrobiono i ile jeszcze nie ma w wysyłkach.",
+    "Listy przewozowe i MM zniknęły z zamówień – są teraz w Wysyłkach.",
     "Sprzedaż → Surowce i zakupy: „Wczytaj stany z Subiekta” (plik Excel albo wklejona lista) – za pierwszym razem sprawdzasz pary nazw, potem dopasowują się same.",
     "Kartka dla produkcji: tylko nazwa, EAN, ile zrobić, ile zrobiono, kto i data.",
   ] },

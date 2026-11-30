@@ -300,43 +300,50 @@ export const bugReports = sqliteTable("bugReports", {
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
 });
 
-/** Wysyłka FBA: jeden produkt, jedna para etykiet (FBA + DHL), jeden dzień wyjazdu. */
+/** Wysyłka FBA: jeden wyjazd (dzień) z listą produktów – jak zamówienie. */
 export const shipments = sqliteTable("shipments", {
   id: integer("id").primaryKey({ autoIncrement: true }),
-  fbaId: text("fbaId"),
-  productId: integer("productId"),
-  sku: text("sku"),
-  labelName: text("labelName"),
-  destination: text("destination"),
-  destinationCode: text("destinationCode"),
-  cartons: integer("cartons").notNull().default(0),
-  qtyPerCarton: integer("qtyPerCarton"),
-  totalQty: integer("totalQty").notNull().default(0),
-  cartonWeightKg: real("cartonWeightKg"),
-  bestBefore: text("bestBefore"),
+  title: text("title").notNull(),
   departureDate: text("departureDate").notNull(),
-  status: text("status", { enum: ["zaplanowana", "w_trakcie", "spakowana", "wyslana", "brak"] }).notNull().default("zaplanowana"),
-  packedCartons: integer("packedCartons").notNull().default(0),
-  packedBy: text("packedBy"),
-  packedAt: ts("packedAt"),
-  shippedAt: ts("shippedAt"),
-  problemNote: text("problemNote"),
   notes: text("notes"),
-  fbaFile: text("fbaFile"),
-  fbaFileName: text("fbaFileName"),
-  dhlFile: text("dhlFile"),
-  dhlFileName: text("dhlFileName"),
-  dhlCount: integer("dhlCount"),
-  dhlRefOk: integer("dhlRefOk", { mode: "boolean" }),
   createdBy: text("createdBy"),
+  shippedAt: ts("shippedAt"),
+  shippedBy: text("shippedBy"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
   updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
 });
 
-/** Historia wysyłki (kto co zrobił) – do podglądu i statystyk spakowanych kartonów. */
+/** Produkt w wysyłce: kartony, etykieta FBA i DHL (PDF), MM i spakowane kartony. */
+export const shipmentItems = sqliteTable("shipmentItems", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  shipmentId: integer("shipmentId").notNull(),
+  productId: integer("productId").notNull(),
+  position: integer("position").notNull().default(0),
+  cartons: integer("cartons").notNull().default(0),
+  qtyPerCarton: integer("qtyPerCarton"),
+  totalQty: integer("totalQty").notNull().default(0),
+  fbaFile: text("fbaFile"),
+  fbaFileName: text("fbaFileName"),
+  fbaId: text("fbaId"),
+  destinationCode: text("destinationCode"),
+  dhlFile: text("dhlFile"),
+  dhlFileName: text("dhlFileName"),
+  mmDone: integer("mmDone", { mode: "boolean" }).notNull().default(false),
+  mmBy: text("mmBy"),
+  mmAt: ts("mmAt"),
+  packedCartons: integer("packedCartons").notNull().default(0),
+  packedBy: text("packedBy"),
+  packedAt: ts("packedAt"),
+  problemNote: text("problemNote"),
+  notes: text("notes"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+});
+
+/** Historia wysyłki (kto co zrobił) – także do licznika spakowanych kartonów. */
 export const shipmentEvents = sqliteTable("shipmentEvents", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   shipmentId: integer("shipmentId").notNull(),
+  itemId: integer("itemId"),
   kind: text("kind").notNull(),
   cartons: integer("cartons"),
   who: text("who"),
@@ -345,3 +352,4 @@ export const shipmentEvents = sqliteTable("shipmentEvents", {
   at: ts("at").$defaultFn(() => new Date()),
 });
 export type ShipmentRow = typeof shipments.$inferSelect;
+export type ShipmentItemRow = typeof shipmentItems.$inferSelect;

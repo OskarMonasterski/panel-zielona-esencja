@@ -1,0 +1,199 @@
+import { useMemo, useState } from "react";
+import { Link, useLocation, useParams } from "wouter";
+import { toast } from "sonner";
+import type { inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "../../../server/routers";
+import { trpc } from "@/lib/trpc";
+import { useRole } from "@/hooks/useRole";
+import { SignedAs, usePanelName, useRequireName } from "@/pages/orders/shared";
+import { fmt, longDay, SHIP_STATUS } from "@/pages/Shipments";
+import { AlertOctagon, ArrowLeft, Check, ChevronDown, ChevronUp, FileText, History, Loader2, PackageCheck, Pencil, Plus, Search, Trash2, Truck, Undo2, Upload, X } from "lucide-react";
+
+type Detail = inferRouterOutputs<AppRouter>["shipments"]["get"];
+type Item = Detail["items"][number];
+const fileToB64 = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] ?? ""); r.onerror = rej; r.readAsDataURL(f); });
+
+export default function ShipmentDetail() {
+  const params = useParams<{ id: string }>();
+  const id = Number(params.id);
+  const [, navigate] = useLocation();
+  const { can } = useRole();
+  const isBiuro = can(["biuro"]);
+  const canPack = can(["biuro", "magazyn"]);
+  const [name] = usePanelName();
+  const requireName = useRequireName();
+  const utils = trpc.useUtils();
+  const q = trpc.shipments.get.useQuery({ id }, { enabled: Number.isFinite(id), refetchInterval: 20_000 });
+  const [editTitle, setEditTitle] = useState<string | null>(null);
+  const [editDate, setEditDate] = useState<string | null>(null);
+  const [pool, setPool] = useState(false);
+  const [history, setHistory] = useState(false);
+  const inv = () => utils.shipments.invalidate();
+  const onErr = (e: { message: string }) => toast.error(e.message);
+  const update = trpc.shipments.update.useMutation({ onSuccess: () => { setEditTitle(null); setEditDate(null); inv(); }, onError: onErr });
+  const shipped = trpc.shipments.markShipped.useMutation({ onSuccess: () => { toast.success("Wysyłka wyjechała – jest w archiwum"); inv(); }, onError: onErr });
+  const undo = trpc.shipments.undoShipped.useMutation({ onSuccess: () => { toast.success("Cofnięto wyjazd"); inv(); }, onError: onErr });
+  const remove = trpc.shipments.remove.useMutation({ onSuccess: () => { toast.success("Usunięto wysyłkę"); utils.shipments.invalidate(); navigate("/wysylki"); }, onError: onErr });
+  const s = q.data;
+  if (q.isLoading) return <main className="sales-page"><div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div></main>;
+  if (!s) return <main className="sales-page"><p>Nie znaleziono wysyłki. <Link href="/wysylki">Wróć do listy</Link></p></main>;
+  const sent = s.status === "wyslana";
+  const st = SHIP_STATUS[s.status];
+  const notPacked = s.items.filter(i => i.status !== "spakowana").length;
+  const pct = s.cartons ? Math.round((s.packed / s.cartons) * 100) : 0;
+
+  return <main className="sales-page shipment-detail">
+    <Link href={`/wysylki?dzien=${s.departureDate}`} className="back-link"><ArrowLeft size={14} />Plan wyjazdów</Link>
+    <header className="sales-head">
+      <div>
+        {editTitle !== null ? <div className="title-edit"><input value={editTitle} onChange={e => setEditTitle(e.target.value)} autoFocus onKeyDown={e => { if (e.key === "Enter" && editTitle.trim()) update.mutate({ id, title: editTitle.trim(), who: name || null }); if (e.key === "Escape") setEditTitle(null); }} /><button className="button primary small" onClick={() => editTitle.trim() && update.mutate({ id, title: editTitle.trim(), who: name || null })}>Zapisz</button><button className="sc-chip" onClick={() => setEditTitle(null)}>Anuluj</button></div>
+          : <h1>{s.title} {isBiuro && !sent && <button className="sc-icon-btn" onClick={() => setEditTitle(s.title)} aria-label="Zmień nazwę"><Pencil size={14} /></button>}</h1>}
+        <p><span className={`ship-status ${st.cls}`}>{st.label}</span> · wyjazd: {editDate !== null ? <span className="ship-inline-date"><input type="date" value={editDate} onChange={e => setEditDate(e.target.value)} /><button className="button primary small" disabled={!editDate} onClick={() => update.mutate({ id, departureDate: editDate, who: name || null })}>Zapisz</button><button className="sc-chip" onClick={() => setEditDate(null)}>Anuluj</button></span> : <><b>{longDay(s.departureDate)}</b>{isBiuro && !sent && <button className="link-btn" onClick={() => setEditDate(s.departureDate)}>zmień dzień</button>}</>}{s.createdBy ? ` · założył(a) ${s.createdBy}` : ""}{sent && s.shippedAt ? ` · wyjechała ${new Date(s.shippedAt).toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}${s.shippedBy ? ` (${s.shippedBy})` : ""}` : ""}</p>
+      </div>
+      <div className="sales-head-actions">
+        <SignedAs />
+        {sent ? canPack && <button className="sc-chip" onClick={() => undo.mutate({ id, who: name || null })}><Undo2 size={14} />Cofnij wyjazd</button>
+          : canPack && s.items.length > 0 && <button className="button primary small" onClick={() => { const who = requireName(); if (!who) return; if (notPacked && !window.confirm(`${notPacked} ${notPacked === 1 ? "produkt nie jest" : "produkty nie są"} oznaczone jako spakowane. Oznaczyć całą wysyłkę jako wyjechała?`)) return; shipped.mutate({ id, who }); }}><Truck size={14} />Auto wyjechało</button>}
+        {isBiuro && <button className="sc-chip danger" onClick={() => { if (window.confirm(`Usunąć „${s.title}” razem z etykietami? Tego nie da się cofnąć.`)) remove.mutate({ id, who: name || null }); }}><Trash2 size={14} />Usuń</button>}
+      </div>
+    </header>
+
+    <section className="sc-widget ord-summary">
+      <div className="ord-sum-nums">
+        <div><span>Produkty</span><b>{s.itemCount}</b></div>
+        <div><span>Kartony</span><b>{s.cartons}</b></div>
+        <div><span>Sztuk</span><b>{fmt(s.qty)}</b></div>
+        <div><span>≈ Palety</span><b>{fmt(s.pallets, 1)}</b><small className="prod-ean">limit dnia ≈ {s.limit} ({s.trucks} {s.trucks === 1 ? "auto" : "auta"})</small></div>
+        <div><span>MM zrobione</span><b>{s.mmDone} / {s.itemCount}</b></div>
+      </div>
+      <div className="ship-progress"><span className="ship-mini-bar big"><i style={{ width: `${pct}%` }} /></span><b>Spakowane: {s.packed} / {s.cartons} kartonów ({pct}%)</b></div>
+    </section>
+
+    {isBiuro && !sent && <div className="ord-toolbar"><ItemAdder shipmentId={id} existing={s.items.map(i => i.productId)} /><button className="sc-chip" onClick={() => setPool(true)}><PackageCheck size={14} />Dodaj z zamówień (FBA)</button></div>}
+
+    <section className="sc-widget sales-table-wrap">
+      {s.items.length ? <div className="table-scroll"><table className="sales-table ship-table">
+        <thead><tr><th>Produkt</th><th className="num">Kartony</th><th className="num">Sztuk</th><th>Etykieta FBA</th><th>Etykieta DHL</th><th title="MM – przesunięcie magazynowe">MM</th><th>Spakowano</th><th /></tr></thead>
+        <tbody>{s.items.map(it => <ItemRow key={it.id} it={it} sent={sent} isBiuro={isBiuro} canPack={canPack} />)}</tbody>
+      </table></div> : <div className="sc-empty">Wysyłka jest pusta.{isBiuro ? " Dodaj produkt powyżej (albo „Dodaj z zamówień”), a potem wgraj pod nim etykietę FBA i DHL." : ""}</div>}
+    </section>
+
+    <section className="sc-widget ord-box ord-history">
+      <button className="history-toggle" onClick={() => setHistory(h => !h)}><History size={15} />Historia wysyłki ({s.events.length}){history ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button>
+      {history && <ul className="pc-history">{s.events.map(e => { const it = s.items.find(x => x.id === e.itemId); return <li key={e.id}><History size={13} /><div><b>{e.kind}</b>{it ? ` · ${it.product?.namePl}` : ""}{e.cartons ? ` · ${e.cartons} kart.` : ""}{e.note ? ` · ${e.note}` : ""}<small>{e.who ?? "—"} · {e.at ? new Date(e.at).toLocaleString("pl-PL") : ""}</small></div></li>; })}</ul>}
+    </section>
+    {pool && <PoolDialog shipmentId={id} existing={s.items.map(i => i.productId)} onClose={() => setPool(false)} />}
+  </main>;
+}
+
+function LabelSlot({ it, kind, editable }: { it: Item; kind: "fba" | "dhl"; editable: boolean }) {
+  const utils = trpc.useUtils();
+  const [name] = usePanelName();
+  const set = trpc.shipments.setLabel.useMutation({ onSuccess: r => { toast.success(`Dodano etykietę ${kind.toUpperCase()}`, r.filled ? { description: `Uzupełniono z etykiety: ${r.filled}` } : undefined); utils.shipments.invalidate(); }, onError: e => toast.error(e.message) });
+  const rm = trpc.shipments.removeLabel.useMutation({ onSuccess: () => { toast.success("Usunięto etykietę"); utils.shipments.invalidate(); }, onError: e => toast.error(e.message) });
+  const has = kind === "fba" ? it.hasFba : it.hasDhl;
+  const fileName = kind === "fba" ? it.fbaFileName : it.dhlFileName;
+  const upload = async (f: File) => { if (f.size > 30 * 1024 * 1024) { toast.error("Plik ma ponad 30 MB"); return; } set.mutate({ itemId: it.id, kind, file: { name: f.name, base64: await fileToB64(f) }, who: name || null }); };
+  return <div className="label-slot">
+    {has ? <a className="label-btn" href={`/api/pliki/wysylka/${it.id}/${kind}`} target="_blank" rel="noreferrer" title={fileName ?? ""}><FileText size={14} />{kind.toUpperCase()}</a> : <span className="label-btn missing">brak</span>}
+    {editable && <label className="label-up" title={has ? "Podmień PDF" : "Wgraj PDF"}><Upload size={12} />{has ? "podmień" : "wgraj PDF"}<input type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} /></label>}
+    {editable && has && <button className="label-rm" onClick={() => rm.mutate({ itemId: it.id, kind, who: name || null })} title="Usuń etykietę" aria-label="Usuń etykietę"><X size={11} /></button>}
+    {set.isPending && <Loader2 className="spin" size={13} />}
+    {kind === "fba" && it.fbaId && <small className="prod-ean">{it.fbaId}{it.destinationCode ? ` · ${it.destinationCode}` : ""}</small>}
+  </div>;
+}
+
+function ItemRow({ it, sent, isBiuro, canPack }: { it: Item; sent: boolean; isBiuro: boolean; canPack: boolean }) {
+  const utils = trpc.useUtils();
+  const requireName = useRequireName();
+  const [name] = usePanelName();
+  const inv = () => utils.shipments.invalidate();
+  const onErr = (e: { message: string }) => toast.error(e.message);
+  const [packed, setPacked] = useState<string | null>(null);
+  const [cartons, setCartons] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const pack = trpc.shipments.setPacked.useMutation({ onSuccess: () => { setPacked(null); inv(); }, onError: onErr });
+  const upd = trpc.shipments.updateItem.useMutation({ onSuccess: () => { setCartons(null); inv(); }, onError: onErr });
+  const mm = trpc.shipments.setMm.useMutation({ onSuccess: inv, onError: onErr });
+  const report = trpc.shipments.reportProblem.useMutation({ onSuccess: () => { toast.success("Zgłoszono brak – biuro dostanie powiadomienie"); setProblem(null); inv(); }, onError: onErr });
+  const clear = trpc.shipments.clearProblem.useMutation({ onSuccess: () => { toast.success("Brak rozwiązany"); inv(); }, onError: onErr });
+  const remove = trpc.shipments.removeItem.useMutation({ onSuccess: () => { toast.success("Usunięto produkt z wysyłki"); inv(); }, onError: onErr });
+  const savePacked = (n: number) => { const who = requireName(); if (who) pack.mutate({ itemId: it.id, packed: n, who }); };
+  const editable = isBiuro && !sent;
+  return <>
+    <tr className={`no-click ${it.status === "brak" ? "has-problem" : ""} ${it.status === "spakowana" ? "is-done" : ""}`}>
+      <td><b className="prod-name">{it.product?.namePl ?? "?"}</b><small className="prod-ean">EAN {it.product?.ean}</small>
+        {it.problemNote && <div className="problem-inline small"><AlertOctagon size={12} />Brak: {it.problemNote}{canPack && !sent && <button className="link-btn" onClick={() => clear.mutate({ itemId: it.id, who: name || null })}>rozwiązane</button>}</div>}</td>
+      <td className="num">{editable ? <input className="qty-input" inputMode="numeric" value={cartons ?? String(it.cartons || "")} placeholder="0" onChange={e => setCartons(e.target.value.replace(/\D/g, ""))} onBlur={() => { if (cartons !== null && Number(cartons || 0) !== it.cartons) upd.mutate({ id: it.id, cartons: Number(cartons || 0), who: name || null }); else setCartons(null); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-label="Kartony" /> : <b>{it.cartons}</b>}</td>
+      <td className="num">{fmt(it.totalQty)}<small className="prod-ean">{it.qtyPerCarton ? `${it.qtyPerCarton} szt./karton` : <span className="warn-txt">brak szt./karton</span>}</small></td>
+      <td><LabelSlot it={it} kind="fba" editable={editable} /></td>
+      <td><LabelSlot it={it} kind="dhl" editable={editable} /></td>
+      <td className="mm-cell"><label className={`mm-box ${it.mmDone ? "on" : ""}`} title={it.mmDone ? `MM zrobione${it.mmBy ? ` – ${it.mmBy}` : ""}` : "Zaznacz po zrobieniu MM"}>
+        <input type="checkbox" checked={it.mmDone} disabled={!canPack} onChange={e => { const who = requireName(); if (who) mm.mutate({ itemId: it.id, done: e.target.checked, who }); }} /><span>MM</span>{it.mmDone && it.mmBy && <small>{it.mmBy}</small>}
+      </label></td>
+      <td>{sent ? <span className="small">{it.cartons}/{it.cartons}</span> : canPack ? <div className="ship-pack">
+        <input inputMode="numeric" value={packed ?? String(it.packedCartons)} onChange={e => setPacked(e.target.value.replace(/\D/g, ""))} onBlur={() => { if (packed !== null && Number(packed || 0) !== it.packedCartons) savePacked(Number(packed || 0)); else setPacked(null); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-label="Spakowane kartony" />
+        <span>/ {it.cartons}</span>
+        {it.cartons > 0 && it.packedCartons < it.cartons && <button className="sc-chip tiny" onClick={() => savePacked(it.cartons)}><Check size={12} />Wszystkie</button>}
+        {it.packedCartons >= it.cartons && it.cartons > 0 && <span className="decision ok"><Check size={11} /></span>}
+      </div> : <span className="small">{it.packedCartons}/{it.cartons}</span>}{it.packedBy && it.packedCartons > 0 && <small className="prod-ean">{it.packedBy}</small>}</td>
+      <td className="ship-actions">{!sent && <>
+        {canPack && !it.problemNote && <button className="link-btn danger" onClick={() => setProblem(problem === null ? "" : null)}>brak towaru</button>}
+        {editable && <button className="sc-icon-btn" title="Usuń z wysyłki" onClick={() => { if (window.confirm(`Usunąć ${it.product?.namePl ?? "produkt"} z wysyłki (razem z etykietami)?`)) remove.mutate({ id: it.id, who: name || null }); }}><Trash2 size={14} /></button>}
+      </>}</td>
+    </tr>
+    {problem !== null && <tr className="no-click ship-subrow"><td colSpan={8}><div className="ship-inline"><span>Czego brakuje?</span><input value={problem} onChange={e => setProblem(e.target.value)} placeholder="np. brakuje 3 kartonów, uszkodzone opakowania…" autoFocus /><button className="button primary small danger" disabled={problem.trim().length < 2 || report.isPending} onClick={() => { const who = requireName(); if (who) report.mutate({ itemId: it.id, note: problem.trim(), who }); }}><AlertOctagon size={13} />Zgłoś brak</button><button className="sc-chip" onClick={() => setProblem(null)}>Anuluj</button></div></td></tr>}
+  </>;
+}
+
+function ItemAdder({ shipmentId, existing }: { shipmentId: number; existing: number[] }) {
+  const utils = trpc.useUtils();
+  const [name] = usePanelName();
+  const pq = trpc.products.list.useQuery();
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState<{ id: number; namePl: string; ean: string; cartonQty: number | null } | null>(null);
+  const [cartons, setCartons] = useState("");
+  const add = trpc.shipments.addItems.useMutation({ onSuccess: () => { toast.success("Dodano produkt – teraz wgraj pod nim etykiety"); setPick(null); setQ(""); setCartons(""); utils.shipments.invalidate(); }, onError: e => toast.error(e.message) });
+  const t = q.trim().toLocaleLowerCase("pl-PL");
+  const hits = (pq.data?.products ?? []).filter(p => p.status === "active" && t && `${p.namePl} ${p.nameDe ?? ""} ${p.ean}`.toLocaleLowerCase("pl-PL").includes(t)).slice(0, 12);
+  const n = Math.max(0, Math.round(Number(cartons) || 0));
+  const submit = () => { if (pick) add.mutate({ shipmentId, who: name || null, items: [{ productId: pick.id, cartons: n }] }); };
+  return <div className="line-adder">
+    <div className="pp-wrap">
+      {pick ? <div className="picked"><b>{pick.namePl || pick.ean}</b><small>EAN {pick.ean}</small><button className="sc-icon-btn" onClick={() => setPick(null)} aria-label="Zmień produkt"><X size={13} /></button></div>
+        : <div className="sales-search"><Search size={15} /><input value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Dodaj produkt: wpisz nazwę lub EAN…" /></div>}
+      {open && !pick && hits.length > 0 && <div className="pp-menu">{hits.map(p => <button key={p.id} onMouseDown={() => { setPick({ id: p.id, namePl: p.namePl, ean: p.ean, cartonQty: p.cartonQty }); setOpen(false); }}><span className="pp-name">{p.namePl || "(bez nazwy)"}<small>EAN {p.ean}{p.cartonQty ? ` · ${p.cartonQty} szt./karton` : ""}{existing.includes(p.id) ? " · już jest w tej wysyłce" : ""}</small></span></button>)}</div>}
+    </div>
+    <label>Kartony<input className="qty-input" inputMode="numeric" value={cartons} onChange={e => setCartons(e.target.value.replace(/\D/g, ""))} placeholder="0" onKeyDown={e => { if (e.key === "Enter") submit(); }} /></label>
+    <span className="adder-total">{pick?.cartonQty ? `= ${fmt(n * pick.cartonQty)} szt.` : pick ? "szt./karton: brak w produkcie" : ""}</span>
+    <button className="button primary small" disabled={!pick || add.isPending} onClick={submit}><Plus size={13} />Dodaj</button>
+  </div>;
+}
+
+function PoolDialog({ shipmentId, existing, onClose }: { shipmentId: number; existing: number[]; onClose: () => void }) {
+  const utils = trpc.useUtils();
+  const [name] = usePanelName();
+  const q = trpc.shipments.fbaPool.useQuery();
+  const rows = q.data ?? [];
+  const [sel, setSel] = useState<Record<number, string>>({});
+  const add = trpc.shipments.addItems.useMutation({ onSuccess: () => { toast.success("Dodano produkty do wysyłki"); utils.shipments.invalidate(); onClose(); }, onError: e => toast.error(e.message) });
+  const chosen = useMemo(() => Object.entries(sel).filter(([, v]) => v !== undefined).map(([k, v]) => ({ productId: Number(k), cartons: Math.max(0, Math.round(Number(v) || 0)) })), [sel]);
+  return <div className="modal-backdrop" onClick={onClose}><div className="modal-card wide ship-add" onClick={e => e.stopPropagation()} role="dialog" aria-label="Dodaj z zamówień">
+    <header><h3><PackageCheck size={17} />Dodaj z zamówień – część FBA</h3><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij"><X size={16} /></button></header>
+    <p className="sc-muted small">Produkty z ilością na FBA w zamówieniach wysłanych na produkcję: ile zamówiono, ile zrobiono i ile już jest w wysyłkach. Zaznacz, wpisz kartony i dodaj – etykiety wgrasz potem pod każdym produktem.</p>
+    {q.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : rows.length ? <div className="table-scroll pool-scroll"><table className="sales-table">
+      <thead><tr><th /><th>Produkt</th><th className="num">Na FBA</th><th className="num">Zrobione</th><th className="num">W wysyłkach</th><th className="num">Zostało</th><th>Kartony</th></tr></thead>
+      <tbody>{rows.map(r => { const on = sel[r.productId] !== undefined; return <tr key={r.productId} className="no-click">
+        <td className="sel-col"><input type="checkbox" checked={on} onChange={e => setSel(s => { const n = { ...s }; if (e.target.checked) n[r.productId] = String(r.suggestedCartons ?? ""); else delete n[r.productId]; return n; })} /></td>
+        <td><b className="prod-name">{r.namePl}</b><small className="prod-ean">EAN {r.ean}{existing.includes(r.productId) ? " · już jest w tej wysyłce" : ""} · {r.orders.join(", ")}</small></td>
+        <td className="num">{fmt(r.ordered)}</td><td className="num">{fmt(r.produced)}</td><td className="num">{fmt(r.inShipments)}</td>
+        <td className="num strong">{r.toShip ? fmt(r.toShip) : <span className="decision ok">wszystko</span>}</td>
+        <td>{on ? <input className="qty-input" inputMode="numeric" value={sel[r.productId]} onChange={e => setSel(s => ({ ...s, [r.productId]: e.target.value.replace(/\D/g, "") }))} placeholder="0" /> : <span className="muted small">{r.cartonQty ? `${r.cartonQty} szt./kart.` : ""}</span>}</td>
+      </tr>; })}</tbody>
+    </table></div> : <div className="sc-empty">Brak części FBA w otwartych zamówieniach.</div>}
+    <div className="pc-actions"><span className="pf-optional">{chosen.length ? `Zaznaczone: ${chosen.length}` : ""}</span><button className="sc-chip" onClick={onClose}>Anuluj</button><button className="button primary small" disabled={!chosen.length || add.isPending} onClick={() => add.mutate({ shipmentId, who: name || null, items: chosen })}><Plus size={14} />Dodaj do wysyłki</button></div>
+  </div></div>;
+}
+
+

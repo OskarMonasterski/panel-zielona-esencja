@@ -1,16 +1,15 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, gte, inArray, lte, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import fs from "node:fs";
 import path from "node:path";
-import crypto from "node:crypto";
 import type { Express } from "express";
 import { extractText, getDocumentProxy } from "unpdf";
-import { alerts, orderLines, orders, products, shipmentEvents, shipments, type ShipmentRow } from "../drizzle/schema";
+import { alerts, orderLines, orders, products, shipmentEvents, shipmentItems, shipments, type ShipmentItemRow, type ShipmentRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { dataDir, getDb } from "./db";
 import { getOpt, roleFrom, setOpt, type Role } from "./products";
-import { isoDay, nextWorkday, palletLimit, palletsFor, parseLabelPages, statusFromPacked, type DhlLabel, type FbaLabel } from "./labelsLogic";
+import { isoDay, nextWorkday, palletLimit, palletsFor, parseLabelPages, statusFromPacked } from "./labelsLogic";
 
 async function db() {
   const d = await getDb();
@@ -21,16 +20,18 @@ function requireRole(role: Role, allowed: Role[], what: string) {
   if (!allowed.includes(role)) throw new TRPCError({ code: "FORBIDDEN", message: `Rola „${role}” nie może: ${what}.` });
 }
 const who = z.string().trim().max(80).optional().nullable();
+const whoReq = z.string().trim().min(1, "Wpisz swoje imię w „Podpisujesz się jako”").max(80);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const baseDir = () => path.join(dataDir(), "pliki", "wysylki");
-const tmpDir = () => path.join(baseDir(), "tmp");
+const filesDir = (shipmentId: number) => path.join(dataDir(), "pliki", "wysylki", String(shipmentId));
 const TRANSPORT_KEY = "shipments.transport";
 type Transport = { perTruck: number; mondayTrucks: number; extra: Record<string, number> };
 const getTransport = async (): Promise<Transport> => ({ perTruck: 12, mondayTrucks: 2, extra: {}, ...(await getOpt<Partial<Transport>>(TRANSPORT_KEY, {})) });
+const DOW = ["nd", "pon", "wt", "śr", "czw", "pt", "sob"];
+export const shipmentTitle = (date: string) => { const d = new Date(`${date}T00:00:00`); return `Wysyłka ${DOW[d.getDay()]} ${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`; };
 
-async function logEvent(e: { shipmentId: number; kind: string; cartons?: number | null; who?: string | null; role: Role; note?: string | null }) {
+async function logEvent(e: { shipmentId: number; itemId?: number | null; kind: string; cartons?: number | null; who?: string | null; role: Role; note?: string | null }) {
   const d = await db();
-  await d.insert(shipmentEvents).values({ shipmentId: e.shipmentId, kind: e.kind, cartons: e.cartons ?? null, who: e.who || null, role: e.role, note: e.note ?? null });
+  await d.insert(shipmentEvents).values({ shipmentId: e.shipmentId, itemId: e.itemId ?? null, kind: e.kind, cartons: e.cartons ?? null, who: e.who || null, role: e.role, note: e.note ?? null });
 }
 async function getShipment(id: number) {
   const d = await db();
@@ -38,160 +39,99 @@ async function getShipment(id: number) {
   if (!s) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono wysyłki" });
   return s;
 }
-/** Usuwa pliki tymczasowe starsze niż dzień (porzucone podglądy etykiet). */
-function cleanTmp() {
-  try { for (const f of fs.readdirSync(tmpDir())) { const p = path.join(tmpDir(), f); if (Date.now() - fs.statSync(p).mtimeMs > 86_400_000) fs.unlinkSync(p); } } catch { /* brak folderu */ }
+async function getItem(id: number) {
+  const d = await db();
+  const it = (await d.select().from(shipmentItems).where(eq(shipmentItems.id, id)).limit(1))[0];
+  if (!it) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono pozycji wysyłki" });
+  const s = await getShipment(it.shipmentId);
+  return { it, s };
 }
-const safeTmp = (key: string) => { if (!/^[a-f0-9]{24}\.pdf$/.test(key)) throw new TRPCError({ code: "BAD_REQUEST", message: "Nieprawidłowy plik" }); return path.join(tmpDir(), key); };
+const requireOpen = (s: ShipmentRow) => { if (s.shippedAt) throw new TRPCError({ code: "BAD_REQUEST", message: "Wysyłka już wyjechała – cofnij wyjazd, żeby coś zmienić" }); };
 
-async function readPdfPages(buf: Buffer): Promise<string[]> {
-  const pdf = await getDocumentProxy(new Uint8Array(buf));
-  const { text } = await extractText(pdf, { mergePages: false });
-  return text as string[];
+type Prod = { id: number; namePl: string; nameDe: string | null; ean: string; cartonQty: number | null; cartonsPerPallet: number | null };
+function itemView(it: ShipmentItemRow, p?: Prod) {
+  return { ...it, status: it.problemNote ? "brak" as const : statusFromPacked(it.packedCartons, it.cartons), product: p ? { id: p.id, namePl: p.namePl, nameDe: p.nameDe, ean: p.ean } : null, pallets: palletsFor(it.cartons, p?.cartonsPerPallet), hasFba: !!it.fbaFile, hasDhl: !!it.dhlFile };
+}
+function summary(s: ShipmentRow, items: ReturnType<typeof itemView>[]) {
+  const cartons = items.reduce((a, i) => a + i.cartons, 0);
+  const packed = items.reduce((a, i) => a + Math.min(i.packedCartons, i.cartons), 0);
+  const status = s.shippedAt ? "wyslana" : items.some(i => i.status === "brak") ? "brak" : !items.length || packed === 0 ? "zaplanowana" : packed >= cartons ? "spakowana" : "w_trakcie";
+  return {
+    ...s, status, itemCount: items.length, cartons, packed, qty: items.reduce((a, i) => a + i.totalQty, 0),
+    pallets: items.reduce((a, i) => a + i.pallets, 0), mmDone: items.filter(i => i.mmDone).length, problems: items.filter(i => i.status === "brak").length,
+    labelsMissing: items.filter(i => !i.hasFba || !i.hasDhl).length,
+  };
+}
+async function loadProducts(): Promise<Map<number, Prod>> {
+  const d = await db();
+  const rows = await d.select({ id: products.id, namePl: products.namePl, nameDe: products.nameDe, ean: products.ean, cartonQty: products.cartonQty, cartonsPerPallet: products.cartonsPerPallet }).from(products);
+  return new Map(rows.map(p => [p.id, p]));
+}
+async function summaries(where?: ReturnType<typeof and>) {
+  const d = await db();
+  const list = where ? await d.select().from(shipments).where(where).orderBy(asc(shipments.departureDate), asc(shipments.id)) : await d.select().from(shipments).orderBy(asc(shipments.departureDate));
+  if (!list.length) return [];
+  const items = await d.select().from(shipmentItems).where(inArray(shipmentItems.shipmentId, list.map(s => s.id)));
+  const prods = await loadProducts();
+  return list.map(s => summary(s, items.filter(i => i.shipmentId === s.id).map(i => itemView(i, prods.get(i.productId)))));
 }
 
 export function registerShipmentFileRoutes(app: Express) {
-  app.get("/api/pliki/wysylka/:id/:kind", async (req, res) => {
+  app.get("/api/pliki/wysylka/:itemId/:kind", async (req, res) => {
     try {
-      const id = Number(req.params.id); const kind = req.params.kind;
+      const id = Number(req.params.itemId); const kind = req.params.kind;
       if (!Number.isFinite(id) || (kind !== "fba" && kind !== "dhl")) { res.status(400).end(); return; }
-      const s = await getShipment(id);
-      const key = kind === "fba" ? s.fbaFile : s.dhlFile;
-      const name = kind === "fba" ? s.fbaFileName : s.dhlFileName;
+      const { it } = await getItem(id);
+      const key = kind === "fba" ? it.fbaFile : it.dhlFile;
+      const name = kind === "fba" ? it.fbaFileName : it.dhlFileName;
       if (!key) { res.status(404).send("Brak pliku"); return; }
-      const file = path.join(baseDir(), String(id), path.basename(key));
+      const file = path.join(filesDir(it.shipmentId), path.basename(key));
       if (!fs.existsSync(file)) { res.status(404).send("Plik nie istnieje"); return; }
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `${req.query.pobierz ? "attachment" : "inline"}; filename*=UTF-8''${encodeURIComponent(name || `${kind}.pdf`)}`);
+      res.setHeader("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(name || `${kind}.pdf`)}`);
       fs.createReadStream(file).pipe(res);
     } catch { res.status(404).end(); }
   });
 }
 
-function shipmentView(s: ShipmentRow, prod?: { id: number; namePl: string; nameDe: string | null; ean: string; cartonsPerPallet: number | null } | null) {
-  return {
-    ...s,
-    product: prod ? { id: prod.id, namePl: prod.namePl, nameDe: prod.nameDe, ean: prod.ean } : null,
-    pallets: palletsFor(s.cartons, prod?.cartonsPerPallet),
-    hasFba: !!s.fbaFile, hasDhl: !!s.dhlFile,
-  };
-}
-
-const itemInput = z.object({
-  fbaTmp: z.string().nullable().optional(), fbaName: z.string().max(200).nullable().optional(),
-  dhlTmp: z.string().nullable().optional(), dhlName: z.string().max(200).nullable().optional(),
-  fbaId: z.string().max(20).nullable().optional(), productId: z.number().int().positive().nullable().optional(),
-  sku: z.string().max(60).nullable().optional(), labelName: z.string().max(200).nullable().optional(),
-  destination: z.string().max(200).nullable().optional(), destinationCode: z.string().max(10).nullable().optional(),
-  cartons: z.number().int().min(1).max(5000), qtyPerCarton: z.number().int().min(0).max(100000).nullable().optional(),
-  weightKg: z.number().min(0).max(1000).nullable().optional(), bestBefore: z.string().max(20).nullable().optional(),
-  dhlCount: z.number().int().nullable().optional(), dhlRefOk: z.boolean().nullable().optional(),
-  departureDate: day, rememberSku: z.boolean().optional(), notes: z.string().max(500).nullable().optional(),
-});
-
 export const shipmentsRouter = router({
-  /** Odczyt etykiet: można wrzucić wiele PDF-ów naraz – pary FBA + DHL łączą się po numerze wysyłki. */
-  parseLabels: protectedProcedure.input(z.object({ files: z.array(z.object({ name: z.string().max(200), base64: z.string().max(40_000_000) })).min(1).max(40) })).mutation(async ({ ctx, input }) => {
-    requireRole(roleFrom(ctx.req), ["biuro"], "dodawać wysyłek");
-    cleanTmp();
-    fs.mkdirSync(tmpDir(), { recursive: true });
-    const d = await db();
-    const prods = await d.select().from(products);
-    const existing = await d.select({ fbaId: shipments.fbaId, id: shipments.id, departureDate: shipments.departureDate }).from(shipments);
-    const groups = new Map<string, { fbaId: string | null; fba?: FbaLabel & { tmp: string; name: string }; dhl?: Omit<DhlLabel, "refs"> & { tmp: string; name: string; refsOk: boolean } }>();
-    const unknown: string[] = [];
-    let n = 0;
-    for (const f of input.files) {
-      const buf = Buffer.from(f.base64, "base64");
-      if (buf.subarray(0, 4).toString() !== "%PDF") { unknown.push(`${f.name} – to nie jest PDF`); continue; }
-      let parsed;
-      try { parsed = parseLabelPages(await readPdfPages(buf)); } catch { unknown.push(`${f.name} – nie udało się odczytać PDF`); continue; }
-      if (parsed.kind === "unknown") { unknown.push(`${f.name} – nie wygląda na etykietę FBA ani DHL`); continue; }
-      const tmp = `${crypto.randomBytes(12).toString("hex")}.pdf`;
-      fs.writeFileSync(path.join(tmpDir(), tmp), buf);
-      const key = parsed.fbaId ?? `bez-numeru-${n++}`;
-      const g = groups.get(key) ?? { fbaId: parsed.fbaId };
-      if (parsed.kind === "fba") g.fba = { ...parsed, tmp, name: f.name };
-      else { const { refs, ...rest } = parsed; g.dhl = { ...rest, tmp, name: f.name, refsOk: refs.length > 0 && refs.every(r => r.startsWith(parsed.fbaId ?? "#")) }; }
-      groups.set(key, g);
-    }
-    const items = Array.from(groups.values()).map(g => {
-      const sku = g.fba?.sku ?? null;
-      const match = sku ? prods.find(p => p.fbaSku === sku) ?? prods.find(p => p.ean === sku) ?? (g.fba?.ean ? prods.find(p => p.ean === g.fba!.ean) : undefined) : undefined;
-      const warnings: string[] = [];
-      if (!g.fba) warnings.push("Brak etykiety FBA – dodaj PDF z Amazona (z numerem wysyłki i liczbą kartonów).");
-      if (!g.dhl) warnings.push("Brak etykiety DHL.");
-      if (g.fba && g.dhl && g.dhl.count !== g.fba.cartons) warnings.push(`Liczba etykiet DHL (${g.dhl.count}) różni się od liczby kartonów (${g.fba.cartons}).`);
-      if (g.dhl && !g.dhl.refsOk) warnings.push("Etykiety DHL mają inny numer wysyłki niż FBA.");
-      if (g.fba && g.dhl && g.fba.weightKg && g.dhl.weightKg && Math.abs(g.fba.weightKg - g.dhl.weightKg) > 1) warnings.push(`Waga kartonu różni się: FBA ${g.fba.weightKg} kg, DHL ${g.dhl.weightKg} kg.`);
-      const dup = g.fbaId ? existing.find(e => e.fbaId === g.fbaId) : undefined;
-      if (dup) warnings.push(`Ta wysyłka już jest w panelu (wyjazd ${dup.departureDate}).`);
-      return {
-        fbaId: g.fbaId, duplicate: !!dup,
-        fba: g.fba ? { tmp: g.fba.tmp, name: g.fba.name, cartons: g.fba.cartons, qtyPerCarton: g.fba.qtyPerCarton, sku: g.fba.sku, labelName: g.fba.labelName, destination: g.fba.destination, destinationCode: g.fba.destinationCode, weightKg: g.fba.weightKg, bestBefore: g.fba.bestBefore } : null,
-        dhl: g.dhl ? { tmp: g.dhl.tmp, name: g.dhl.name, count: g.dhl.count, destination: g.dhl.destination, refsOk: g.dhl.refsOk } : null,
-        product: match ? { id: match.id, namePl: match.namePl, ean: match.ean } : null,
-        warnings,
-      };
-    });
-    return { items, unknown, suggestedDate: nextWorkday(new Date()) };
-  }),
-
-  create: protectedProcedure.input(z.object({ items: z.array(itemInput).min(1).max(40), who })).mutation(async ({ ctx, input }) => {
-    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "dodawać wysyłek");
-    const d = await db();
-    const ids: number[] = [];
-    for (const it of input.items) {
-      const res = await d.insert(shipments).values({
-        fbaId: it.fbaId ?? null, productId: it.productId ?? null, sku: it.sku ?? null, labelName: it.labelName ?? null,
-        destination: it.destination ?? null, destinationCode: it.destinationCode ?? null, cartons: it.cartons, qtyPerCarton: it.qtyPerCarton ?? null,
-        totalQty: it.cartons * (it.qtyPerCarton ?? 0), cartonWeightKg: it.weightKg ?? null, bestBefore: it.bestBefore ?? null,
-        departureDate: it.departureDate, dhlCount: it.dhlCount ?? null, dhlRefOk: it.dhlRefOk ?? null, notes: it.notes ?? null, createdBy: input.who || null,
-      }).returning({ id: shipments.id });
-      const id = res[0].id; ids.push(id);
-      const dir = path.join(baseDir(), String(id)); fs.mkdirSync(dir, { recursive: true });
-      const patch: Partial<ShipmentRow> = {};
-      for (const kind of ["fba", "dhl"] as const) {
-        const tmp = kind === "fba" ? it.fbaTmp : it.dhlTmp;
-        if (!tmp) continue;
-        const src = safeTmp(tmp);
-        if (!fs.existsSync(src)) continue;
-        const key = `${kind}-${Date.now()}.pdf`;
-        fs.renameSync(src, path.join(dir, key));
-        if (kind === "fba") Object.assign(patch, { fbaFile: key, fbaFileName: it.fbaName ?? "etykiety-fba.pdf" });
-        else Object.assign(patch, { dhlFile: key, dhlFileName: it.dhlName ?? "etykiety-dhl.pdf" });
-      }
-      if (Object.keys(patch).length) await d.update(shipments).set(patch).where(eq(shipments.id, id));
-      if (it.rememberSku && it.productId && it.sku) await d.update(products).set({ fbaSku: it.sku }).where(eq(products.id, it.productId));
-      await logEvent({ shipmentId: id, kind: "utworzono", cartons: it.cartons, who: input.who, role, note: `wyjazd ${it.departureDate}` });
-    }
-    return { ids };
-  }),
-
-  /** Tydzień (lub zakres) dni wyjazdu z wysyłkami, limitami aut i licznikami kartonów. */
+  /** Tydzień: dni wyjazdu z limitem aut i wysyłkami (każda wysyłka to lista produktów). */
   week: protectedProcedure.input(z.object({ from: day, to: day })).query(async ({ input }) => {
-    const d = await db();
-    const rows = await d.select().from(shipments).where(and(gte(shipments.departureDate, input.from), lte(shipments.departureDate, input.to))).orderBy(asc(shipments.departureDate), asc(shipments.id));
-    const prods = await d.select({ id: products.id, namePl: products.namePl, nameDe: products.nameDe, ean: products.ean, cartonsPerPallet: products.cartonsPerPallet }).from(products);
-    const byId = new Map(prods.map(p => [p.id, p]));
+    const list = await summaries(and(gte(shipments.departureDate, input.from), lte(shipments.departureDate, input.to)));
     const tr = await getTransport();
-    const list = rows.map(s => shipmentView(s, s.productId ? byId.get(s.productId) : null));
     const days: Array<{ date: string; trucks: number; limit: number; pallets: number; cartons: number; packed: number; count: number; problems: number; shipped: number }> = [];
     for (let dt = new Date(`${input.from}T00:00:00`); isoDay(dt) <= input.to; dt.setDate(dt.getDate() + 1)) {
       if (dt.getDay() === 0 || dt.getDay() === 6) continue;
-      const iso = isoDay(dt); const items = list.filter(s => s.departureDate === iso);
+      const iso = isoDay(dt); const sh = list.filter(s => s.departureDate === iso);
       const { trucks, limit } = palletLimit(iso, tr);
-      days.push({ date: iso, trucks, limit, pallets: items.reduce((a, s) => a + s.pallets, 0), cartons: items.reduce((a, s) => a + s.cartons, 0), packed: items.reduce((a, s) => a + Math.min(s.packedCartons, s.cartons), 0), count: items.length, problems: items.filter(s => s.status === "brak").length, shipped: items.filter(s => s.status === "wyslana").length });
+      days.push({ date: iso, trucks, limit, pallets: sh.reduce((a, s) => a + s.pallets, 0), cartons: sh.reduce((a, s) => a + s.cartons, 0), packed: sh.reduce((a, s) => a + s.packed, 0), count: sh.length, problems: sh.reduce((a, s) => a + s.problems, 0), shipped: sh.filter(s => s.status === "wyslana").length });
     }
     return { days, shipments: list, transport: tr };
   }),
 
-  /** Zaległe: wysyłki z minionych dni, które nie wyjechały (żeby nic nie zginęło). */
   overdue: protectedProcedure.query(async () => {
-    const d = await db();
     const today = isoDay(new Date());
-    const rows = await d.select().from(shipments).where(and(lte(shipments.departureDate, today), ne(shipments.status, "wyslana"))).orderBy(asc(shipments.departureDate));
-    return rows.filter(r => r.departureDate < today).map(r => ({ id: r.id, departureDate: r.departureDate, labelName: r.labelName, fbaId: r.fbaId, status: r.status }));
+    return (await summaries(and(lte(shipments.departureDate, today), isNull(shipments.shippedAt)))).filter(s => s.departureDate < today).map(s => ({ id: s.id, title: s.title, departureDate: s.departureDate }));
+  }),
+
+  archive: protectedProcedure.input(z.object({ q: z.string().max(100).optional() })).query(async ({ input }) => {
+    const d = await db();
+    const list = (await summaries()).filter(s => s.status === "wyslana").sort((a, b) => b.departureDate.localeCompare(a.departureDate));
+    const t = (input.q ?? "").trim().toLocaleLowerCase("pl-PL");
+    if (!t) return list.slice(0, 300);
+    const items = await d.select().from(shipmentItems).where(inArray(shipmentItems.shipmentId, list.map(s => s.id).concat(0)));
+    const prods = await loadProducts();
+    return list.filter(s => `${s.title} ${s.departureDate} ${items.filter(i => i.shipmentId === s.id).map(i => { const p = prods.get(i.productId); return `${p?.namePl ?? ""} ${p?.ean ?? ""} ${i.fbaId ?? ""}`; }).join(" ")}`.toLocaleLowerCase("pl-PL").includes(t)).slice(0, 300);
+  }),
+
+  get: protectedProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ input }) => {
+    const d = await db();
+    const s = await getShipment(input.id);
+    const prods = await loadProducts();
+    const items = (await d.select().from(shipmentItems).where(eq(shipmentItems.shipmentId, s.id)).orderBy(asc(shipmentItems.position), asc(shipmentItems.id))).map(i => itemView(i, prods.get(i.productId)));
+    const events = await d.select().from(shipmentEvents).where(eq(shipmentEvents.shipmentId, s.id)).orderBy(desc(shipmentEvents.at)).limit(200);
+    const { limit, trucks } = palletLimit(s.departureDate, await getTransport());
+    return { ...summary(s, items), items, events, limit, trucks };
   }),
 
   stats: protectedProcedure.query(async () => {
@@ -204,47 +144,171 @@ export const shipmentsRouter = router({
     return { today: sum(today), week: sum(week), month: sum(month) };
   }),
 
-  history: protectedProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ input }) => {
+  create: protectedProcedure.input(z.object({ departureDate: day.optional(), title: z.string().trim().max(120).optional(), who })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "zakładać wysyłek");
     const d = await db();
-    return d.select().from(shipmentEvents).where(eq(shipmentEvents.shipmentId, input.id)).orderBy(desc(shipmentEvents.at)).limit(100);
+    const date = input.departureDate ?? nextWorkday(new Date());
+    const res = await d.insert(shipments).values({ title: input.title || shipmentTitle(date), departureDate: date, createdBy: input.who || null }).returning({ id: shipments.id });
+    await logEvent({ shipmentId: res[0].id, kind: "utworzono", who: input.who, role, note: `wyjazd ${date}` });
+    return { id: res[0].id };
   }),
 
-  /** Archiwum: wysłane, najnowsze na górze. */
-  archive: protectedProcedure.input(z.object({ q: z.string().max(100).optional() })).query(async ({ input }) => {
-    const d = await db();
-    const rows = await d.select().from(shipments).where(eq(shipments.status, "wyslana")).orderBy(desc(shipments.departureDate), desc(shipments.id)).limit(500);
-    const prods = await d.select({ id: products.id, namePl: products.namePl, nameDe: products.nameDe, ean: products.ean, cartonsPerPallet: products.cartonsPerPallet }).from(products);
-    const byId = new Map(prods.map(p => [p.id, p]));
-    const t = (input.q ?? "").trim().toLocaleLowerCase("pl-PL");
-    return rows.map(s => shipmentView(s, s.productId ? byId.get(s.productId) : null)).filter(s => !t || `${s.product?.namePl ?? ""} ${s.labelName ?? ""} ${s.fbaId ?? ""} ${s.product?.ean ?? ""} ${s.destination ?? ""}`.toLocaleLowerCase("pl-PL").includes(t));
-  }),
-
-  /** Magazyn wpisuje, ile kartonów spakował (można partiami). */
-  setPacked: protectedProcedure.input(z.object({ id: z.number().int().positive(), packed: z.number().int().min(0).max(5000), who: z.string().trim().min(1, "Wpisz swoje imię w „Podpisujesz się jako”").max(80) })).mutation(async ({ ctx, input }) => {
-    const role = roleFrom(ctx.req); requireRole(role, ["biuro", "magazyn"], "pakować wysyłek");
+  update: protectedProcedure.input(z.object({ id: z.number().int().positive(), title: z.string().trim().min(1).max(120).optional(), departureDate: day.optional(), notes: z.string().max(2000).nullable().optional(), who })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "zmieniać wysyłek");
     const d = await db();
     const s = await getShipment(input.id);
-    if (s.status === "wyslana") throw new TRPCError({ code: "BAD_REQUEST", message: "Wysyłka już wyjechała" });
-    const packed = Math.min(input.packed, s.cartons);
-    const status = statusFromPacked(packed, s.cartons);
-    await d.update(shipments).set({ packedCartons: packed, status, packedBy: input.who, packedAt: status === "spakowana" ? new Date() : s.packedAt, problemNote: null }).where(eq(shipments.id, s.id));
-    const delta = packed - Math.min(s.packedCartons, s.cartons);
-    if (delta !== 0) await logEvent({ shipmentId: s.id, kind: "spakowano", cartons: delta, who: input.who, role, note: `${packed}/${s.cartons} kart.` });
-    return { status };
+    const patch: Partial<ShipmentRow> = {};
+    if (input.title) patch.title = input.title;
+    if (input.notes !== undefined) patch.notes = input.notes;
+    if (input.departureDate && input.departureDate !== s.departureDate) {
+      patch.departureDate = input.departureDate;
+      if (s.title === shipmentTitle(s.departureDate) && !input.title) patch.title = shipmentTitle(input.departureDate);
+    }
+    await d.update(shipments).set(patch).where(eq(shipments.id, s.id));
+    if (patch.departureDate) await logEvent({ shipmentId: s.id, kind: "zmieniono dzień wyjazdu", who: input.who, role, note: `${s.departureDate} → ${patch.departureDate}` });
+    return { ok: true };
   }),
 
-  /** Auto wyjechało: wszystkie spakowane z danego dnia (albo wybrane) dostają status „wysłana”. */
-  markShipped: protectedProcedure.input(z.object({ ids: z.array(z.number().int().positive()).min(1).max(200), who: z.string().trim().min(1, "Wpisz swoje imię w „Podpisujesz się jako”").max(80) })).mutation(async ({ ctx, input }) => {
+  remove: protectedProcedure.input(z.object({ id: z.number().int().positive(), who })).mutation(async ({ ctx, input }) => {
+    requireRole(roleFrom(ctx.req), ["biuro"], "usuwać wysyłek");
+    const d = await db();
+    const s = await getShipment(input.id);
+    await d.delete(shipmentItems).where(eq(shipmentItems.shipmentId, s.id));
+    await d.delete(shipmentEvents).where(eq(shipmentEvents.shipmentId, s.id));
+    await d.delete(shipments).where(eq(shipments.id, s.id));
+    try { fs.rmSync(filesDir(s.id), { recursive: true, force: true }); } catch { /* */ }
+    return { ok: true };
+  }),
+
+  addItems: protectedProcedure.input(z.object({ shipmentId: z.number().int().positive(), items: z.array(z.object({ productId: z.number().int().positive(), cartons: z.number().int().min(0).max(5000), qtyPerCarton: z.number().int().min(0).max(100000).nullable().optional() })).min(1).max(200), who })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "dodawać produktów do wysyłki");
+    const d = await db();
+    const s = await getShipment(input.shipmentId); requireOpen(s);
+    const prods = await loadProducts();
+    const existing = await d.select().from(shipmentItems).where(eq(shipmentItems.shipmentId, s.id));
+    let pos = existing.reduce((m, i) => Math.max(m, i.position), -1) + 1;
+    for (const it of input.items) {
+      const qpc = it.qtyPerCarton ?? prods.get(it.productId)?.cartonQty ?? null;
+      await d.insert(shipmentItems).values({ shipmentId: s.id, productId: it.productId, cartons: it.cartons, qtyPerCarton: qpc, totalQty: it.cartons * (qpc ?? 0), position: pos++ });
+      await logEvent({ shipmentId: s.id, kind: "dodano produkt", cartons: it.cartons, who: input.who, role, note: prods.get(it.productId)?.namePl ?? null });
+    }
+    return { ok: true };
+  }),
+
+  updateItem: protectedProcedure.input(z.object({ id: z.number().int().positive(), cartons: z.number().int().min(0).max(5000).optional(), qtyPerCarton: z.number().int().min(0).max(100000).nullable().optional(), notes: z.string().max(500).nullable().optional(), who })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "zmieniać pozycji wysyłki");
+    const d = await db();
+    const { it, s } = await getItem(input.id); requireOpen(s);
+    const cartons = input.cartons ?? it.cartons; const qpc = input.qtyPerCarton !== undefined ? input.qtyPerCarton : it.qtyPerCarton;
+    await d.update(shipmentItems).set({ cartons, qtyPerCarton: qpc, totalQty: cartons * (qpc ?? 0), notes: input.notes !== undefined ? input.notes : it.notes, packedCartons: Math.min(it.packedCartons, cartons) }).where(eq(shipmentItems.id, it.id));
+    return { ok: true };
+  }),
+
+  removeItem: protectedProcedure.input(z.object({ id: z.number().int().positive(), who })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "usuwać pozycji wysyłki");
+    const d = await db();
+    const { it, s } = await getItem(input.id); requireOpen(s);
+    for (const f of [it.fbaFile, it.dhlFile]) if (f) { try { fs.unlinkSync(path.join(filesDir(s.id), path.basename(f))); } catch { /* */ } }
+    await d.delete(shipmentItems).where(eq(shipmentItems.id, it.id));
+    await logEvent({ shipmentId: s.id, kind: "usunięto produkt", who: input.who, role });
+    return { ok: true };
+  }),
+
+  /** Etykieta (PDF) pod produktem: FBA albo DHL. Z FBA uzupełnia się sama liczba kartonów, jeśli jeszcze jej nie wpisano. */
+  setLabel: protectedProcedure.input(z.object({ itemId: z.number().int().positive(), kind: z.enum(["fba", "dhl"]), file: z.object({ name: z.string().max(200), base64: z.string().max(40_000_000) }), who })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "dodawać etykiet");
+    const d = await db();
+    const { it, s } = await getItem(input.itemId);
+    const buf = Buffer.from(input.file.base64, "base64");
+    if (buf.subarray(0, 4).toString() !== "%PDF") throw new TRPCError({ code: "BAD_REQUEST", message: "To nie jest plik PDF" });
+    fs.mkdirSync(filesDir(s.id), { recursive: true });
+    const key = `${input.kind}-${it.id}-${Date.now()}.pdf`;
+    fs.writeFileSync(path.join(filesDir(s.id), key), buf);
+    const old = input.kind === "fba" ? it.fbaFile : it.dhlFile;
+    if (old) { try { fs.unlinkSync(path.join(filesDir(s.id), path.basename(old))); } catch { /* */ } }
+    const patch: Partial<ShipmentItemRow> = input.kind === "fba" ? { fbaFile: key, fbaFileName: input.file.name } : { dhlFile: key, dhlFileName: input.file.name };
+    let filled: string | null = null;
+    if (input.kind === "fba") {
+      try {
+        const pdf = await getDocumentProxy(new Uint8Array(buf));
+        const { text } = await extractText(pdf, { mergePages: false });
+        const p = parseLabelPages(text as string[]);
+        if (p.kind === "fba") {
+          Object.assign(patch, { fbaId: p.fbaId, destinationCode: p.destinationCode });
+          if (!it.cartons) { const qpc = it.qtyPerCarton ?? p.qtyPerCarton; Object.assign(patch, { cartons: p.cartons, qtyPerCarton: qpc, totalQty: p.cartons * (qpc ?? 0) }); filled = `${p.cartons} kart.`; }
+        }
+      } catch { /* etykieta i tak się zapisze */ }
+    }
+    await d.update(shipmentItems).set(patch).where(eq(shipmentItems.id, it.id));
+    await logEvent({ shipmentId: s.id, itemId: it.id, kind: `etykieta ${input.kind.toUpperCase()}`, who: input.who, role, note: input.file.name });
+    return { ok: true, filled };
+  }),
+
+  removeLabel: protectedProcedure.input(z.object({ itemId: z.number().int().positive(), kind: z.enum(["fba", "dhl"]), who })).mutation(async ({ ctx, input }) => {
+    requireRole(roleFrom(ctx.req), ["biuro"], "usuwać etykiet");
+    const d = await db();
+    const { it, s } = await getItem(input.itemId);
+    const old = input.kind === "fba" ? it.fbaFile : it.dhlFile;
+    if (old) { try { fs.unlinkSync(path.join(filesDir(s.id), path.basename(old))); } catch { /* */ } }
+    await d.update(shipmentItems).set(input.kind === "fba" ? { fbaFile: null, fbaFileName: null, fbaId: null, destinationCode: null } : { dhlFile: null, dhlFileName: null }).where(eq(shipmentItems.id, it.id));
+    return { ok: true };
+  }),
+
+  setPacked: protectedProcedure.input(z.object({ itemId: z.number().int().positive(), packed: z.number().int().min(0).max(5000), who: whoReq })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro", "magazyn"], "pakować wysyłek");
+    const d = await db();
+    const { it, s } = await getItem(input.itemId); requireOpen(s);
+    const packed = Math.min(input.packed, it.cartons);
+    await d.update(shipmentItems).set({ packedCartons: packed, packedBy: input.who, packedAt: packed >= it.cartons ? new Date() : it.packedAt, problemNote: null }).where(eq(shipmentItems.id, it.id));
+    const delta = packed - Math.min(it.packedCartons, it.cartons);
+    if (delta) await logEvent({ shipmentId: s.id, itemId: it.id, kind: "spakowano", cartons: delta, who: input.who, role, note: `${packed}/${it.cartons} kart.` });
+    return { status: statusFromPacked(packed, it.cartons) };
+  }),
+
+  /** MM (przesunięcie magazynowe) – przeniesione z zamówień: odhacza magazyn przy wysyłce. */
+  setMm: protectedProcedure.input(z.object({ itemId: z.number().int().positive(), done: z.boolean(), who: whoReq })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro", "magazyn"], "oznaczać MM");
+    const d = await db();
+    const { it, s } = await getItem(input.itemId);
+    await d.update(shipmentItems).set({ mmDone: input.done, mmBy: input.done ? input.who : null, mmAt: input.done ? new Date() : null }).where(eq(shipmentItems.id, it.id));
+    await logEvent({ shipmentId: s.id, itemId: it.id, kind: input.done ? "MM zrobione" : "MM cofnięte", who: input.who, role });
+    return { ok: true };
+  }),
+
+  reportProblem: protectedProcedure.input(z.object({ itemId: z.number().int().positive(), note: z.string().trim().min(2, "Napisz, czego brakuje").max(300), who: whoReq })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro", "magazyn"], "zgłaszać braków");
+    const d = await db();
+    const { it, s } = await getItem(input.itemId);
+    await d.update(shipmentItems).set({ problemNote: input.note }).where(eq(shipmentItems.id, it.id));
+    await logEvent({ shipmentId: s.id, itemId: it.id, kind: "brak towaru", who: input.who, role, note: input.note });
+    const p = (await d.select().from(products).where(eq(products.id, it.productId)).limit(1))[0];
+    await d.insert(alerts).values({ dedupeKey: `ship-problem-${it.id}-${Date.now()}`, kind: "problem", severity: "high", title: `Brak towaru do wysyłki: ${p?.namePl ?? "produkt"}`, body: `Zgłosił(a) ${input.who}: ${input.note} · ${s.title} · ${it.cartons} kart.`, ean: p?.ean ?? null, day: isoDay(new Date()) }).onConflictDoNothing();
+    return { ok: true };
+  }),
+
+  clearProblem: protectedProcedure.input(z.object({ itemId: z.number().int().positive(), who })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro", "magazyn"], "zamykać braków");
+    const d = await db();
+    const { it, s } = await getItem(input.itemId);
+    await d.update(shipmentItems).set({ problemNote: null }).where(eq(shipmentItems.id, it.id));
+    await logEvent({ shipmentId: s.id, itemId: it.id, kind: "brak rozwiązany", who: input.who, role });
+    return { ok: true };
+  }),
+
+  /** Auto wyjechało: cała wysyłka trafia do archiwum (wszystkie kartony liczą się jako spakowane). */
+  markShipped: protectedProcedure.input(z.object({ id: z.number().int().positive(), who: whoReq })).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireRole(role, ["biuro", "magazyn"], "oznaczać wyjazdu");
     const d = await db();
-    const rows = await d.select().from(shipments).where(inArray(shipments.id, input.ids));
-    for (const s of rows) {
-      if (s.status === "wyslana") continue;
-      const extra = s.cartons - Math.min(s.packedCartons, s.cartons);
-      await d.update(shipments).set({ status: "wyslana", shippedAt: new Date(), packedCartons: s.cartons, packedAt: s.packedAt ?? new Date(), packedBy: s.packedBy ?? input.who, problemNote: null }).where(eq(shipments.id, s.id));
-      if (extra > 0) await logEvent({ shipmentId: s.id, kind: "spakowano", cartons: extra, who: input.who, role, note: "przy wyjeździe" });
-      await logEvent({ shipmentId: s.id, kind: "wyjechało", cartons: s.cartons, who: input.who, role });
+    const s = await getShipment(input.id); requireOpen(s);
+    for (const it of await d.select().from(shipmentItems).where(eq(shipmentItems.shipmentId, s.id))) {
+      const extra = it.cartons - Math.min(it.packedCartons, it.cartons);
+      if (extra > 0) {
+        await d.update(shipmentItems).set({ packedCartons: it.cartons, packedBy: it.packedBy ?? input.who, packedAt: new Date() }).where(eq(shipmentItems.id, it.id));
+        await logEvent({ shipmentId: s.id, itemId: it.id, kind: "spakowano", cartons: extra, who: input.who, role, note: "przy wyjeździe" });
+      }
     }
+    await d.update(shipments).set({ shippedAt: new Date(), shippedBy: input.who }).where(eq(shipments.id, s.id));
+    await logEvent({ shipmentId: s.id, kind: "wyjechało", who: input.who, role });
     return { ok: true };
   }),
 
@@ -252,77 +316,8 @@ export const shipmentsRouter = router({
     const role = roleFrom(ctx.req); requireRole(role, ["biuro", "magazyn"], "cofać wyjazdu");
     const d = await db();
     const s = await getShipment(input.id);
-    await d.update(shipments).set({ status: "spakowana", shippedAt: null }).where(eq(shipments.id, s.id));
+    await d.update(shipments).set({ shippedAt: null, shippedBy: null }).where(eq(shipments.id, s.id));
     await logEvent({ shipmentId: s.id, kind: "cofnięto wyjazd", who: input.who, role });
-    return { ok: true };
-  }),
-
-  reportProblem: protectedProcedure.input(z.object({ id: z.number().int().positive(), note: z.string().trim().min(2, "Napisz, czego brakuje").max(300), who: z.string().trim().min(1, "Wpisz swoje imię w „Podpisujesz się jako”").max(80) })).mutation(async ({ ctx, input }) => {
-    const role = roleFrom(ctx.req); requireRole(role, ["biuro", "magazyn"], "zgłaszać braków");
-    const d = await db();
-    const s = await getShipment(input.id);
-    await d.update(shipments).set({ status: "brak", problemNote: input.note }).where(eq(shipments.id, s.id));
-    await logEvent({ shipmentId: s.id, kind: "brak towaru", who: input.who, role, note: input.note });
-    const p = s.productId ? (await d.select().from(products).where(eq(products.id, s.productId)).limit(1))[0] : undefined;
-    await d.insert(alerts).values({ dedupeKey: `ship-problem-${s.id}-${Date.now()}`, kind: "problem", severity: "high", title: `Brak towaru do wysyłki: ${p?.namePl || s.labelName || s.fbaId}`, body: `Zgłosił(a) ${input.who}: ${input.note} · wyjazd ${s.departureDate} · ${s.cartons} kart.${s.fbaId ? ` · ${s.fbaId}` : ""}`, ean: p?.ean ?? null, day: isoDay(new Date()) }).onConflictDoNothing();
-    return { ok: true };
-  }),
-
-  clearProblem: protectedProcedure.input(z.object({ id: z.number().int().positive(), who })).mutation(async ({ ctx, input }) => {
-    const role = roleFrom(ctx.req); requireRole(role, ["biuro", "magazyn"], "zamykać braków");
-    const d = await db();
-    const s = await getShipment(input.id);
-    await d.update(shipments).set({ status: statusFromPacked(s.packedCartons, s.cartons), problemNote: null }).where(eq(shipments.id, s.id));
-    await logEvent({ shipmentId: s.id, kind: "brak rozwiązany", who: input.who, role });
-    return { ok: true };
-  }),
-
-  update: protectedProcedure.input(z.object({ id: z.number().int().positive(), departureDate: day.optional(), notes: z.string().max(500).nullable().optional(), productId: z.number().int().positive().nullable().optional(), cartons: z.number().int().min(1).max(5000).optional(), qtyPerCarton: z.number().int().min(0).max(100000).optional(), who })).mutation(async ({ ctx, input }) => {
-    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "zmieniać wysyłek");
-    const d = await db();
-    const s = await getShipment(input.id);
-    const patch: Partial<ShipmentRow> = {};
-    if (input.departureDate && input.departureDate !== s.departureDate) patch.departureDate = input.departureDate;
-    if (input.notes !== undefined) patch.notes = input.notes;
-    if (input.productId !== undefined) patch.productId = input.productId;
-    if (input.cartons !== undefined || input.qtyPerCarton !== undefined) {
-      patch.cartons = input.cartons ?? s.cartons; patch.qtyPerCarton = input.qtyPerCarton ?? s.qtyPerCarton;
-      patch.totalQty = patch.cartons * (patch.qtyPerCarton ?? 0);
-    }
-    await d.update(shipments).set(patch).where(eq(shipments.id, s.id));
-    if (patch.departureDate) await logEvent({ shipmentId: s.id, kind: "przeniesiono", who: input.who, role, note: `${s.departureDate} → ${patch.departureDate}` });
-    return { ok: true };
-  }),
-
-  /** Podmiana etykiety (np. Amazon wygenerował nowe). */
-  replaceLabel: protectedProcedure.input(z.object({ id: z.number().int().positive(), kind: z.enum(["fba", "dhl"]), file: z.object({ name: z.string().max(200), base64: z.string().max(40_000_000) }), who })).mutation(async ({ ctx, input }) => {
-    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "zmieniać etykiet");
-    const d = await db();
-    const s = await getShipment(input.id);
-    const buf = Buffer.from(input.file.base64, "base64");
-    if (buf.subarray(0, 4).toString() !== "%PDF") throw new TRPCError({ code: "BAD_REQUEST", message: "To nie jest plik PDF" });
-    const parsed = parseLabelPages(await readPdfPages(buf).catch(() => []));
-    if (parsed.kind !== "unknown" && parsed.kind !== input.kind) throw new TRPCError({ code: "BAD_REQUEST", message: `To wygląda na etykietę ${parsed.kind.toUpperCase()}, a nie ${input.kind.toUpperCase()}` });
-    const dir = path.join(baseDir(), String(s.id)); fs.mkdirSync(dir, { recursive: true });
-    const key = `${input.kind}-${Date.now()}.pdf`;
-    fs.writeFileSync(path.join(dir, key), buf);
-    const old = input.kind === "fba" ? s.fbaFile : s.dhlFile;
-    if (old) { try { fs.unlinkSync(path.join(dir, path.basename(old))); } catch { /* */ } }
-    const patch: Partial<ShipmentRow> = input.kind === "fba" ? { fbaFile: key, fbaFileName: input.file.name } : { dhlFile: key, dhlFileName: input.file.name };
-    if (parsed.kind === "fba") Object.assign(patch, { fbaId: parsed.fbaId, cartons: parsed.cartons, qtyPerCarton: parsed.qtyPerCarton, totalQty: parsed.cartons * (parsed.qtyPerCarton ?? 0), destination: parsed.destination, destinationCode: parsed.destinationCode, cartonWeightKg: parsed.weightKg, bestBefore: parsed.bestBefore, labelName: parsed.labelName, sku: parsed.sku });
-    if (parsed.kind === "dhl") Object.assign(patch, { dhlCount: parsed.count, dhlRefOk: parsed.refs.every(r => r.startsWith((patch.fbaId ?? s.fbaId) ?? "#")) });
-    await d.update(shipments).set(patch).where(eq(shipments.id, s.id));
-    await logEvent({ shipmentId: s.id, kind: `nowa etykieta ${input.kind.toUpperCase()}`, who: input.who, role, note: input.file.name });
-    return { ok: true };
-  }),
-
-  remove: protectedProcedure.input(z.object({ id: z.number().int().positive(), who })).mutation(async ({ ctx, input }) => {
-    const role = roleFrom(ctx.req); requireRole(role, ["biuro"], "usuwać wysyłek");
-    const d = await db();
-    const s = await getShipment(input.id);
-    await d.delete(shipments).where(eq(shipments.id, s.id));
-    await d.delete(shipmentEvents).where(eq(shipmentEvents.shipmentId, s.id));
-    try { fs.rmSync(path.join(baseDir(), String(s.id)), { recursive: true, force: true }); } catch { /* */ }
     return { ok: true };
   }),
 
@@ -338,26 +333,37 @@ export const shipmentsRouter = router({
     return tr;
   }),
 
-  /** Część FBA z otwartych zamówień: co zamówiono na FBA, ile zrobiono i ile już jest w wysyłkach (od wysłania zamówienia). */
+  /** Część FBA z zamówień wysłanych na produkcję: ile zamówiono, zrobiono i ile już jest w wysyłkach. */
   fbaPool: protectedProcedure.query(async () => {
     const d = await db();
     const sent = (await d.select().from(orders).where(eq(orders.status, "wyslane"))).filter(o => !o.archivedAt);
     if (!sent.length) return [];
     const lines = (await d.select().from(orderLines).where(inArray(orderLines.orderId, sent.map(o => o.id)))).filter(l => l.qtyFba > 0);
-    const prods = await d.select().from(products);
-    const ships = await d.select().from(shipments);
-    const byProduct = new Map<number, { productId: number; namePl: string; ean: string; ordered: number; produced: number; inShipments: number; orders: string[] }>();
+    const prods = await loadProducts();
+    const items = await d.select({ productId: shipmentItems.productId, totalQty: shipmentItems.totalQty, createdAt: shipmentItems.createdAt, problemNote: shipmentItems.problemNote }).from(shipmentItems);
+    const byProduct = new Map<number, { productId: number; namePl: string; ean: string; cartonQty: number | null; ordered: number; produced: number; inShipments: number; orders: string[]; since: number }>();
     for (const l of lines) {
-      const o = sent.find(x => x.id === l.orderId)!; const p = prods.find(x => x.id === l.productId); if (!p) continue;
-      const e = byProduct.get(p.id) ?? { productId: p.id, namePl: p.namePl, ean: p.ean, ordered: 0, produced: 0, inShipments: 0, orders: [] };
-      e.ordered += l.qtyFba;
-      // Zrobione najpierw liczymy na FBA (tak pakuje się na Amazon), resztę na FBM.
-      e.produced += Math.min(l.producedQty, l.qtyFba);
+      const o = sent.find(x => x.id === l.orderId)!; const p = prods.get(l.productId); if (!p) continue;
+      const e = byProduct.get(p.id) ?? { productId: p.id, namePl: p.namePl, ean: p.ean, cartonQty: p.cartonQty, ordered: 0, produced: 0, inShipments: 0, orders: [], since: Infinity };
+      e.ordered += l.qtyFba; e.produced += Math.min(l.producedQty, l.qtyFba);
       if (!e.orders.includes(o.title)) e.orders.push(o.title);
-      const since = o.sentAt ? o.sentAt.getTime() : 0;
-      e.inShipments = ships.filter(s => s.productId === p.id && s.status !== "brak" && (s.createdAt?.getTime() ?? 0) >= since).reduce((a, s) => a + s.totalQty, 0);
+      e.since = Math.min(e.since, o.sentAt ? o.sentAt.getTime() : 0);
       byProduct.set(p.id, e);
     }
-    return Array.from(byProduct.values()).map(e => ({ ...e, toShip: Math.max(0, e.ordered - e.inShipments) })).sort((a, b) => b.toShip - a.toShip);
+    return Array.from(byProduct.values()).map(e => {
+      const inShipments = items.filter(i => i.productId === e.productId && (i.createdAt?.getTime() ?? 0) >= e.since).reduce((a, i) => a + i.totalQty, 0);
+      const toShip = Math.max(0, e.ordered - inShipments);
+      return { ...e, inShipments, toShip, suggestedCartons: e.cartonQty ? Math.floor(Math.min(toShip, e.produced - Math.min(e.produced, inShipments)) / e.cartonQty) : null };
+    }).sort((a, b) => b.toShip - a.toShip);
+  }),
+
+  /** Pulpit: MM do zrobienia w otwartych wysyłkach. */
+  mmPending: protectedProcedure.query(async () => {
+    const d = await db();
+    const open = await d.select().from(shipments).where(isNull(shipments.shippedAt));
+    if (!open.length) return [];
+    const items = (await d.select().from(shipmentItems).where(inArray(shipmentItems.shipmentId, open.map(s => s.id)))).filter(i => !i.mmDone);
+    const prods = await loadProducts();
+    return items.map(i => ({ shipmentId: i.shipmentId, title: open.find(s => s.id === i.shipmentId)!.title, name: prods.get(i.productId)?.namePl ?? "?", cartons: i.cartons }));
   }),
 });

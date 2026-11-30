@@ -1,6 +1,7 @@
 CREATE TABLE `shipmentEvents` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`shipmentId` integer NOT NULL,
+	`itemId` integer,
 	`kind` text NOT NULL,
 	`cartons` integer,
 	`who` text,
@@ -9,34 +10,39 @@ CREATE TABLE `shipmentEvents` (
 	`at` integer
 );
 --> statement-breakpoint
-CREATE TABLE `shipments` (
+CREATE TABLE `shipmentItems` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-	`fbaId` text,
-	`productId` integer,
-	`sku` text,
-	`labelName` text,
-	`destination` text,
-	`destinationCode` text,
+	`shipmentId` integer NOT NULL,
+	`productId` integer NOT NULL,
+	`position` integer DEFAULT 0 NOT NULL,
 	`cartons` integer DEFAULT 0 NOT NULL,
 	`qtyPerCarton` integer,
 	`totalQty` integer DEFAULT 0 NOT NULL,
-	`cartonWeightKg` real,
-	`bestBefore` text,
-	`departureDate` text NOT NULL,
-	`status` text DEFAULT 'zaplanowana' NOT NULL,
+	`fbaFile` text,
+	`fbaFileName` text,
+	`fbaId` text,
+	`destinationCode` text,
+	`dhlFile` text,
+	`dhlFileName` text,
+	`mmDone` integer DEFAULT false NOT NULL,
+	`mmBy` text,
+	`mmAt` integer,
 	`packedCartons` integer DEFAULT 0 NOT NULL,
 	`packedBy` text,
 	`packedAt` integer,
-	`shippedAt` integer,
 	`problemNote` text,
 	`notes` text,
-	`fbaFile` text,
-	`fbaFileName` text,
-	`dhlFile` text,
-	`dhlFileName` text,
-	`dhlCount` integer,
-	`dhlRefOk` integer,
+	`createdAt` integer
+);
+--> statement-breakpoint
+CREATE TABLE `shipments` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`title` text NOT NULL,
+	`departureDate` text NOT NULL,
+	`notes` text,
 	`createdBy` text,
+	`shippedAt` integer,
+	`shippedBy` text,
 	`createdAt` integer,
 	`updatedAt` integer
 );

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, isNull, lte } from "drizzle-orm";
-import { alerts, bugReports, orderEvents, orderLines, orders, productChanges, productReminders, products, rawMaterials, salesHistory, salesMonthly, todos } from "../drizzle/schema";
+import { alerts, bugReports, orderEvents, orderLines, orders, productChanges, productReminders, products, rawMaterials, salesHistory, salesMonthly, shipmentItems, shipments, todos } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import { roleFrom, type Role } from "./products";
@@ -140,7 +140,10 @@ export const dashboardExtraRouter = router({
     const raws = await d.select().from(rawMaterials);
     const supplyIssues = raws.filter(r => r.supplyStatus).map(r => ({ id: r.id, name: r.name, supplyStatus: r.supplyStatus, supplyNote: r.supplyNote, supplyEta: r.supplyEta }));
 
-    const mmPending = sentLines.filter(l => l.qtyFba > 0 && !l.mmDone && ["wyprodukowane", "przyjete", "spakowane", "wyslane"].includes(l.stage)).map(l => ({ orderId: l.orderId, orderTitle: l.orderTitle, name: l.product?.namePl || "?", qtyFba: l.qtyFba }));
+    const openShip = await d.select().from(shipments).where(isNull(shipments.shippedAt));
+    const shipProds = await d.select({ id: products.id, namePl: products.namePl }).from(products);
+    const shipItems = openShip.length ? (await d.select().from(shipmentItems).where(inArray(shipmentItems.shipmentId, openShip.map(x => x.id)))).filter(i => !i.mmDone) : [];
+    const mmPending = shipItems.map(i => ({ shipmentId: i.shipmentId, title: openShip.find(x => x.id === i.shipmentId)!.title, name: shipProds.find(p => p.id === i.productId)?.namePl || "?", cartons: i.cartons }));
     const noWaybills = summaries.filter(o => o.status === "wyslane" && o.lines.some(l => ["spakowane", "wyslane"].includes(l.stage)) && (!o.waybills.fba || !o.waybills.dhl))
       .map(o => ({ orderId: o.id, title: o.title, missing: [!o.waybills.fba && "FBA", !o.waybills.dhl && "DHL"].filter(Boolean) as string[] }));
     const problems = sentLines.filter(l => l.problemReason).map(l => ({ orderId: l.orderId, orderTitle: l.orderTitle, name: l.product?.namePl || "?", ean: l.product?.ean ?? "", rawName: l.raw?.name ?? null, reason: l.problemReason!, qty: l.problemQty, by: l.problemBy, at: l.problemAt }));
