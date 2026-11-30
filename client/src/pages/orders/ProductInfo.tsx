@@ -54,14 +54,14 @@ export function ProductInfoCard({ productId, ean, info }: { productId: number; e
       </div>
     </> : <p className="sc-muted small">Brak tego produktu w danych sprzedaży (arkusz „Braki”).</p>}
     {p?.rawMaterial && <div className="pinfo-raw"><FlaskConical size={12} />Surowiec <b>{p.rawMaterial.name}</b>: {p.rawMaterial.stockKg == null ? <span className="warn-txt">stan niewpisany</span> : <>{fmt(p.rawMaterial.stockKg, 1)} kg · starczy na <b>{fmt(p.unitsFromRaw)} szt.</b></>}</div>}
-    {spark && <div className="pinfo-months">
-      <div className="pm-title">Sprzedaż miesięczna (szt.) i zmiana do poprzedniego miesiąca</div>
-      <div className="pm-cols">{spark.map((v, i) => { const prev = i ? spark[i - 1] : null; const ch = prev ? Math.round(((v - prev) / prev) * 100) : null; return <div key={i} className="pm-col">
-        <span className="pm-val">{v >= 1000 ? `${(v / 1000).toLocaleString("pl-PL", { maximumFractionDigits: 1 })}k` : fmt(v)}</span>
-        <span className="pm-bar"><i style={{ height: `${Math.max(4, (v / max) * 100)}%` }} className={i === spark.length - 1 ? "last" : ""} /></span>
-        <span className="pm-mon">{monthShort(info.months[i])}</span>
-        <span className={`pm-ch ${ch == null ? "" : ch >= 5 ? "up" : ch <= -5 ? "down" : "flat"}`}>{ch == null ? "—" : `${ch > 0 ? "▲" : ch < 0 ? "▼" : ""}${Math.abs(ch)}%`}</span>
-      </div>; })}</div>
+    {spark && <div className="pinfo-spark" title="Sprzedaż miesięczna – ostatnie miesiące">
+      {spark.map((v, i) => { const prev = i ? spark[i - 1] : null; const ch = prev ? Math.round(((v - prev) / prev) * 100) : null; return <div key={i} className="ps-col" title={`${monthShort(info.months[i])}: ${fmt(v)} szt.${ch == null ? "" : ` (${ch > 0 ? "+" : ""}${ch}% m/m)`}`}>
+        <span className="ps-val">{v >= 1000 ? `${(v / 1000).toLocaleString("pl-PL", { maximumFractionDigits: 1 })}k` : fmt(v)}</span>
+        <span className="ps-bar"><i style={{ height: `${Math.max(6, (v / max) * 100)}%` }} className={i === spark.length - 1 ? "last" : ""} /></span>
+        <span className="ps-mon">{monthShort(info.months[i])}</span>
+        <span className={`ps-ch ${ch == null ? "" : ch >= 5 ? "up" : ch <= -5 ? "down" : "flat"}`}>{ch == null ? "·" : `${ch > 0 ? "▲" : ch < 0 ? "▼" : ""}${Math.abs(ch)}%`}</span>
+      </div>; })}
+      <small>sprzedaż miesięczna<br />▲▼ zmiana m/m</small>
     </div>}
     {info.day && <small className="pinfo-foot">Dane sprzedaży: {new Date(`${info.day}T00:00:00`).toLocaleDateString("pl-PL")}</small>}
   </div>;

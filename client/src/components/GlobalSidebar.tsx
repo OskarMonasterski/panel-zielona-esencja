@@ -125,7 +125,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const barsHidden = useAutoHideBars(autoHide);
   const { loading, isAuthenticated, user } = useAuth();
   const [location] = useLocation();
-  const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editShortcuts, setEditShortcuts] = useState(false);
   const [shortcuts, setShortcuts] = useState<string[]>(loadShortcuts);
@@ -165,7 +164,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <MusicPlayer />
         <AlertsBell />
         <SettingsButton autoHide={autoHide} setAutoHide={v => { setAutoHide(v); try { localStorage.setItem("barsAutoHide", v ? "1" : "0"); } catch { /* */ } }} />
-        <button className="topbar-icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Włącz tryb jasny" : "Włącz tryb ciemny"} title={theme === "dark" ? "Tryb jasny" : "Tryb ciemny"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>
         <span className="topbar-avatar" title={user?.name || ""}>{initial}</span>
       </div>
     </header>
