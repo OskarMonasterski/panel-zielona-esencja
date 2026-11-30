@@ -710,3 +710,11 @@ html.dark .fs-cat.on { background: #23461a; color: #92e89e; }
 html.dark .fs-count { color: #a4baa9; }
 html.dark .need-items li small { color: #a7b4aa; }
 html.dark html.dark .ps-ch.up { color: #b6db9f; }
+html.dark .pc-to-sales { color: #a4baa9; }
+html.dark .pc-to-sales a { color: #8fd94a; }
+html.dark .raw-config-note { border: 1px solid #31382e; background: #1e2617; color: #b8ccbe; }
+html.dark .raw-config-note a { color: #8fd94a; }
+html.dark .raw-rename input { border: 1px solid #2f3e28; }
+html.dark html.dark .pc-to-sales a, html.dark html.dark .raw-config-note a { color: #b6db9f; }
+html.dark .raw-rename-btn { color: #8fd94a; }
+html.dark html.dark .raw-rename-btn { color: #b6db9f; }

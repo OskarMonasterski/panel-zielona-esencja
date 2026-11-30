@@ -4,12 +4,13 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { SupplyBadge } from "@/pages/purchasing";
-import { AlertOctagon, AlertTriangle, ClipboardList, Download, Factory, FlaskConical, Loader2, Lock, Plus, Search, Sparkles, Truck, X, Zap } from "lucide-react";
+import { AlertOctagon, AlertTriangle, ClipboardList, Download, Factory, FlaskConical, Loader2, Lock, Plus, Printer, Search, Sparkles, Truck, X, Zap } from "lucide-react";
 import { ProductName } from "@/components/ProductName";
 import { FromShortagesDialog } from "./FromShortages";
 import { downloadCsv, fmt, fmtDate, NamesDatalist, ProgressBar, ProgressLegend, RawInfo, SignedAs, StageChip, STAGE_LABEL, usePanelName } from "./shared";
 import { ProblemDialog, ProducedButton } from "./OrderDetail";
 import { ProductHover, useProductInfo } from "./ProductInfo";
+import { printProductionSheet } from "./print";
 
 type Tab = "zamowienia" | "produkcja" | "surowiec";
 
@@ -99,6 +100,7 @@ function ProductionLines() {
       <div className="sales-search"><Search size={15} /><input value={text} onChange={e => setText(e.target.value)} placeholder="Szukaj produktu lub zamówienia…" /></div>
       <label className="sales-check"><input type="checkbox" checked={onlyOpen} onChange={e => setOnlyOpen(e.target.checked)} />Tylko jeszcze niewyprodukowane</label>
       <span className="sc-muted small">Kolejność: priorytety, potem najstarsze zamówienia. Wykonanie wpisujesz partiami – pozycja nie musi być zrobiona w jeden dzień.</span>
+      <button className="sc-chip print-btn" disabled={!rows.length} onClick={() => printProductionSheet({ title: "Do produkcji – wszystkie pozycje", subtitle: `${rows.length} pozycji z ${new Set(rows.map(r => r.orderId)).size} zamówień${onlyOpen ? " · tylko niewyprodukowane" : ""}`, lines: rows.map(r => ({ ...r, orderTitle: r.order.title })), showOrder: true, who: (() => { try { return localStorage.getItem("panelName"); } catch { return null; } })() })}><Printer size={14} />Drukuj listę</button>
     </div>
     <section className="sc-widget sales-table-wrap">
       {q.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <div className="table-scroll"><table className="sales-table ord-lines">
