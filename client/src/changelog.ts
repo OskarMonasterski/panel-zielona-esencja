@@ -1,6 +1,15 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-01", title: "Wysyłki FBA, stany z Subiekta, kartka dla produkcji", items: [
+    "Nowy moduł Wysyłki FBA: plan wyjazdów pon–pt (poniedziałek 2 auta, można dodać auto), orientacyjne zapełnienie palet i licznik spakowanych kartonów.",
+    "Nowa wysyłka: wrzucasz PDF-y FBA i DHL – panel sam łączy pary po numerze wysyłki i odczytuje produkt, kartony, sztuki, magazyn Amazon i MHD; sprawdza, czy etykiety DHL pasują.",
+    "Magazyn: przyciski do etykiet FBA/DHL, wpisywanie spakowanych kartonów, „Brak towaru” z powiadomieniem dla biura, „Auto wyjechało”.",
+    "Zakładki „Do wysłania z zamówień” (część FBA z zamówień) i Archiwum wysyłek.",
+    "Listy przewozowe zniknęły z zamówień – etykiety są tylko w Wysyłkach.",
+    "Sprzedaż → Surowce i zakupy: „Wczytaj stany z Subiekta” (plik Excel albo wklejona lista) – za pierwszym razem sprawdzasz pary nazw, potem dopasowują się same.",
+    "Kartka dla produkcji: tylko nazwa, EAN, ile zrobić, ile zrobiono, kto i data.",
+  ] },
   { date: "2026-12-01", title: "Zakupy w Sprzedaży, konfiguracja w Menedżerze", items: [
     "Sprzedaż FBA/FBM: w szufladzie produktu „Nie zamawiamy” z przypomnieniem, notatka, stan surowca, na ile starczy i dostępność od zakupów.",
     "Sprzedaż FBA/FBM: nowa zakładka „Surowce i zakupy” – stany kg, sprzedaż z 30 dni, na ile starczy, statusy zakupów, braki z produkcji.",

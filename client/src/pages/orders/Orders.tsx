@@ -47,11 +47,11 @@ function OrdersList() {
   const list = useMemo(() => all.filter(o => (filter === "archive" ? !!o.archivedAt : !o.archivedAt && (filter === "all" || (filter === "open" ? o.stage !== "wyslane" : o.stage === "wyslane"))) && (!text.trim() || `${o.title} ${o.createdBy ?? ""} ${wbText(o)}`.toLocaleLowerCase("pl-PL").includes(text.trim().toLocaleLowerCase("pl-PL")))), [all, filter, text]);
   const live = all.filter(o => !o.archivedAt);
   const counts = { open: live.filter(o => o.stage !== "wyslane").length, done: live.filter(o => o.stage === "wyslane").length, archive: all.length - live.length, problems: live.reduce((s, o) => s + o.problemCount, 0) };
-  const exportList = () => downloadCsv(`zamowienia-${new Date().toISOString().slice(0, 10)}.csv`, [["Zamówienie", "Etap", "Założył(a)", "Utworzono", "Wysłano do produkcji", "Pozycji", "Szt. FBA", "Szt. FBM", "Razem szt.", "Wyprodukowano szt.", "Gotowe %", "Da się zrobić z surowca %", "Brak surowca %", "Zgłoszone braki", "List FBA", "List DHL"], ...list.map(o => [o.title, STAGE_LABEL[o.stage], o.createdBy, fmtDate(o.createdAt), fmtDate(o.sentAt), o.lineCount, o.qtyFba, o.qtyFbm, o.qtyFba + o.qtyFbm, o.progress.produced, String(o.progress.producedPct).replace(".", ","), String(o.progress.possiblePct).replace(".", ","), String(o.progress.missingPct).replace(".", ","), o.problemCount, o.waybills.fba ? (o.waybills.fba.number || o.waybills.fba.fileName) : "", o.waybills.dhl ? (o.waybills.dhl.number || o.waybills.dhl.fileName) : ""])]);
+  const exportList = () => downloadCsv(`zamowienia-${new Date().toISOString().slice(0, 10)}.csv`, [["Zamówienie", "Etap", "Założył(a)", "Utworzono", "Wysłano do produkcji", "Pozycji", "Szt. FBA", "Szt. FBM", "Razem szt.", "Wyprodukowano szt.", "Gotowe %", "Da się zrobić z surowca %", "Brak surowca %", "Zgłoszone braki"], ...list.map(o => [o.title, STAGE_LABEL[o.stage], o.createdBy, fmtDate(o.createdAt), fmtDate(o.sentAt), o.lineCount, o.qtyFba, o.qtyFbm, o.qtyFba + o.qtyFbm, o.progress.produced, String(o.progress.producedPct).replace(".", ","), String(o.progress.possiblePct).replace(".", ","), String(o.progress.missingPct).replace(".", ","), o.problemCount])]);
 
   return <>
     <div className="sales-filters">
-      <div className="sales-search"><Search size={15} /><input value={text} onChange={e => setText(e.target.value)} placeholder="Szukaj: nazwa zamówienia, osoba, nr listu przewozowego…" />{text && <button onClick={() => setText("")} aria-label="Wyczyść"><X size={13} /></button>}</div>
+      <div className="sales-search"><Search size={15} /><input value={text} onChange={e => setText(e.target.value)} placeholder="Szukaj: nazwa zamówienia, osoba…" />{text && <button onClick={() => setText("")} aria-label="Wyczyść"><X size={13} /></button>}</div>
       <div className="seg" role="group" aria-label="Filtr"><button className={filter === "open" ? "on" : ""} onClick={() => setFilter("open")}>W toku ({counts.open})</button><button className={filter === "done" ? "on" : ""} onClick={() => setFilter("done")}>Zakończone ({counts.done})</button><button className={filter === "archive" ? "on" : ""} onClick={() => setFilter("archive")}>Archiwum ({counts.archive})</button><button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>Wszystkie bez archiwum</button></div>
       <button className="sc-chip" onClick={exportList} disabled={!list.length}><Download size={14} />Eksport CSV</button>
       <span className="filters-spacer" />
@@ -63,7 +63,7 @@ function OrdersList() {
     <ProgressLegend />
     <section className="sc-widget sales-table-wrap">
       {q.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <div className="table-scroll"><table className="sales-table ord-table">
-        <thead><tr><th>Zamówienie</th><th>Etap</th><th className="num">Pozycji</th><th className="num">Na FBA<small className="th-sub">szt.</small></th><th className="num">Na FBM<small className="th-sub">szt.</small></th><th className="num">Razem<small className="th-sub">szt.</small></th><th>Postęp<small className="th-sub">gotowe · możliwe z surowca · brak</small></th><th>Uwagi</th><th>Listy przewozowe</th></tr></thead>
+        <thead><tr><th>Zamówienie</th><th>Etap</th><th className="num">Pozycji</th><th className="num">Na FBA<small className="th-sub">szt.</small></th><th className="num">Na FBM<small className="th-sub">szt.</small></th><th className="num">Razem<small className="th-sub">szt.</small></th><th>Postęp<small className="th-sub">gotowe · możliwe z surowca · brak</small></th><th>Uwagi</th></tr></thead>
         <tbody>{list.map(o => <tr key={o.id} onClick={() => navigate(`/zamowienia/${o.id}`)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") navigate(`/zamowienia/${o.id}`); }}>
           <td><Link href={`/zamowienia/${o.id}`} className="prod-name ord-link" onClick={e => e.stopPropagation()}>{o.title}</Link><small className="prod-ean">{o.createdBy ? `${o.createdBy} · ` : ""}utworzono {fmtDate(o.createdAt)}{o.sentAt ? ` · do produkcji ${fmtDate(o.sentAt)}` : ""}</small></td>
           <td><StageChip stage={o.stage} /></td>
@@ -78,7 +78,6 @@ function OrdersList() {
             {o.mmPending > 0 && <span className="flag mm" title="Pozycje na FBA bez zaznaczonego MM (przesunięcia magazynowego)">MM do zrobienia: {o.mmPending}</span>}
             {!o.warningCount && !o.mmPending && !o.problemCount && <span className="muted">—</span>}
           </div></td>
-          <td><div className="ord-flags">{(["fba", "dhl"] as const).map(k => o.waybills[k] ? <span key={k} className="flag wb" title={[o.waybills[k]!.number, o.waybills[k]!.fileName].filter(Boolean).join(" · ")}><Truck size={11} />{k.toUpperCase()} ✓</span> : <span key={k} className="flag none">{k.toUpperCase()} –</span>)}</div></td>
         </tr>)}</tbody>
       </table>{!list.length && <div className="sc-empty">{all.length ? "Brak zamówień dla wybranego filtra." : "Nie ma jeszcze zamówień. Kliknij „Nowe zamówienie” albo „Nowe z braków”."}</div>}</div>}
     </section>

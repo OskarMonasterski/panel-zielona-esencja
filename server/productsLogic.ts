@@ -192,3 +192,17 @@ export function slugId(label: string, taken: string[]) {
   let id = base, i = 2; while (taken.includes(id)) id = `${base}-${i++}`;
   return id;
 }
+
+/** Dopasowanie nazw surowców (Subiekt ↔ panel): normalizacja i podobieństwo par liter (0–1). */
+export const normRawName = (s: string) => s.toLocaleLowerCase("pl-PL").replace(/\(.*?\)/g, " ").replace(/\b(nz|ss)\b/g, " ").replace(/[^a-ząćęłńóśźż0-9]+/g, " ").replace(/\s+/g, " ").trim();
+export function nameSimilarity(a: string, b: string) {
+  const x = normRawName(a), y = normRawName(b);
+  if (!x || !y) return 0;
+  if (x === y) return 1;
+  const grams = (s: string) => { const g = new Map<string, number>(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); g.set(k, (g.get(k) ?? 0) + 1); } return g; };
+  const gx = grams(x), gy = grams(y);
+  let inter = 0; gx.forEach((n, k) => { inter += Math.min(n, gy.get(k) ?? 0); });
+  const dice = (2 * inter) / (Math.max(1, x.length - 1) + Math.max(1, y.length - 1));
+  // Premia, gdy jedna nazwa zawiera drugą (np. „Garam Masala Premium” ↔ „Garam Masala”).
+  return Math.min(0.99, x.includes(y) || y.includes(x) ? Math.max(dice, 0.85) : dice);
+}

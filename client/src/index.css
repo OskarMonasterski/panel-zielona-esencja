@@ -1171,3 +1171,116 @@ html.dark .raw-rename input { background: #101a13; border-color: #2a3d2e; color:
 .raw-rename-btn { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 0; border: 0; background: none; color: #1A791F; font-size: 11px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity .15s; vertical-align: middle; }
 .raw-table tr:hover .raw-rename-btn, .raw-rename-btn:focus-visible { opacity: 1; }
 html.dark .raw-rename-btn { color: #7cc84a; }
+/* ---------- Wysyłki FBA ---------- */
+.ship-stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+.ship-stats > div { min-width: 170px; padding: 12px 16px; border: 1px solid #dfe9da; border-radius: 12px; background: #fff; }
+.ship-stats > div span { display: block; color: #5d7564; font-size: 11.5px; font-weight: 700; }
+.ship-stats > div b { font-size: 24px; color: #102120; }
+.ship-overdue { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #f1c3bd; border-radius: 12px; background: #fff4f2; color: #9b2c22; font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.ship-overdue small { display: block; color: #b4574d; font-size: 11px; }
+.ship-weeknav { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.ship-days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
+.ship-day { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1.5px solid #dfe9da; border-radius: 14px; background: #fff; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.ship-day:hover { border-color: #9fd38f; }
+.ship-day.on { border-color: #1A791F; box-shadow: 0 0 0 3px rgba(26,121,31,.12); }
+.ship-day.past { background: #fafbf9; }
+.ship-day.over .sd-pallets { color: #b3261e; font-weight: 700; }
+.sd-head { display: flex; align-items: center; gap: 6px; }
+.sd-head b { font-size: 15px; text-transform: capitalize; }
+.sd-today { padding: 1px 7px; border-radius: 999px; background: #1A791F; color: #fff; font-size: 10.5px; font-weight: 800; }
+.sd-trucks { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: 999px; background: #e7f0fb; color: #2759a5; font-size: 10.5px; font-weight: 800; }
+.sd-count { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #102120; }
+.sd-prob { display: inline-flex; align-items: center; gap: 2px; color: #b3261e; font-size: 11px; }
+.sd-cartons { color: #3c5443; font-size: 12px; }
+.sd-bar { height: 7px; border-radius: 999px; background: #edf2ea; overflow: hidden; margin-top: 4px; }
+.sd-bar i { display: block; height: 100%; border-radius: 999px; background: #8cc48f; }
+.sd-bar.over i { background: #e0645a; }
+.sd-pallets { display: flex; align-items: center; justify-content: space-between; color: #5d7564; font-size: 11.5px; }
+.sd-gone { display: inline-flex; align-items: center; gap: 2px; color: #1A791F; font-weight: 700; }
+.ship-panel { padding: 16px 18px; }
+.ship-panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+.ship-panel-head h2 { margin: 0; font-size: 19px; text-transform: capitalize; }
+.ship-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ship-extra { display: inline-flex; align-items: center; gap: 6px; color: #3c5443; font-size: 12.5px; }
+.ship-extra .sc-icon-btn { width: 26px; height: 26px; font-weight: 800; }
+.ship-warn { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; padding: 9px 12px; border: 1px solid #f3d9a4; border-radius: 10px; background: #fffaf0; color: #7a5310; font-size: 12.5px; }
+.ship-table td { vertical-align: top; }
+.ship-table tr.is-sent td { opacity: .65; }
+.ship-labels { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.label-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border: 1px solid #cfe2c8; border-radius: 9px; background: #f2f8ef; color: #155e19; font-size: 12.5px; font-weight: 800; text-decoration: none; }
+.label-btn:hover { background: #e5f2df; }
+.label-btn.warn { border-color: #f3d9a4; background: #fffaf0; color: #8a5b0a; }
+.label-btn.missing { border-style: dashed; background: none; color: #9aa79e; font-weight: 600; }
+.label-replace { display: inline-flex; gap: 6px; opacity: 0; transition: opacity .15s; }
+tr:hover .label-replace { opacity: 1; }
+.label-replace label { display: inline-flex; align-items: center; gap: 2px; color: #5d7564; font-size: 10.5px; cursor: pointer; }
+.ship-status { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.ship-status.st-plan { background: #eef2ec; color: #3c5443; }
+.ship-status.st-prog { background: #fff3d6; color: #8a5b0a; }
+.ship-status.st-done { background: #dff1d8; color: #155e19; }
+.ship-status.st-sent { background: #e7f0fb; color: #2759a5; }
+.ship-status.st-brak { background: #fde4e1; color: #a1251b; }
+.ship-pack { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ship-pack input { width: 56px; padding: 6px 8px; border: 1px solid #cfdcc9; border-radius: 8px; font: inherit; font-weight: 800; text-align: right; }
+.ship-actions { white-space: nowrap; text-align: right; }
+.ship-actions .link-btn { margin-right: 8px; }
+.link-btn.danger { color: #b3261e; }
+.ship-subrow td { background: #f8fbf6; }
+.ship-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ship-inline input { padding: 6px 9px; border: 1px solid #cfdcc9; border-radius: 8px; font: inherit; min-width: 260px; }
+.ship-inline input[type=date] { min-width: 0; }
+.button.danger { background: #b3261e; }
+.ship-add { max-width: 920px; }
+.ship-add h3 { display: flex; align-items: center; gap: 8px; }
+.ship-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 20px; border: 2px dashed #b9d6ae; border-radius: 14px; background: #f7fbf5; color: #3c5443; text-align: center; cursor: pointer; }
+.ship-drop span { max-width: 560px; font-size: 12.5px; color: #5d7564; }
+.ship-drop.drag { border-color: #1A791F; background: #ecf7e7; }
+.ship-alldate { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; font-size: 13px; font-weight: 700; }
+.ship-alldate input, .sd-date input, .sd-prod select { padding: 6px 9px; border: 1px solid #cfdcc9; border-radius: 8px; font: inherit; }
+.ship-drafts { display: grid; gap: 8px; max-height: 52vh; overflow: auto; }
+.ship-draft { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; padding: 12px; border: 1px solid #dfe9da; border-radius: 12px; background: #fff; }
+.ship-draft.off { opacity: .55; }
+.sd-main { display: grid; gap: 5px; min-width: 0; }
+.sd-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 13px; }
+.sd-top > b { font-family: ui-monospace, monospace; font-size: 13.5px; }
+.sd-files { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; }
+.sd-files span { display: inline-flex; align-items: center; gap: 4px; }
+.sd-files .ok { color: #1A791F; } .sd-files .warn { color: #8a5b0a; } .sd-files .miss { color: #b3261e; }
+.sd-prod { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; }
+.sd-prod select { max-width: 420px; }
+.sd-remember { color: #1A791F; font-size: 11.5px; }
+.sd-warn { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.sd-warn li { display: flex; align-items: center; gap: 5px; color: #8a5b0a; font-size: 12px; }
+.sd-date { display: grid; gap: 4px; align-content: start; font-size: 11.5px; font-weight: 700; color: #5d7564; }
+@media (max-width: 900px) { .ship-days { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+html.dark .ship-stats > div, html.dark .ship-day, html.dark .ship-draft { background: #16241a; border-color: #2a3d2e; }
+html.dark .ship-stats > div b, html.dark .sd-count { color: #e6efe7; }
+html.dark .ship-day.on { border-color: #7cc84a; }
+html.dark .ship-day.past { background: #121d15; }
+html.dark .sd-bar { background: #223326; }
+html.dark .ship-drop { background: #121d15; border-color: #2f4a33; color: #c9d6cc; }
+html.dark .label-btn { background: #1b2d1f; border-color: #2f4a33; color: #9fdc7c; }
+html.dark .ship-subrow td { background: #121d15; }
+html.dark .ship-pack input, html.dark .ship-inline input, html.dark .ship-alldate input, html.dark .sd-date input, html.dark .sd-prod select { background: #101a13; border-color: #2a3d2e; color: #e6efe7; }
+html.dark .ship-overdue { background: #2a1513; border-color: #5a2a25; color: #ffb4ab; }
+html.dark .ship-warn { background: #2a2210; border-color: #5a4a22; color: #f0d08a; }
+/* Import z Subiekta */
+.subiekt-dialog { max-width: 980px; }
+.subiekt-dialog h3 { display: flex; align-items: center; gap: 8px; }
+.subiekt-steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; color: #3c5443; }
+.subiekt-inputs { display: grid; grid-template-columns: auto auto 1fr auto; align-items: start; gap: 10px; }
+.subiekt-inputs textarea { width: 100%; padding: 8px 10px; border: 1px solid #cfdcc9; border-radius: 10px; font: inherit; font-size: 12.5px; resize: vertical; }
+.subiekt-table { max-height: 52vh; overflow: auto; margin-top: 6px; }
+.subiekt-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.subiekt-pick select { max-width: 320px; padding: 5px 8px; border: 1px solid #cfdcc9; border-radius: 8px; font: inherit; font-size: 12.5px; }
+html.dark .subiekt-inputs textarea, html.dark .subiekt-pick select { background: #101a13; border-color: #2a3d2e; color: #e6efe7; }
+html.dark .subiekt-steps { color: #c9d6cc; }
+.modal-card.wide.subiekt-dialog, .modal-card.wide.ship-add { width: min(1000px, 94vw); max-width: none; }
+.subiekt-pick select { width: 250px; min-width: 0; }
+.subiekt-dialog .pc-actions .link-btn { font-size: 13px; margin-right: auto; }
+.subiekt-dialog td small.prod-ean { display: block; }
+.subiekt-table td:nth-child(3) { min-width: 380px; }
+.ship-table small.prod-ean, .ship-table small.warn-txt, .ship-table td > small { display: block; }
+.ship-table td:nth-child(5) { min-width: 150px; }
+.ship-table td:nth-child(2) b { display: block; }
+.ord-bottom { grid-template-columns: 1fr !important; }

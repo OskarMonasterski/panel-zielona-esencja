@@ -8,6 +8,7 @@ import { dashboardRouter } from "./dashboard";
 import { productsRouter } from "./products";
 import { ordersRouter } from "./orders";
 import { backupsRouter } from "./backup";
+import { shipmentsRouter } from "./shipments";
 import { bugsRouter, dashboardExtraRouter, remindersRouter, slackQueueRouter, todosRouter } from "./extras";
 import { alertsRouter, dashboardLayoutRouter, DEFAULT_SALES_SHEET, salesRouter } from "./sales";
 import { appendTicketToSheet, extractSheetRow, getSheetTabName, readTicketsFromSheet, testSheetsConnection, updateTicketInSheet, writeTechnicalIdToSheet } from "./sheets";
@@ -160,6 +161,7 @@ export const appRouter = router({
   products: productsRouter,
   orders: ordersRouter,
   backups: backupsRouter,
+  shipments: shipmentsRouter,
   reminders: remindersRouter,
   todos: todosRouter,
   bugs: bugsRouter,

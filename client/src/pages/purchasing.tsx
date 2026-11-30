@@ -1,6 +1,7 @@
 /** Wspólne elementy zakupowe: stan i dostępność surowca, „Nie zamawiamy”, notatka, lista surowców. Używane w Sprzedaży i Menedżerze produktów. */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
+import { readSheet } from "read-excel-file/browser";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
@@ -164,6 +165,7 @@ export function RawMaterialsTab({ raws, products, statuses, initialQ = "", initi
   const [filter, setFilter] = useState<RawFilter>(initialFilter === "produkcja" ? "production" : "all");
   const [editSupply, setEditSupply] = useState<number | null>(null);
   const [statusesOpen, setStatusesOpen] = useState(false);
+  const [subiekt, setSubiekt] = useState(false);
   const canStock = can(["biuro", "zakupy", "produkcja"]);
   const canSupply = can(["biuro", "zakupy"]);
   const byRaw = useMemo(() => { const m = new Map<number, Product[]>(); for (const p of products) if (p.rawMaterialId && p.status === "active") m.set(p.rawMaterialId, [...(m.get(p.rawMaterialId) ?? []), p]); return m; }, [products]);
@@ -185,6 +187,7 @@ export function RawMaterialsTab({ raws, products, statuses, initialQ = "", initi
     <div className="sales-filters">
       <div className="sales-search"><Search size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Szukaj surowca lub produktu…" />{q && <button onClick={() => setQ("")} aria-label="Wyczyść"><X size={13} /></button>}</div>
       <div className="seg" role="group" aria-label="Filtr">{([["all", "Wszystkie"], ["production", "Zgłoszone przez produkcję"], ["noStock", "Bez stanu"], ["supply", "Uwagi zakupów"]] as const).map(([k, l]) => <button key={k} className={filter === k ? "on" : ""} onClick={() => setFilter(k)}>{l}</button>)}</div>
+      {canStock && <button className="button primary small" onClick={() => setSubiekt(true)}><Upload size={14} />Wczytaj stany z Subiekta</button>}
       {canSupply && <button className="sc-chip" onClick={() => setStatusesOpen(true)}><Settings2 size={14} />Statusy dostępności</button>}
       {!canStock && <span className="role-note"><Lock size={13} />Stany wpisują: zakupy, produkcja i biuro</span>}
     </div>
@@ -206,7 +209,82 @@ export function RawMaterialsTab({ raws, products, statuses, initialQ = "", initi
     </table>{!list.length && <div className="sc-empty">Brak surowców dla wybranych filtrów.</div>}</div></section>
     <p className="raw-foot">„Wystarczy na” = stan surowca ÷ waga sztuki. Stan wpisujecie wtedy, gdy zamawiacie dany produkt – nie trzeba go aktualizować codziennie. Nowe surowce, zmiana nazw i łączenie duplikatów – w Menedżerze produktów → Surowce.</p>
     {statusesOpen && <SupplyStatusesDialog statuses={statuses} onClose={() => setStatusesOpen(false)} />}
+    {subiekt && <SubiektImport raws={raws} onClose={() => setSubiekt(false)} />}
   </>;
+}
+
+/* ---------- Import stanów z Subiekta GT ---------- */
+const numPl = (v: unknown): number | null => { if (typeof v === "number") return v; const t = String(v ?? "").replace(/\s|\u00a0/g, "").replace(",", "."); if (!t) return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
+/** Wiersze z Subiekta: z pliku Excel albo wklejone (Ctrl+C z listy). Szuka kolumn „Nazwa” i „Stan”. */
+function rowsFromTable(table: unknown[][]): Array<{ name: string; stock: number | null }> {
+  const norm = (v: unknown) => String(v ?? "").trim().toLocaleLowerCase("pl-PL");
+  const hi = table.findIndex(r => r.some(c => norm(c) === "nazwa") && r.some(c => norm(c) === "stan"));
+  const head = hi >= 0 ? table[hi] : null;
+  const ni = head ? head.findIndex(c => norm(c) === "nazwa") : 0;
+  const si = head ? head.findIndex(c => norm(c) === "stan") : 1;
+  const out: Array<{ name: string; stock: number | null }> = [];
+  for (const r of table.slice(hi + 1)) { const name = String(r[ni] ?? "").trim(); if (!name) continue; out.push({ name, stock: numPl(r[si]) }); }
+  return out;
+}
+type Preview = Out["subiektPreview"][number] & { rawId: number | null };
+function SubiektImport({ raws, onClose }: { raws: Raw[]; onClose: () => void }) {
+  const utils = trpc.useUtils();
+  const [paste, setPaste] = useState("");
+  const [rows, setRows] = useState<Preview[] | null>(null);
+  const [view, setView] = useState<"match" | "check" | "none">("match");
+  const who = (() => { try { return localStorage.getItem("panelName") || null; } catch { return null; } })();
+  const preview = trpc.products.subiektPreview.useMutation({ onSuccess: r => { setRows(r.map(x => ({ ...x, rawId: x.match?.id ?? null }))); setView("match"); }, onError: e => toast.error(e.message) });
+  const apply = trpc.products.subiektApply.useMutation({ onSuccess: r => { toast.success(`Zapisano stany: ${r.saved} surowców (zmienionych: ${r.changed})`, { description: "Pary nazw są zapamiętane – następnym razem dopasują się same." }); utils.products.invalidate(); utils.orders.invalidate(); onClose(); }, onError: e => toast.error(e.message) });
+  const send = (table: unknown[][]) => { const r = rowsFromTable(table); if (!r.length) { toast.error("Nie znalazłem nazw i stanów – sprawdź, czy są kolumny „Nazwa” i „Stan”."); return; } preview.mutate({ rows: r.slice(0, 5000) }); };
+  const onFile = async (f: File) => {
+    try {
+      if (/\.xlsx$/i.test(f.name)) { const sheet = await readSheet(f); send(sheet as unknown as unknown[][]); }
+      else { const text = await f.text(); send(text.split(/\r?\n/).map(l => l.split(l.includes("\t") ? "\t" : ";"))); }
+    } catch { toast.error("Nie udało się odczytać pliku – zapisz go jako .xlsx albo wklej listę."); }
+  };
+  const set = (i: number, rawId: number | null) => setRows(rs => rs && rs.map((r, j) => j === i ? { ...r, rawId } : r));
+  const byName = useMemo(() => [...raws].sort((a, b) => a.name.localeCompare(b.name, "pl")), [raws]);
+  const groups = rows ? { match: rows.filter(r => r.match), check: rows.filter(r => !r.match && r.suggestions.length), none: rows.filter(r => !r.match && !r.suggestions.length) } : null;
+  const chosen = (rows ?? []).filter(r => r.rawId && r.stock != null);
+  const dupTargets = (() => { const c = new Map<number, number>(); chosen.forEach(r => c.set(r.rawId!, (c.get(r.rawId!) ?? 0) + 1)); return new Set(Array.from(c).filter(([, n]) => n > 1).map(([k]) => k)); })();
+  return <div className="modal-backdrop" onClick={onClose}><div className="modal-card wide subiekt-dialog" onClick={e => e.stopPropagation()} role="dialog" aria-label="Stany z Subiekta">
+    <header><h3><Upload size={16} />Wczytaj stany surowców z Subiekta GT</h3><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij"><X size={16} /></button></header>
+    {!rows ? <>
+      <ol className="subiekt-steps">
+        <li>W Subiekcie otwórz <b>Towary i usługi</b> i wpisz w filtrze <b>surowiec</b>.</li>
+        <li>Zapisz listę do Excela (tak jak plik „Surowiec.xlsx”) <b>albo</b> zaznacz wszystko (Ctrl+A) i skopiuj (Ctrl+C).</li>
+        <li>Wybierz plik poniżej albo wklej skopiowaną listę. Panel sam dopasuje nazwy – za pierwszym razem sprawdzisz pary, potem będą zapamiętane.</li>
+      </ol>
+      <div className="subiekt-inputs">
+        <label className="button primary small"><Upload size={14} />Wybierz plik (.xlsx / .csv)<input type="file" accept=".xlsx,.csv,.txt" hidden onChange={e => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ""; }} /></label>
+        <span className="muted small">albo</span>
+        <textarea rows={5} value={paste} onChange={e => setPaste(e.target.value)} placeholder="Wklej tutaj listę skopiowaną z Subiekta (Nazwa, Stan, …)" />
+        <button className="sc-chip" disabled={!paste.trim() || preview.isPending} onClick={() => send(paste.split(/\r?\n/).map(l => l.split("\t")))}>Wczytaj wklejone</button>
+      </div>
+      {preview.isPending && <div className="sc-muted"><Loader2 className="spin" size={16} /> Dopasowuję nazwy…</div>}
+    </> : <>
+      <div className="seg" role="tablist">
+        <button className={view === "match" ? "on" : ""} onClick={() => setView("match")}>Dopasowane ({groups!.match.length})</button>
+        <button className={view === "check" ? "on" : ""} onClick={() => setView("check")}>Do sprawdzenia – podobne nazwy ({groups!.check.length})</button>
+        <button className={view === "none" ? "on" : ""} onClick={() => setView("none")}>Nie ma w panelu ({groups!.none.length})</button>
+      </div>
+      <p className="sc-muted small widget-sub">{view === "match" ? "Te same nazwy albo pary zapamiętane wcześniej – stany zapiszą się od razu." : view === "check" ? "Panel znalazł podobne nazwy, ale nie jest pewny. Kliknij właściwy surowiec albo zostaw „pomiń”." : "Tych surowców z Subiekta nie ma w panelu (np. przyprawy spoza Amazona). Możesz je pominąć albo przypisać ręcznie."}</p>
+      <div className="table-scroll subiekt-table"><table className="sales-table">
+        <thead><tr><th>Nazwa w Subiekcie</th><th className="num">Stan w Subiekcie</th><th>Surowiec w panelu</th><th className="num">Teraz w panelu</th></tr></thead>
+        <tbody>{rows.map((r, i) => ({ r, i })).filter(({ r }) => groups![view].includes(r)).map(({ r, i }) => { const cur = raws.find(x => x.id === r.rawId); return <tr key={i} className="no-click">
+          <td><b>{r.name}</b>{r.match && <small className="prod-ean">{r.match.how}</small>}</td>
+          <td className="num">{r.stock == null ? <span className="warn-txt">brak liczby</span> : `${fmt(r.stock, 2)} kg`}</td>
+          <td><div className="subiekt-pick">
+            <select value={r.rawId ?? ""} onChange={e => set(i, e.target.value ? Number(e.target.value) : null)}><option value="">— pomiń —</option>{r.suggestions.length > 0 && <optgroup label="Podobne nazwy">{r.suggestions.map(sg => <option key={`s${sg.id}`} value={sg.id}>{sg.name}{sg.products ? ` (${sg.products} prod.)` : ""}</option>)}</optgroup>}<optgroup label="Wszystkie surowce">{byName.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup></select>
+            {!r.rawId && r.suggestions.slice(0, 1).map(sg => <button key={sg.id} className="sc-chip tiny" onClick={() => set(i, sg.id)}>{sg.name}</button>)}
+            {r.rawId && dupTargets.has(r.rawId) && <small className="warn-txt">ten surowiec jest wybrany kilka razy</small>}
+          </div></td>
+          <td className="num">{cur ? (cur.stockKg == null ? <span className="muted">nie wpisano</span> : `${fmt(cur.stockKg, 1)} kg`) : <span className="muted">—</span>}</td>
+        </tr>; })}</tbody>
+      </table></div>
+    </>}
+    <div className="pc-actions">{rows && <button className="link-btn" onClick={() => setRows(null)}>← wczytaj inny plik</button>}<span className="pf-optional">{rows ? `Zapiszę stany ${chosen.length} surowców${dupTargets.size ? " · popraw podwójne przypisania" : ""}` : ""}</span><button className="sc-chip" onClick={onClose}>Anuluj</button>{rows && <button className="button primary small" disabled={!chosen.length || dupTargets.size > 0 || apply.isPending} onClick={() => apply.mutate({ who, items: chosen.map(r => ({ rawId: r.rawId!, subiektName: r.name, stockKg: r.stock! })) })}><Save size={14} />Zapisz stany ({chosen.length})</button>}</div>
+  </div></div>;
 }
 
 /* ---------- Surowce – konfiguracja (w Menedżerze produktów) ---------- */

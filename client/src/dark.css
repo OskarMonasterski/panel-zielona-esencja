@@ -718,3 +718,50 @@ html.dark .raw-rename input { border: 1px solid #2f3e28; }
 html.dark html.dark .pc-to-sales a, html.dark html.dark .raw-config-note a { color: #b6db9f; }
 html.dark .raw-rename-btn { color: #8fd94a; }
 html.dark html.dark .raw-rename-btn { color: #b6db9f; }
+html.dark .ship-stats > div { border: 1px solid #31382e; background: #12221a; }
+html.dark .ship-stats > div span { color: #a4baa9; }
+html.dark .ship-stats > div b { color: #e3ebe5; }
+html.dark .ship-overdue { border: 1px solid #402926; background: #261917; color: #e19f99; }
+html.dark .ship-overdue small { color: #d4aaa6; }
+html.dark .ship-day { border: 1.5px solid #31382e; background: #12221a; }
+html.dark .ship-day:hover { border-color: #2c4026; }
+html.dark .ship-day.past { background: #1f2617; }
+html.dark .ship-day.over .sd-pallets { color: #e59995; }
+html.dark .sd-trucks { background: #162e4b; color: #9ab6e0; }
+html.dark .sd-count { color: #e3ebe5; }
+html.dark .sd-prob { color: #e59995; }
+html.dark .sd-cartons { color: #b8ccbe; }
+html.dark .sd-bar { background: #1d2617; }
+html.dark .sd-bar i { background: #214023; }
+html.dark .sd-bar.over i { background: #4b1a16; }
+html.dark .sd-pallets { color: #a4baa9; }
+html.dark .sd-gone { color: #8fd94a; }
+html.dark .ship-extra { color: #b8ccbe; }
+html.dark .ship-warn { border: 1px solid #403726; background: #262117; color: #e8c891; }
+html.dark .label-btn { border: 1px solid #2d4026; background: #1c2617; color: #99e09d; }
+html.dark .label-btn:hover { background: #29451c; }
+html.dark .label-btn.warn { border-color: #403726; background: #262117; color: #edca8c; }
+html.dark .label-replace label { color: #a4baa9; }
+html.dark .ship-status.st-plan { background: #1c2617; color: #b8ccbe; }
+html.dark .ship-status.st-prog { background: #4b3b16; color: #edca8c; }
+html.dark .ship-status.st-done { background: #26471a; color: #99e09d; }
+html.dark .ship-status.st-sent { background: #162e4b; color: #9ab6e0; }
+html.dark .ship-status.st-brak { background: #4b1c16; color: #e59b95; }
+html.dark .ship-pack input { border: 1px solid #2f3e28; }
+html.dark .link-btn.danger { color: #e59995; }
+html.dark .ship-subrow td { background: #1d2617; }
+html.dark .ship-inline input { border: 1px solid #2f3e28; }
+html.dark .ship-drop { border: 2px dashed #2d4026; background: #1c2617; color: #b8ccbe; }
+html.dark .ship-drop span { color: #a4baa9; }
+html.dark .ship-drop.drag { background: #274918; }
+html.dark .ship-alldate input, html.dark .sd-date input, html.dark .sd-prod select { border: 1px solid #2f3e28; }
+html.dark .ship-draft { border: 1px solid #31382e; background: #12221a; }
+html.dark .sd-files .ok { color: #8fd94a; }
+html.dark .sd-files .warn { color: #edca8c; }
+html.dark .sd-files .miss { color: #e59995; }
+html.dark .sd-remember { color: #8fd94a; }
+html.dark .sd-warn li { color: #edca8c; }
+html.dark .sd-date { color: #a4baa9; }
+html.dark .subiekt-steps { color: #b8ccbe; }
+html.dark .subiekt-inputs textarea { border: 1px solid #2f3e28; }
+html.dark .subiekt-pick select { border: 1px solid #2f3e28; }

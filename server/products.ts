@@ -5,7 +5,7 @@ import { appSettings, orderLines, orders, productChanges, productReminders, prod
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import seed from "./seed/oldSystem.json";
-import { csvRowToProduct, DEFAULT_SUPPLY_STATUSES, mergedStock, parseCsv, prepareOldSystemSeed, productIssues, rawNameFromProduct, slugId, toCsv, unitsFromRaw, type OldProduct, type SupplyStatus } from "./productsLogic";
+import { csvRowToProduct, nameSimilarity, normRawName, DEFAULT_SUPPLY_STATUSES, mergedStock, parseCsv, prepareOldSystemSeed, productIssues, rawNameFromProduct, slugId, toCsv, unitsFromRaw, type OldProduct, type SupplyStatus } from "./productsLogic";
 
 /* ---------- Role (do czasu kont: wybierane przełącznikiem „Podgląd jako”) ---------- */
 export const ROLES = ["biuro", "magazyn", "produkcja", "zakupy"] as const;
@@ -279,6 +279,32 @@ export const productsRouter = router({
     requireRole(roleFrom(ctx.req), ["biuro"], "zmieniać listy powodów");
     await setOpt(BLOCK_KEY, Array.from(new Set(input)));
     return { ok: true };
+  }),
+  /** Import stanów z listy Subiekta GT: podgląd dopasowań (zapamiętane pary, ta sama nazwa, podobne nazwy). */
+  subiektPreview: protectedProcedure.input(z.object({ rows: z.array(z.object({ name: z.string().trim().min(1).max(300), stock: z.number().nullable() })).min(1).max(5000) })).mutation(async ({ input }) => {
+    const d = await db();
+    const raws = await d.select().from(rawMaterials);
+    const usedBy = new Map<number, number>();
+    for (const p of await d.select({ rawMaterialId: products.rawMaterialId, status: products.status }).from(products)) if (p.rawMaterialId && p.status === "active") usedBy.set(p.rawMaterialId, (usedBy.get(p.rawMaterialId) ?? 0) + 1);
+    return input.rows.map(r => {
+      const saved = raws.find(x => x.subiektName === r.name);
+      const exact = saved ?? raws.find(x => normRawName(x.name) === normRawName(r.name));
+      const suggestions = raws.map(x => ({ id: x.id, name: x.name, score: nameSimilarity(r.name, x.name), products: usedBy.get(x.id) ?? 0 })).filter(x => x.score >= 0.55).sort((a, b) => b.score - a.score || b.products - a.products).slice(0, 4);
+      return { name: r.name, stock: r.stock, match: exact ? { id: exact.id, name: exact.name, stockKg: exact.stockKg, how: saved ? "zapamiętane" as const : "ta sama nazwa" as const, products: usedBy.get(exact.id) ?? 0 } : null, suggestions };
+    });
+  }),
+  subiektApply: protectedProcedure.input(z.object({ items: z.array(z.object({ rawId: z.number().int().positive(), subiektName: z.string().max(300), stockKg: z.number().min(0).max(10_000_000) })).min(1).max(5000), who: z.string().trim().max(80).optional().nullable() })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireRole(role, ["biuro", "zakupy", "produkcja"], "zmieniać stanów surowca");
+    const d = await db();
+    const by = `${input.who ? `${input.who} ` : ""}(Subiekt)`;
+    let changed = 0;
+    for (const it of input.items) {
+      const before = (await d.select().from(rawMaterials).where(eq(rawMaterials.id, it.rawId)).limit(1))[0];
+      if (!before) continue;
+      await d.update(rawMaterials).set({ stockKg: it.stockKg, stockUpdatedAt: new Date(), stockUpdatedBy: by, subiektName: it.subiektName }).where(eq(rawMaterials.id, it.rawId));
+      if (before.stockKg !== it.stockKg) { changed++; await logChanges("raw", it.rawId, before, { stockKg: it.stockKg }, by); }
+    }
+    return { saved: input.items.length, changed };
   }),
   saveSupplyStatuses: protectedProcedure.input(z.array(z.object({ id: z.string().max(40).optional(), label: z.string().trim().min(1).max(60), tone: z.enum(["red", "orange", "blue", "green", "gray"]) })).max(30)).mutation(async ({ ctx, input }) => {
     requireRole(roleFrom(ctx.req), ["biuro", "zakupy"], "zmieniać statusów dostępności");

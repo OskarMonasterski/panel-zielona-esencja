@@ -10,6 +10,7 @@ import { startSalesScheduler } from "../sales";
 import { registerOrderFileRoutes } from "../orders";
 import { startReminderScheduler } from "../extras";
 import { registerBackupRoutes, startBackupScheduler } from "../backup";
+import { registerShipmentFileRoutes } from "../shipments";
 import { getUserByOpenId } from "../db";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -56,6 +57,7 @@ async function startServer() {
   registerOAuthRoutes(app);
   registerOrderFileRoutes(app);
   registerBackupRoutes(app);
+  registerShipmentFileRoutes(app);
   app.use((_req, res, next) => { res.setHeader("X-Panel-Autorzy", "Oskar Monasterski - Zielona Esencja"); next(); });
   app.get("/api/version", (_req, res) => { res.set("Cache-Control", "no-store"); res.json({ version: currentVersion() }); });
   // tRPC API

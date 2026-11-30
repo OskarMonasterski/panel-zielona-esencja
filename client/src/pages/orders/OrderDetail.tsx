@@ -363,10 +363,6 @@ export default function OrderDetail() {
     </section>
 
     <div className="ord-bottom">
-      <section className="sc-widget ord-box">
-        <h3><Truck size={15} />Listy przewozowe</h3>
-        <div className="wb-slots"><WaybillSlot orderId={id} kind="fba" slot={o.waybills.fba} editable={can(["biuro", "magazyn"])} /><WaybillSlot orderId={id} kind="dhl" slot={o.waybills.dhl} editable={can(["biuro", "magazyn"])} /></div>
-      </section>
       <NotesChat order={o} />
     </div>
 

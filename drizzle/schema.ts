@@ -105,6 +105,8 @@ export const rawMaterials = sqliteTable("rawMaterials", {
   supplyEta: text("supplyEta"),
   supplyUpdatedAt: ts("supplyUpdatedAt"),
   supplyUpdatedBy: text("supplyUpdatedBy"),
+  /** Nazwa towaru w Subiekcie GT, z którą sparowano surowiec (import stanów z listy Subiekta). */
+  subiektName: text("subiektName"),
   notes: text("notes"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
   updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
@@ -130,6 +132,8 @@ export const products = sqliteTable("products", {
   orderBlockReason: text("orderBlockReason"),
   notes: text("notes"),
   source: text("source"),
+  /** SKU na Amazonie, jeśli inne niż „EAN-FBA” (zapamiętywane przy parowaniu etykiet). */
+  fbaSku: text("fbaSku"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
   updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
 });
@@ -295,3 +299,49 @@ export const bugReports = sqliteTable("bugReports", {
   slackSentAt: ts("slackSentAt"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
 });
+
+/** Wysyłka FBA: jeden produkt, jedna para etykiet (FBA + DHL), jeden dzień wyjazdu. */
+export const shipments = sqliteTable("shipments", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  fbaId: text("fbaId"),
+  productId: integer("productId"),
+  sku: text("sku"),
+  labelName: text("labelName"),
+  destination: text("destination"),
+  destinationCode: text("destinationCode"),
+  cartons: integer("cartons").notNull().default(0),
+  qtyPerCarton: integer("qtyPerCarton"),
+  totalQty: integer("totalQty").notNull().default(0),
+  cartonWeightKg: real("cartonWeightKg"),
+  bestBefore: text("bestBefore"),
+  departureDate: text("departureDate").notNull(),
+  status: text("status", { enum: ["zaplanowana", "w_trakcie", "spakowana", "wyslana", "brak"] }).notNull().default("zaplanowana"),
+  packedCartons: integer("packedCartons").notNull().default(0),
+  packedBy: text("packedBy"),
+  packedAt: ts("packedAt"),
+  shippedAt: ts("shippedAt"),
+  problemNote: text("problemNote"),
+  notes: text("notes"),
+  fbaFile: text("fbaFile"),
+  fbaFileName: text("fbaFileName"),
+  dhlFile: text("dhlFile"),
+  dhlFileName: text("dhlFileName"),
+  dhlCount: integer("dhlCount"),
+  dhlRefOk: integer("dhlRefOk", { mode: "boolean" }),
+  createdBy: text("createdBy"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+});
+
+/** Historia wysyłki (kto co zrobił) – do podglądu i statystyk spakowanych kartonów. */
+export const shipmentEvents = sqliteTable("shipmentEvents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  shipmentId: integer("shipmentId").notNull(),
+  kind: text("kind").notNull(),
+  cartons: integer("cartons"),
+  who: text("who"),
+  role: text("role"),
+  note: text("note"),
+  at: ts("at").$defaultFn(() => new Date()),
+});
+export type ShipmentRow = typeof shipments.$inferSelect;
