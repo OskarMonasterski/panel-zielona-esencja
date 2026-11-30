@@ -1,6 +1,14 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-01", title: "Zakupy w Sprzedaży, konfiguracja w Menedżerze", items: [
+    "Sprzedaż FBA/FBM: w szufladzie produktu „Nie zamawiamy” z przypomnieniem, notatka, stan surowca, na ile starczy i dostępność od zakupów.",
+    "Sprzedaż FBA/FBM: nowa zakładka „Surowce i zakupy” – stany kg, sprzedaż z 30 dni, na ile starczy, statusy zakupów, braki z produkcji.",
+    "Na liście w Sprzedaży widać plakietki: Nie zamawiamy, przypomnienie, status zakupów, notatka.",
+    "Stan surowca w kg mogą wpisywać zakupy, produkcja i biuro – przy stanie widać, kto go wpisał.",
+    "Menedżer produktów: tylko konfiguracja – dane produktu, przypisanie surowca; zakładka Surowce do porządków (nowy surowiec, zmiana nazwy, łączenie duplikatów, statusy).",
+    "Mały wykres miesięcy w karcie produktu z podpisami; przełącznik jasny/ciemny tylko w Ustawieniach.",
+  ] },
   { date: "2026-11-30", title: "Ustawienia, kopie zapasowe, porządki", items: [
     "Nowe Ustawienia (koło zębate na górnym pasku): tryb jasny/ciemny, górny pasek, podpis, progi powiadomień, dymki Windows, kopie zapasowe, autostart.",
     "Automatyczna kopia bazy raz dziennie (14 ostatnich dni) + „Zrób kopię teraz” i pobieranie.",

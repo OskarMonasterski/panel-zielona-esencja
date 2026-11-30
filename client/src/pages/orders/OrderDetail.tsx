@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { CatPair } from "@/pages/Sales";
-import { SupplyBadge } from "@/pages/Products";
+import { SupplyBadge } from "@/pages/purchasing";
 import { ProductName } from "@/components/ProductName";
 import { AlertOctagon, Archive, ArchiveRestore, ArrowLeft, Ban, CheckCircle2, ChevronDown, ChevronUp, Download, ExternalLink, Factory, FileText, History, Loader2, Lock, MessageSquare, Pencil, Plus, Save, Search, Send, Sparkles, Trash2, Truck, Undo2, Upload, X, Zap } from "lucide-react";
 import { FromShortagesDialog } from "./FromShortages";

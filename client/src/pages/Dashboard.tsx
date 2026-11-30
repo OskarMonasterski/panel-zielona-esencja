@@ -251,7 +251,7 @@ export default function Dashboard() {
         {layout.actions.todos && <div className="sc-action-group"><div className="sc-action-group-title">Moje zadania</div><TodoList compact /></div>}
         {(() => { const x = extraQuery.data; const auto = x ? [
           (() => { const zak = (() => { try { return localStorage.getItem("panelRole") === "zakupy"; } catch { return false; } })(); return zak
-            ? { title: "Brak surowca zgłoszony przez produkcję", count: x.problems.length, note: "surowców – sprawdź i ustaw dostępność", level: x.problems.length ? "high" : "", href: "/produkty?tab=surowce&filtr=produkcja" }
+            ? { title: "Brak surowca zgłoszony przez produkcję", count: x.problems.length, note: "surowców – sprawdź i ustaw dostępność", level: x.problems.length ? "high" : "", href: "/sprzedaz?tab=surowce&filtr=produkcja" }
             : { title: "Braki zgłoszone przez produkcję", count: x.problems.length, note: "pozycji – zdecyduj, co dalej", level: x.problems.length ? "high" : "", href: "/zamowienia" }; })(),
           { title: "Przypomnienia o produktach", count: x.reminders.filter(r => r.overdue).length, note: "na dziś lub zaległe", level: x.reminders.some(r => r.overdue) ? "medium" : "", href: "/produkty" },
         ].filter(a => a.count > 0) : [];

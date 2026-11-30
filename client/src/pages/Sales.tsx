@@ -8,7 +8,9 @@ import { trpc } from "@/lib/trpc";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { MonthlySalesChart } from "@/components/MonthlySalesChart";
 import { ProductName } from "@/components/ProductName";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Download, ExternalLink, Loader2, RefreshCw, Search, Settings2, X } from "lucide-react";
+import { useRole } from "@/hooks/useRole";
+import { OrderBlock, NoteBox, StockEdit, SupplyBadge, SupplyEditor, RawMaterialsTab, todayIso, type Product as PanelProduct, type Raw, type SupplyStatus } from "@/pages/purchasing";
+import { AlarmClock, ArrowDown, ArrowUp, Ban, ChevronDown, FlaskConical, Package, StickyNote, ChevronUp, Download, ExternalLink, Loader2, RefreshCw, Search, Settings2, X } from "lucide-react";
 
 type Product = inferRouterOutputs<AppRouter>["sales"]["products"]["products"][number];
 type SortKey = "namePl" | "availFba" | "stockFbm" | "salesTotal30" | "salesFba30" | "salesFbm30" | "delta7" | "share" | "coverageFbaWithInbound" | "coverageFbm" | "fbaToShip" | "fbmToOrder";
@@ -41,7 +43,31 @@ export function Coverage({ days, warn }: { days: number | null; warn: boolean })
   return <span className={`cov ${warn ? "warn" : days > 60 ? "high" : "ok"}`}>{days === 1 ? "1 dzień" : `${days} dni`}</span>;
 }
 
-function ProductDrawer({ product, onClose }: { product: Product; onClose: () => void }) {
+/** Blok zakupowy w szufladzie: „Nie zamawiamy” z przypomnieniem, notatka, surowiec (stan, na ile starczy, dostępność). */
+function PurchasingBlock({ pp, raw, statuses, reasons }: { pp: PanelProduct; raw: Raw | null; statuses: SupplyStatus[]; reasons: string[] }) {
+  const { can } = useRole();
+  const [supplyOpen, setSupplyOpen] = useState(false);
+  return <section className="drawer-buy">
+    <OrderBlock p={pp} editable={can(["biuro"])} reasons={reasons} />
+    <NoteBox p={pp} editable={can(["biuro"])} />
+    <div className="pc-raw">
+      <div className="pc-raw-head"><FlaskConical size={15} /><strong>Surowiec</strong>{raw && <span className="pc-raw-name-inline">{raw.name}</span>}</div>
+      {raw ? <>
+        <div className="pc-raw-stats">
+          <label>Na stanie: {can(["biuro", "zakupy", "produkcja"]) ? <><StockEdit raw={raw} /> kg</> : <b>{raw.stockKg == null ? "nie wpisano" : `${raw.stockKg.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} kg`}</b>}</label>
+          <span>Wystarczy na: <b>{pp.unitsFromRaw == null ? "—" : `${fmt(pp.unitsFromRaw)} szt.`}</b></span>
+        </div>
+        <div className="pc-supply">{raw.supplyStatus ? <SupplyBadge raw={raw} statuses={statuses} /> : <span className="sc-muted small">Zakupy: bez uwag</span>}
+          {can(["biuro", "zakupy"]) && !supplyOpen && <button className="note-edit" onClick={() => setSupplyOpen(true)}>Zmień dostępność</button>}</div>
+        {supplyOpen && <SupplyEditor raw={raw} statuses={statuses} onDone={() => setSupplyOpen(false)} />}
+        {pp.rawMaterial?.sharedWith ? <div className="pc-raw-siblings">Wspólny surowiec z {pp.rawMaterial.sharedWith} innymi produktami – stan liczy się raz.</div> : null}
+        {raw.stockKg != null && raw.stockUpdatedAt && <small className="sc-muted">Stan wpisany {new Date(raw.stockUpdatedAt).toLocaleDateString("pl-PL")}{raw.stockUpdatedBy ? ` · ${raw.stockUpdatedBy}` : ""}</small>}
+      </> : <div className="sc-muted small">Nie przypisano surowca (ustawia biuro w Menedżerze produktów).</div>}
+    </div>
+  </section>;
+}
+
+function ProductDrawer({ product, onClose, pp, raw, statuses, reasons }: { product: Product; onClose: () => void; pp: PanelProduct | null; raw: Raw | null; statuses: SupplyStatus[]; reasons: string[] }) {
   const historyQuery = trpc.sales.productHistory.useQuery({ ean: product.ean });
   const monthlyQuery = trpc.sales.productMonthly.useQuery({ ean: product.ean });
   const [view, setView] = useState<"monthly" | "daily">("monthly");
@@ -50,6 +76,7 @@ function ProductDrawer({ product, onClose }: { product: Product; onClose: () => 
     <div className="menu-overlay" onClick={onClose} />
     <aside className="sales-drawer" role="dialog" aria-label={product.namePl}>
       <header><div><div className="eyebrow">EAN {product.ean}</div><h2>{product.namePl}</h2><div className="pc-sub">{product.nameDe || <em>brak nazwy DE</em>}</div><div className="sales-drawer-cats">Kategoria sprzedaży: FBA <CatBadge cat={product.catFba} /> FBM <CatBadge cat={product.catFbm} /></div></div><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij"><X size={16} /></button></header>
+      {pp ? <PurchasingBlock pp={pp} raw={raw} statuses={statuses} reasons={reasons} /> : <p className="sc-muted small">Tego produktu nie ma w Menedżerze produktów – nie można ustawić „Nie zamawiamy” ani surowca.</p>}
       <section className="drawer-stats">
         <div><span>Sprzedaż z 30 dni</span><b>{fmt(product.salesTotal30)}</b><small>FBA {fmt(product.salesFba30)} · FBM {fmt(product.salesFbm30)}</small></div>
         <div><span>Zmiana od tygodnia</span><b><Delta value={product.delta7} pct={product.delta7Pct} /></b><small>to {pct(product.share)} całej naszej sprzedaży</small></div>
@@ -88,11 +115,21 @@ export default function Sales() {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "salesTotal30", dir: -1 });
   const [selected, setSelected] = useState<Product | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [tab, setTab] = useState<"produkty" | "surowce">("produkty");
+  const [rawInit, setRawInit] = useState<{ q: string; filter: string; key: number }>({ q: "", filter: "", key: 0 });
+  const [openEan, setOpenEan] = useState<string | null>(null);
+  const panelQuery = trpc.products.list.useQuery(undefined, { enabled: isAuthenticated });
+  const panelByEan = useMemo(() => new Map((panelQuery.data?.products ?? []).filter(p => p.status === "active" && p.ean).map(p => [p.ean, p])), [panelQuery.data]);
+  const rawById = useMemo(() => new Map((panelQuery.data?.rawMaterials ?? []).map(r => [r.id, r])), [panelQuery.data]);
+  const statuses = panelQuery.data?.supplyStatuses ?? [];
+  const reasons = panelQuery.data?.blockReasons ?? [];
   const [sheetId, setSheetId] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(search);
-    if (params.get("q") !== null) setQuery(params.get("q") ?? "");
+    if (params.get("tab") === "surowce") { setTab("surowce"); setRawInit(r => ({ q: params.get("q") ?? "", filter: params.get("filtr") ?? "", key: r.key + 1 })); return; }
+    if (params.get("tab") === "produkty") setTab("produkty");
+    if (params.get("q") !== null) { setTab("produkty"); setQuery(params.get("q") ?? ""); if (/^\d{8,14}$/.test(params.get("q") ?? "")) setOpenEan(params.get("q")); }
     const d = params.get("decyzja");
     if (d === "wyslac") setDecision("ship");
     if (d === "zamowic") setDecision("order");
@@ -100,6 +137,7 @@ export default function Sales() {
     if (k === "A" || k === "B" || k === "C" || k === "D") setCat(k);
   }, [search]);
   useEffect(() => { if (statusQuery.data) setSheetId(statusQuery.data.spreadsheetId); }, [statusQuery.data]);
+  useEffect(() => { if (!openEan || !productsQuery.data) return; const f = productsQuery.data.products.find(p => p.ean === openEan); if (f) setSelected(f); setOpenEan(null); }, [openEan, productsQuery.data]);
 
   const sync = trpc.sales.sync.useMutation({
     onSuccess: r => { toast.success(`Pobrano ${fmt(r.rows)} wierszy z arkusza (ostatni dzień: ${fmtDay(r.latestDay)})${r.newAlerts ? ` · nowe powiadomienia: ${r.newAlerts}` : ""}`); utils.sales.invalidate(); utils.alerts.invalidate(); },
@@ -115,7 +153,7 @@ export default function Sales() {
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("pl-PL");
     const list = products.filter(p => {
-      if (onlySelling && p.salesTotal30 <= 0) return false;
+      if (onlySelling && !q && p.salesTotal30 <= 0) return false;
       if (q && !`${p.namePl} ${p.nameDe ?? ""} ${p.ean}`.toLocaleLowerCase("pl-PL").includes(q)) return false;
       if (cat !== "all") {
         const match = catBasis === "fba" ? p.catFba === cat : catBasis === "fbm" ? p.catFbm === cat : p.catFba === cat || p.catFbm === cat;
@@ -174,6 +212,9 @@ export default function Sales() {
       </div>
     </header>
 
+    <div className="seg pm-tabs" role="tablist"><button className={tab === "produkty" ? "on" : ""} onClick={() => setTab("produkty")}><Package size={14} />Produkty</button><button className={tab === "surowce" ? "on" : ""} onClick={() => setTab("surowce")}><FlaskConical size={14} />Surowce i zakupy</button></div>
+
+    {tab === "surowce" ? <RawMaterialsTab key={rawInit.key} raws={panelQuery.data?.rawMaterials ?? []} products={panelQuery.data?.products ?? []} statuses={statuses} initialQ={rawInit.q} initialFilter={rawInit.filter} /> : <>
     <div className="sales-filters">
       <div className="sales-search"><Search size={15} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Szukaj: nazwa PL/DE lub EAN…" />{query && <button onClick={() => setQuery("")} aria-label="Wyczyść"><X size={13} /></button>}</div>
       <div className="seg" role="group" aria-label="Kategoria">{(["all", "A", "B", "C", "D"] as const).map(k => <button key={k} className={cat === k ? "on" : ""} onClick={() => setCat(k)}>{k === "all" ? "Wszystkie" : `Kat. ${k}`}</button>)}</div>
@@ -191,7 +232,12 @@ export default function Sales() {
           <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt", "", "nazwa DE · EAN")}{th("salesFba30", "Sprzedaż FBA", "num", "30 dni, szt.")}{th("salesFbm30", "Sprzedaż FBM", "num", "30 dni, szt.")}{th("salesTotal30", "Sprzedaż razem", "num", "30 dni, szt.")}{th("delta7", "Zmiana sprzedaży", "num", "od tygodnia")}{th("share", "Udział w sprzedaży", "num", "całej firmy")}{th("availFba", "Stan FBA", "num", "dostępne · w drodze")}{th("stockFbm", "Stan magazyn", "num", "nasz magazyn")}{th("coverageFbaWithInbound", "Zapas na FBA", "num", "na ile dni")}{th("coverageFbm", "Zapas w magazynie", "num", "na ile dni")}{th("fbaToShip", "Wysłać na FBA", "num", "szt.")}{th("fbmToOrder", "Zamówić do magazynu", "num", "szt.")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.ean} onClick={() => setSelected(p)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setSelected(p); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
-            <td><ProductName pl={p.namePl} de={p.nameDe} ean={p.ean} /></td>
+            <td><ProductName pl={p.namePl} de={p.nameDe} ean={p.ean} />{(() => { const pp = panelByEan.get(p.ean); if (!pp) return null; const raw = pp.rawMaterialId ? rawById.get(pp.rawMaterialId) : undefined; if (!pp.orderBlocked && !pp.nextReminder && !pp.notes && !raw?.supplyStatus) return null; return <span className="prod-flags">
+              {pp.nextReminder && <span className={`rem-chip ${pp.nextReminder.dueDate <= todayIso() ? "due" : ""}`} title={`Przypomnienie ${pp.nextReminder.dueDate}${pp.nextReminder.note ? `: ${pp.nextReminder.note}` : ""}`}><AlarmClock size={11} />{new Date(`${pp.nextReminder.dueDate}T00:00:00`).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" })}</span>}
+              {pp.orderBlocked && <span className="block-chip" title={pp.orderBlockReason ?? ""}><Ban size={11} />Nie zamawiamy{pp.orderBlockReason ? `: ${pp.orderBlockReason}` : ""}</span>}
+              {raw?.supplyStatus && <SupplyBadge raw={raw} statuses={statuses} compact />}
+              {pp.notes && <span className="note-chip" title={pp.notes}><StickyNote size={11} />{pp.notes.length > 42 ? `${pp.notes.slice(0, 42)}…` : pp.notes}</span>}
+            </span>; })()}</td>
             <td className="num">{fmt(p.salesFba30)}</td>
             <td className="num">{fmt(p.salesFbm30)}</td>
             <td className="num strong">{fmt(p.salesTotal30)}</td>
@@ -206,6 +252,7 @@ export default function Sales() {
           </tr>)}</tbody>
         </table></div>}
     </section>
-    {selected && <ProductDrawer product={selected} onClose={() => setSelected(null)} />}
+    </>}
+    {selected && <ProductDrawer product={selected} onClose={() => setSelected(null)} pp={panelByEan.get(selected.ean) ?? null} raw={(() => { const pp = panelByEan.get(selected.ean); return pp?.rawMaterialId ? rawById.get(pp.rawMaterialId) ?? null : null; })()} statuses={statuses} reasons={reasons} />}
   </main>;
 }

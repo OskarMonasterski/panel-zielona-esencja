@@ -199,17 +199,18 @@ export const productsRouter = router({
     return { ok: true };
   }),
 
-  updateRaw: protectedProcedure.input(z.object({ id: z.number().int().positive(), name: z.string().trim().min(2).max(200).optional(), stockKg: z.number().min(0).max(1_000_000).nullable().optional(), notes: z.string().max(2000).nullable().optional() })).mutation(async ({ ctx, input }) => {
+  updateRaw: protectedProcedure.input(z.object({ id: z.number().int().positive(), name: z.string().trim().min(2).max(200).optional(), stockKg: z.number().min(0).max(1_000_000).nullable().optional(), notes: z.string().max(2000).nullable().optional(), who: z.string().trim().max(60).nullable().optional() })).mutation(async ({ ctx, input: rawInput }) => {
     const role = roleFrom(ctx.req);
-    requireRole(role, input.name !== undefined ? ["biuro"] : ["biuro", "zakupy"], input.name !== undefined ? "zmieniać nazw surowców" : "zmieniać stanów surowca");
+    const { who, ...input } = rawInput;
+    requireRole(role, input.name !== undefined ? ["biuro"] : ["biuro", "zakupy", "produkcja"], input.name !== undefined ? "zmieniać nazw surowców" : "zmieniać stanów surowca");
     const d = await db();
     const before = (await d.select().from(rawMaterials).where(eq(rawMaterials.id, input.id)).limit(1))[0];
     if (!before) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono surowca" });
     const { id, ...patch } = input;
     const next: Record<string, unknown> = { ...patch };
-    if (patch.stockKg !== undefined) { next.stockUpdatedAt = new Date(); next.stockUpdatedBy = role; }
+    if (patch.stockKg !== undefined) { next.stockUpdatedAt = new Date(); next.stockUpdatedBy = who ? `${who} (${role})` : role; }
     await d.update(rawMaterials).set(next).where(eq(rawMaterials.id, id));
-    await logChanges("raw", id, before, patch, role);
+    await logChanges("raw", id, before, patch, who ? `${who} (${role})` : role);
     return { ok: true };
   }),
 

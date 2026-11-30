@@ -3,7 +3,7 @@ import { Link, useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
-import { SupplyBadge } from "@/pages/Products";
+import { SupplyBadge } from "@/pages/purchasing";
 import { AlertOctagon, AlertTriangle, ClipboardList, Download, Factory, FlaskConical, Loader2, Lock, Plus, Search, Sparkles, Truck, X, Zap } from "lucide-react";
 import { ProductName } from "@/components/ProductName";
 import { FromShortagesDialog } from "./FromShortages";
@@ -143,7 +143,7 @@ function RawNeeds() {
           <td className={`num ${(r.missingKg ?? 0) > 0 || r.problems.length ? "cov-bad" : "cov-ok"}`}>{r.missingKg == null ? "?" : r.missingKg > 0 ? `${fmt(r.missingKg, 1)} kg` : r.problems.length ? "brak wg produkcji" : "wystarczy"}</td>
           <td>{r.supplyStatus ? <SupplyBadge raw={r} statuses={statuses} /> : <span className="muted">bez uwag</span>}</td>
           <td><ul className="need-items">{r.items.map((i, k) => <li key={k}><b>{i.productName}</b> – {fmt(i.remaining)} szt. = {fmt(i.needKg, 1)} kg<small>{i.orderTitle}{i.draft ? " (szkic)" : ""}</small></li>)}</ul></td>
-          <td><Link href={`/produkty?tab=surowce&q=${encodeURIComponent(r.name)}`} className="sc-chip tiny open-raw">Otwórz surowiec →</Link></td>
+          <td><Link href={`/sprzedaz?tab=surowce&q=${encodeURIComponent(r.name)}`} className="sc-chip tiny open-raw">Otwórz surowiec →</Link></td>
         </tr>)}</tbody>
       </table>{!rows.length && <div className="sc-empty">Brak otwartych zamówień z surowcem do policzenia.</div>}</div>}
     </section>

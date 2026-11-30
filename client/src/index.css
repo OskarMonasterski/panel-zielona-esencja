@@ -1154,3 +1154,20 @@ html.dark .fs-filter b { color: #e6efe7; }
 .need-items li small { display: block; color: #7a8d7e; font-size: 10.5px; }
 .open-raw { white-space: nowrap; text-decoration: none; }
 html.dark .ps-val { color: #c9d6cc; } html.dark .ps-bar i { background: #3c6b35; } html.dark .ps-bar i.last { background: #7cc84a; } html.dark .ps-ch.up { color: #7cc84a; } html.dark .ps-ch.down { color: #ff8a80; }
+/* Zakupy w szufladzie Sprzedaży, konfiguracja surowców w Menedżerze */
+.drawer-buy { display: grid; gap: 10px; margin: 0 0 16px; }
+.drawer-buy .note-box, .drawer-buy .pc-raw { margin: 0; }
+.pc-to-sales { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; color: #5d7564; font-size: 12px; }
+.pc-to-sales a { color: #1A791F; font-weight: 700; }
+.raw-config-note { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 9px 12px; border: 1px solid #dfe9da; border-radius: 10px; background: #f6faf3; color: #3c5443; font-size: 12.5px; }
+.raw-config-note a { color: #1A791F; font-weight: 700; }
+.raw-rename { display: inline-flex; align-items: center; gap: 6px; }
+.raw-rename input { min-width: 220px; padding: 6px 9px; border: 1px solid #cfdcc9; border-radius: 8px; font: inherit; }
+.raw-table .note-edit { margin-left: 8px; font-size: 11px; }
+.sales-table .prod-flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+html.dark .raw-config-note { background: #16241a; border-color: #2a3d2e; color: #c9d6cc; }
+html.dark .pc-to-sales { color: #a2afa5; } html.dark .pc-to-sales a, html.dark .raw-config-note a { color: #7cc84a; }
+html.dark .raw-rename input { background: #101a13; border-color: #2a3d2e; color: #e6efe7; }
+.raw-rename-btn { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 0; border: 0; background: none; color: #1A791F; font-size: 11px; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity .15s; vertical-align: middle; }
+.raw-table tr:hover .raw-rename-btn, .raw-rename-btn:focus-visible { opacity: 1; }
+html.dark .raw-rename-btn { color: #7cc84a; }

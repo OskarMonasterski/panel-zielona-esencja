@@ -9,6 +9,8 @@ import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { CatBadge, CatPair } from "@/pages/Sales";
 import { ProductName } from "@/components/ProductName";
 import { MonthlySalesChart } from "@/components/MonthlySalesChart";
+import { SupplyBadge, OrderBlock, NoteBox, RawConfigTab } from "@/pages/purchasing";
+import { Link } from "wouter";
 import { AlarmClock, AlertCircle, Archive, ArchiveRestore, Ban, CalendarClock, Settings2, Trash2, Truck, ChevronDown, ChevronUp, Download, FlaskConical, History, Loader2, Lock, Merge, Package, Pencil, Play, Plus, Save, Search, StickyNote, Upload, X } from "lucide-react";
 
 type Out = inferRouterOutputs<AppRouter>["products"];
@@ -102,135 +104,6 @@ function ProductForm({ draft, setDraft, raws, disabled, isNew }: { draft: Draft;
   </div>;
 }
 
-/* ---------- Edycja stanu surowca w miejscu ---------- */
-function StockEdit({ raw, compact }: { raw: { id: number; name: string; stockKg: number | null }; compact?: boolean }) {
-  const utils = trpc.useUtils();
-  const [val, setVal] = useState<string | null>(null);
-  const update = trpc.products.updateRaw.useMutation({ onSuccess: () => { toast.success(`Zapisano stan: ${raw.name}`); setVal(null); utils.products.invalidate(); }, onError: e => toast.error(e.message) });
-  const save = () => {
-    if (val === null) return;
-    const n = parseKg(val);
-    if (Number.isNaN(n)) { toast.error("Podaj liczbę kilogramów"); return; }
-    if (n === raw.stockKg) { setVal(null); return; }
-    update.mutate({ id: raw.id, stockKg: n });
-  };
-  return <input className={`stock-input ${val !== null ? "dirty" : ""} ${compact ? "" : "wide"}`} inputMode="decimal" value={val ?? (raw.stockKg == null ? "" : String(raw.stockKg).replace(".", ","))} placeholder="wpisz kg"
-    onChange={e => setVal(e.target.value)} onBlur={save} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") { e.stopPropagation(); setVal(null); } }} onClick={e => e.stopPropagation()} aria-label={`Stan surowca ${raw.name} w kg`} />;
-}
-
-/* ---------- Dostępność surowca (zakupy) ---------- */
-export function SupplyBadge({ raw, statuses, compact }: { raw: { supplyStatus: string | null; supplyNote: string | null; supplyEta: string | null }; statuses: SupplyStatus[]; compact?: boolean }) {
-  if (!raw.supplyStatus) return null;
-  const st = statuses.find(x => x.id === raw.supplyStatus) ?? { id: raw.supplyStatus, label: raw.supplyStatus, tone: "gray" as Tone };
-  return <span className={`supply-badge tone-${st.tone}`} title={[st.label, raw.supplyEta ? `dostawa ok. ${etaTxt(raw.supplyEta)}` : "", raw.supplyNote ?? ""].filter(Boolean).join(" · ")}>
-    <Truck size={11} />{st.label}{raw.supplyEta && <> · {etaTxt(raw.supplyEta)}</>}{!compact && raw.supplyNote && <em> – {raw.supplyNote}</em>}
-  </span>;
-}
-
-function SupplyEditor({ raw, statuses, onDone }: { raw: { id: number; name: string; supplyStatus: string | null; supplyNote: string | null; supplyEta: string | null }; statuses: SupplyStatus[]; onDone: () => void }) {
-  const utils = trpc.useUtils();
-  const [status, setStatusVal] = useState<string | null>(raw.supplyStatus);
-  const [note, setNote] = useState(raw.supplyNote ?? "");
-  const [eta, setEta] = useState(raw.supplyEta ?? "");
-  const m = trpc.products.setSupply.useMutation({ onSuccess: () => { toast.success(`Zapisano dostępność: ${raw.name}`); utils.products.invalidate(); onDone(); }, onError: e => toast.error(e.message) });
-  return <div className="supply-editor" onClick={e => e.stopPropagation()}>
-    <div className="supply-options">
-      <button className={`supply-opt ${!status ? "on" : ""}`} onClick={() => setStatusVal(null)}>Bez uwag</button>
-      {statuses.map(st => <button key={st.id} className={`supply-opt tone-${st.tone} ${status === st.id ? "on" : ""}`} onClick={() => setStatusVal(st.id)}>{st.label}</button>)}
-    </div>
-    {status && <div className="supply-fields">
-      <input value={note} onChange={e => setNote(e.target.value)} placeholder="Komentarz, np. dostawca czeka na zbiory, cena +20%" />
-      <label><CalendarClock size={13} />Dostawa ok.<input type="date" value={eta} onChange={e => setEta(e.target.value)} /></label>
-    </div>}
-    <div className="pc-actions"><button className="sc-chip" onClick={onDone}>Anuluj</button><button className="button primary small" disabled={m.isPending} onClick={() => m.mutate({ id: raw.id, status, note: note.trim() || null, eta: eta || null })}><Save size={13} />Zapisz</button></div>
-  </div>;
-}
-
-function SupplyStatusesDialog({ statuses, onClose }: { statuses: SupplyStatus[]; onClose: () => void }) {
-  const utils = trpc.useUtils();
-  const [list, setList] = useState<Array<{ id?: string; label: string; tone: Tone }>>(statuses.map(s => ({ ...s })));
-  const m = trpc.products.saveSupplyStatuses.useMutation({ onSuccess: () => { toast.success("Zapisano statusy"); utils.products.invalidate(); onClose(); }, onError: e => toast.error(e.message) });
-  return <div className="modal-backdrop" onClick={onClose}><div className="modal-card wide" onClick={e => e.stopPropagation()} role="dialog" aria-label="Statusy dostępności">
-    <header><h3>Statusy dostępności surowca</h3><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij okno"><X size={16} /></button></header>
-    <p className="sc-muted small">Własna lista statusów, które zakupy ustawiają przy surowcu. Kolor pomaga szybko odróżnić „brak” od „w drodze”.</p>
-    <div className="status-list">{list.map((st, i) => <div key={i} className="status-row">
-      <span className={`supply-badge tone-${st.tone}`}><Truck size={11} />{st.label || "…"}</span>
-      <input value={st.label} onChange={e => setList(l => l.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} placeholder="Nazwa statusu" />
-      <select value={st.tone} onChange={e => setList(l => l.map((x, j) => j === i ? { ...x, tone: e.target.value as Tone } : x))}>{TONES.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</select>
-      <button className="sc-icon-btn" onClick={() => setList(l => l.filter((_, j) => j !== i))} aria-label="Usuń status"><Trash2 size={14} /></button>
-    </div>)}</div>
-    <button className="sc-chip" onClick={() => setList(l => [...l, { label: "", tone: "orange" }])}><Plus size={14} />Dodaj status</button>
-    <div className="pc-actions"><button className="sc-chip" onClick={onClose}>Anuluj</button><button className="button primary small" disabled={m.isPending || list.some(x => !x.label.trim())} onClick={() => m.mutate(list.map(x => ({ ...x, label: x.label.trim() })))}><Save size={13} />Zapisz</button></div>
-  </div></div>;
-}
-
-/* ---------- Wstrzymanie zamawiania ---------- */
-const isoPlus = (days: number, months = 0) => { const d = new Date(); d.setMonth(d.getMonth() + months); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const REMIND_OPTIONS: Array<[string, () => string | null]> = [["Bez przypomnienia", () => null], ["Za tydzień", () => isoPlus(7)], ["Za 2 tygodnie", () => isoPlus(14)], ["Za miesiąc", () => isoPlus(0, 1)], ["Za 3 miesiące", () => isoPlus(0, 3)], ["Za pół roku", () => isoPlus(0, 6)]];
-const plDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("pl-PL");
-
-/** Wybór „kiedy sprawdzić ponownie” – szybkie terminy albo własna data. */
-function RemindPicker({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
-  return <div className="block-suggest remind-picker">{REMIND_OPTIONS.map(([l, f]) => { const v = f(); return <button key={l} className={`sc-chip ${value === v ? "on" : ""}`} onClick={() => onChange(v)}>{l}</button>; })}<input type="date" value={value ?? ""} onChange={e => onChange(e.target.value || null)} aria-label="Własna data przypomnienia" /></div>;
-}
-
-/** „Nie zamawiamy” + przypomnienie w jednym miejscu. */
-function OrderBlock({ p, editable, reasons }: { p: { id: number; orderBlocked: boolean; orderBlockReason: string | null }; editable: boolean; reasons: string[] }) {
-  const utils = trpc.useUtils();
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
-  const [remember, setRemember] = useState(true);
-  const [remindAt, setRemindAt] = useState<string | null>(null);
-  const [changeDate, setChangeDate] = useState(false);
-  const who = (() => { try { return localStorage.getItem("panelName") || null; } catch { return null; } })();
-  const remQ = trpc.reminders.forProduct.useQuery({ productId: p.id }, { enabled: p.orderBlocked });
-  const next = (remQ.data ?? []).find(r => !r.doneAt);
-  const saveReasons = trpc.products.saveBlockReasons.useMutation({ onSuccess: () => utils.products.list.invalidate(), onError: e => toast.error(e.message) });
-  const m = trpc.products.setOrderBlock.useMutation({ onSuccess: (_r, v) => {
-    toast.success(!v.blocked ? "Wznowiono zamawianie" : v.remindAt ? `Nie zamawiamy – przypomnę ${plDate(v.remindAt)}` : v.remindAt === null && changeDate ? "Usunięto przypomnienie" : "Wstrzymano zamawianie", v.blocked && v.remindAt ? { description: "Tego dnia przyjdzie powiadomienie w dzwonku, dymek Windows i wiadomość na Slacku." } : undefined);
-    setOpen(false); setReason(""); setRemindAt(null); setChangeDate(false); utils.products.invalidate(); utils.reminders.invalidate();
-  }, onError: e => toast.error(e.message) });
-  const isNew = reason.trim() && !reasons.includes(reason.trim());
-  const submit = () => { const r = reason.trim(); if (!r) return; if (isNew && remember) saveReasons.mutate([...reasons, r]); m.mutate({ id: p.id, blocked: true, reason: r, remindAt, who }); };
-  if (p.orderBlocked) return <div className="block-banner">
-    <Ban size={16} />
-    <div>
-      <b>Nie zamawiamy</b>{p.orderBlockReason && <span>{p.orderBlockReason}</span>}
-      <span className="block-remind"><AlarmClock size={12} />{next ? <>Sprawdzić ponownie: <b>{plDate(next.dueDate)}</b></> : "Bez przypomnienia"}{editable && !changeDate && <button className="link-btn" onClick={() => { setChangeDate(true); setRemindAt(next?.dueDate ?? null); }}>{next ? "zmień" : "ustaw przypomnienie"}</button>}</span>
-      {changeDate && <div className="block-remind-edit"><RemindPicker value={remindAt} onChange={setRemindAt} /><div className="pc-actions"><button className="sc-chip" onClick={() => setChangeDate(false)}>Anuluj</button><button className="button primary small" disabled={m.isPending} onClick={() => m.mutate({ id: p.id, blocked: true, remindAt, who })}>Zapisz</button></div></div>}
-    </div>
-    {editable && !changeDate && <button className="sc-chip" onClick={() => m.mutate({ id: p.id, blocked: false, who })}><Play size={13} />Wznów</button>}
-  </div>;
-  if (!editable) return null;
-  if (!open) return <button className="block-link" onClick={() => setOpen(true)}><Ban size={13} />Wstrzymaj zamawianie…</button>;
-  return <div className="block-form">
-    <b>Dlaczego nie zamawiamy?</b>
-    {reasons.length > 0 ? <div className="block-suggest">{reasons.map(r => <span key={r} className={`reason-chip ${reason === r ? "on" : ""}`}><button onClick={() => setReason(r)}>{r}</button><button className="x" onClick={() => saveReasons.mutate(reasons.filter(x => x !== r))} aria-label={`Usuń powód ${r}`} title="Usuń z listy"><X size={11} /></button></span>)}</div>
-      : <p className="sc-muted small block-empty">Nie macie jeszcze zapisanych powodów – wpisz pierwszy, zapisze się na liście do ponownego użycia.</p>}
-    <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Wpisz powód, np. brak papierów na import" autoFocus onKeyDown={e => { if (e.key === "Enter") submit(); }} />
-    {isNew && <label className="block-remember"><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />Dodaj „{reason.trim()}” do listy powodów</label>}
-    <b className="block-q2"><AlarmClock size={13} />Kiedy sprawdzić ponownie?</b>
-    <RemindPicker value={remindAt} onChange={setRemindAt} />
-    <div className="pc-actions"><span className="pf-optional">{remindAt ? `Przypomnienie: ${plDate(remindAt)} – w dzwonku, dymek Windows i Slack.` : "Bez przypomnienia."}</span><button className="sc-chip" onClick={() => setOpen(false)}>Anuluj</button><button className="button primary small" disabled={!reason.trim() || m.isPending} onClick={submit}><Ban size={13} />Wstrzymaj</button></div>
-  </div>;
-}
-
-/* ---------- Notatka ---------- */
-function NoteBox({ p, editable }: { p: { id: number; notes: string | null }; editable: boolean }) {
-  const utils = trpc.useUtils();
-  const [val, setVal] = useState<string | null>(null);
-  const m = trpc.products.update.useMutation({ onSuccess: () => { toast.success("Zapisano notatkę"); setVal(null); utils.products.invalidate(); }, onError: e => toast.error(e.message) });
-  if (val === null) return <div className="note-box">
-    <div className="note-head"><StickyNote size={14} /><strong>Notatka</strong>{editable && <button className="note-edit" onClick={() => setVal(p.notes ?? "")}>{p.notes ? "Edytuj" : "+ Dodaj notatkę"}</button>}</div>
-    {p.notes ? <p>{p.notes}</p> : <p className="muted">Brak notatki.</p>}
-  </div>;
-  return <div className="note-box editing">
-    <div className="note-head"><StickyNote size={14} /><strong>Notatka</strong></div>
-    <textarea rows={3} value={val} onChange={e => setVal(e.target.value)} autoFocus placeholder="np. nie zamawiać przed sezonem, zmiana dostawcy od stycznia…" />
-    <div className="pc-actions"><button className="sc-chip" onClick={() => setVal(null)}>Anuluj</button><button className="button primary small" disabled={m.isPending} onClick={() => m.mutate({ id: p.id, notes: val.trim() || null })}><Save size={13} />Zapisz</button></div>
-  </div>;
-}
-
 /* ---------- Karta produktu ---------- */
 function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raws: Raw[]; reasons: string[]; statuses: SupplyStatus[]; onClose: () => void }) {
   const { can } = useRole();
@@ -254,7 +127,7 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
           </div>
           <button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij kartę"><X size={16} /></button>
         </header>
-        <OrderBlock p={p} editable={editable} reasons={reasons} />
+        <OrderBlock p={p} editable={false} reasons={reasons} />
         {p.issues.length > 0 && <div className="pc-issues"><AlertCircle size={14} />Do uzupełnienia: {p.issues.map(i => ISSUE[i]).join(", ")}</div>}
         <div className="seg pc-tabs" role="tablist">{([["dane", "Dane"], ["sprzedaz", "Sprzedaż"], ["historia", "Historia zmian"]] as const).map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
 
@@ -264,27 +137,9 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
         </> : <>
           <NoteBox p={p} editable={editable} />
           <div className="pc-raw">
-            <div className="pc-raw-head"><FlaskConical size={15} /><strong>Surowiec</strong>{p.rawMaterial && <span className="pc-raw-name-inline">{p.rawMaterial.name}</span>}</div>
-            {p.rawMaterial ? <>
-              <div className="pc-raw-stats">
-                <label>Na stanie: {can(["biuro", "zakupy"]) ? <><StockEdit raw={p.rawMaterial} /> kg</> : <b>{p.rawMaterial.stockKg == null ? "nie wpisano" : `${fmt(p.rawMaterial.stockKg, 1)} kg`}</b>}</label>
-                <span>Wystarczy na: <b>{p.unitsFromRaw == null ? "—" : `${fmt(p.unitsFromRaw)} szt.`}</b></span>
-              </div>
-              <div className="pc-supply">{p.rawMaterial.supplyStatus ? <SupplyBadge raw={p.rawMaterial} statuses={statuses} /> : <span className="sc-muted small">Zakupy: bez uwag</span>}
-                {can(["biuro", "zakupy"]) && !supplyOpen && <button className="note-edit" onClick={() => setSupplyOpen(true)}>Zmień dostępność</button>}</div>
-              {supplyOpen && <SupplyEditor raw={p.rawMaterial} statuses={statuses} onDone={() => setSupplyOpen(false)} />}
-              {p.siblings.length > 0 && <div className="pc-raw-siblings">Wspólny surowiec z: {p.siblings.map(s => s.namePl).join(", ")}</div>}
-              {p.rawMaterial.stockKg != null && p.rawMaterial.stockUpdatedAt && <small>Stan wpisany {new Date(p.rawMaterial.stockUpdatedAt).toLocaleDateString("pl-PL")}</small>}
-            </> : <div className="sc-muted small">Nie przypisano surowca.</div>}
-          </div>
-          <div className="pc-stock">
-            <div className="pc-stock-head"><Package size={15} /><strong>Stan produktu</strong>{p.stock && <small>z arkusza „Braki”, {new Date(`${p.stock.day}T00:00:00`).toLocaleDateString("pl-PL")}</small>}</div>
-            {p.stock ? <div className="pc-stock-grid">
-              <div><span>FBA – dostępne na Amazonie</span><b>{fmt(p.stock.availFba)}</b></div>
-              <div><span>FBA – w drodze do Amazona</span><b>{fmt(p.stock.inboundFba)}</b></div>
-              <div><span>FBA – zarezerwowane</span><b>{fmt(p.stock.reservedFba)}</b></div>
-              <div><span>FBM – w naszym magazynie</span><b>{fmt(p.stock.stockFbm)}</b></div>
-            </div> : <div className="sc-muted small">Brak tego produktu w danych sprzedaży (arkusz „Braki”).</div>}
+            <div className="pc-raw-head"><FlaskConical size={15} /><strong>Surowiec</strong>{p.rawMaterial ? <span className="pc-raw-name-inline">{p.rawMaterial.name}</span> : <span className="sc-muted small">nie przypisano – ustaw w „Edytuj dane”</span>}</div>
+            {p.siblings.length > 0 && <div className="pc-raw-siblings">Wspólny surowiec z: {p.siblings.map(s => s.namePl).join(", ")}</div>}
+            <div className="pc-to-sales">Stany, dostępność surowca i „Nie zamawiamy” są w Sprzedaży.<Link href={`/sprzedaz?q=${encodeURIComponent(p.ean || p.namePl)}`}>Otwórz w Sprzedaży →</Link></div>
           </div>
           <dl className="pc-dl">
             <dt>Szt. w zestawie</dt><dd>{p.qtyPerSet}</dd>
@@ -293,7 +148,6 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
             <dt>Szt. w kartonie zbiorczym</dt><dd>{fmt(p.cartonQty)}</dd>
             <dt>Kartonów na palecie</dt><dd>{fmt(p.cartonsPerPallet)}</dd>
             <dt>Sztuk na palecie</dt><dd>{p.cartonQty && p.cartonsPerPallet ? fmt(p.cartonQty * p.cartonsPerPallet) : "—"}</dd>
-            <dt>Sprzedaż 30 dni</dt><dd>{p.salesFba30 == null ? "—" : `FBA ${fmt(p.salesFba30)} · FBM ${fmt(p.salesFbm30)}`}</dd>
           </dl>
           <div className="pc-actions">
             {editable ? <>
@@ -383,7 +237,7 @@ export default function Products() {
 
   return <main className="sales-page products-page">
     <header className="sales-head">
-      <div><h1>Menedżer produktów</h1><p><b>{counts.active}</b> aktywnych · {counts.fba} na FBA · <b className={counts.blocked ? "warn-txt" : ""}>{counts.blocked}</b> wstrzymanych · {raws.length} surowców, <b className={counts.noStock ? "warn-txt" : ""}>{counts.noStock}</b> bez wpisanego stanu</p></div>
+      <div><h1>Menedżer produktów</h1><p><b>{counts.active}</b> aktywnych · {counts.fba} na FBA · <b className={counts.blocked ? "warn-txt" : ""}>{counts.blocked}</b> wstrzymanych · {raws.length} surowców</p></div>
       <div className="sales-head-actions">
         <button className="sc-chip" onClick={doExport}><Download size={14} />Eksport CSV</button>
         {can(["biuro"]) && <button className="sc-chip" onClick={() => setImporting(true)}><Upload size={14} />Import CSV</button>}
@@ -398,8 +252,6 @@ export default function Products() {
         <div className="sales-search"><Search size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Szukaj: nazwa PL/DE, EAN, surowiec, notatka…" />{q && <button onClick={() => setQ("")} aria-label="Wyczyść"><X size={13} /></button>}</div>
         <div className="seg" role="group" aria-label="Kanał">{([["all", "Wszystkie"], ["fba", "FBA"], ["fbm", "FBM"]] as const).map(([k, l]) => <button key={k} className={channel === k ? "on" : ""} onClick={() => setChannel(k)}>{l}</button>)}</div>
         <div className="seg" role="group" aria-label="Status"><button className={status === "active" ? "on" : ""} onClick={() => setStatus("active")}>Aktywne</button><button className={status === "archived" ? "on" : ""} onClick={() => setStatus("archived")}>Archiwum ({counts.archived})</button></div>
-        <label className="sales-check"><input type="checkbox" checked={blockedOnly} onChange={e => setBlockedOnly(e.target.checked)} />Nie zamawiamy ({counts.blocked})</label>
-        <label className="sales-check"><input type="checkbox" checked={supplyOnly} onChange={e => setSupplyOnly(e.target.checked)} />Uwagi zakupów ({counts.supply})</label>
         <select className="sc-select" value={issue} onChange={e => setIssue(e.target.value)} aria-label="Braki w danych">
           <option value="">Braki w danych: wszystkie produkty</option>
           <option value="any">Do uzupełnienia – bez stanów surowca ({issueCounts.any ?? 0})</option>
@@ -408,7 +260,7 @@ export default function Products() {
       </div>
       <section className="sc-widget sales-table-wrap">
         {listQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <div className="table-scroll"><table className="sales-table pm-table">
-          <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt · nazwa DE · EAN")}<th>Kanały sprzedaży</th><th className="num">Waga 1 szt.</th><th className="num">Szt. w kartonie</th><th className="num">Kartonów na palecie</th><th>Surowiec i jego stan</th>{th("unitsFromRaw", "Z surowca wyjdzie", "num")}{th("sales", "Sprzedaż 30 dni (szt.)", "num")}{th("trend", "Trend 6 mies. · zmiana m/m")}</tr></thead>
+          <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt · nazwa DE · EAN")}<th>Kanały sprzedaży</th><th className="num">Waga 1 szt.</th><th className="num">Szt. w kartonie</th><th className="num">Kartonów na palecie</th><th>Surowiec</th>{th("sales", "Sprzedaż 30 dni (szt.)", "num")}{th("trend", "Trend 6 mies. · zmiana m/m")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.id} className={p.orderBlocked ? "blocked" : ""} onClick={() => setOpenId(p.id)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setOpenId(p.id); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
             <td><ProductName pl={p.namePl} de={p.nameDe} ean={p.ean} />
@@ -423,14 +275,13 @@ export default function Products() {
             <td className="num">{weightTxt(p.unitWeightG)}</td>
             <td className="num">{fmt(p.cartonQty)}</td>
             <td className="num">{fmt(p.cartonsPerPallet)}</td>
-            <td>{p.rawMaterial ? <><span className="raw-name">{p.rawMaterial.name}</span><small className="prod-ean">{p.rawMaterial.stockKg == null ? <span className="warn-txt">stan do wpisania</span> : `${fmt(p.rawMaterial.stockKg, 1)} kg`}{p.rawMaterial.sharedWith ? ` · wspólny z ${p.rawMaterial.sharedWith} prod.` : ""}</small>{p.rawMaterial.supplyStatus && <SupplyBadge raw={p.rawMaterial} statuses={statuses} compact />}</> : <span className="muted">—</span>}</td>
-            <td className="num">{p.unitsFromRaw == null ? <span className="muted">—</span> : `${fmt(p.unitsFromRaw)} szt.`}</td>
+            <td>{p.rawMaterial ? <><span className="raw-name">{p.rawMaterial.name}</span>{p.rawMaterial.sharedWith ? <small className="prod-ean">wspólny z {p.rawMaterial.sharedWith} prod.</small> : null}</> : <span className="warn-txt small">nie przypisano</span>}</td>
             <td className="num strong">{p.salesFba30 == null ? <span className="muted">—</span> : fmt(p.salesFba30 + (p.salesFbm30 ?? 0))}</td>
             <td><Spark values={p.spark} months={months} /></td>
           </tr>)}</tbody>
         </table>{!filtered.length && <div className="sc-empty">Brak produktów dla wybranych filtrów.</div>}</div>}
       </section>
-    </> : <RawMaterialsTab key={rawInit.key} raws={raws} products={all} statuses={statuses} initialQ={rawInit.q} initialFilter={rawInit.filter} />}
+    </> : <RawConfigTab raws={raws} products={all} statuses={statuses} />}
 
     {openId != null && <ProductCard id={openId} raws={raws} reasons={reasons} statuses={statuses} onClose={() => setOpenId(null)} />}
     {adding && <div className="modal-backdrop" onClick={() => setAdding(null)}><div className="modal-card wide" onClick={e => e.stopPropagation()} role="dialog" aria-label="Nowy produkt">
@@ -442,82 +293,4 @@ export default function Products() {
     </div></div>}
     {importing && <ImportDialog onClose={() => setImporting(false)} />}
   </main>;
-}
-
-/* ---------- Zakładka Surowce ---------- */
-type RawFilter = "all" | "noStock" | "supply" | "dupes" | "production";
-function RawMaterialsTab({ raws, products, statuses, initialQ = "", initialFilter = "" }: { raws: Raw[]; products: Product[]; statuses: SupplyStatus[]; initialQ?: string; initialFilter?: string }) {
-  const { can } = useRole();
-  const utils = trpc.useUtils();
-  const [q, setQ] = useState(initialQ);
-  const [filter, setFilter] = useState<RawFilter>(initialFilter === "produkcja" ? "production" : "all");
-  const [selected, setSelected] = useState<number[]>([]);
-  const [mergeTarget, setMergeTarget] = useState<number | null>(null);
-  const [mergeName, setMergeName] = useState("");
-  const [newRaw, setNewRaw] = useState<{ name: string; stockKg: string } | null>(null);
-  const [editSupply, setEditSupply] = useState<number | null>(null);
-  const [statusesOpen, setStatusesOpen] = useState(false);
-  const createRaw = trpc.products.createRaw.useMutation({ onSuccess: () => { toast.success("Dodano surowiec"); utils.products.invalidate(); setNewRaw(null); }, onError: e => toast.error(e.message) });
-  const merge = trpc.products.mergeRaw.useMutation({ onSuccess: r => { toast.success(`Połączono ${r.merged + 1} surowce${r.stockKg != null ? ` · stan ${fmt(r.stockKg, 1)} kg` : ""}`); setSelected([]); setMergeTarget(null); setMergeName(""); utils.products.invalidate(); }, onError: e => toast.error(e.message) });
-  const canStock = can(["biuro", "zakupy"]);
-  const byRaw = useMemo(() => { const m = new Map<number, Product[]>(); for (const p of products) if (p.rawMaterialId && p.status === "active") m.set(p.rawMaterialId, [...(m.get(p.rawMaterialId) ?? []), p]); return m; }, [products]);
-  const dupeKeys = useMemo(() => { const c = new Map<string, number>(); for (const r of raws) c.set(normName(r.name), (c.get(normName(r.name)) ?? 0) + 1); return new Set(Array.from(c).filter(([, n]) => n > 1).map(([k]) => k)); }, [raws]);
-  const used = raws.filter(r => r.productCount > 0);
-  const cnt = { noStock: used.filter(r => r.stockKg == null).length, supply: raws.filter(r => r.supplyStatus).length, dupes: raws.filter(r => dupeKeys.has(normName(r.name))).length, production: raws.filter(r => r.productionProblems.length).length };
-  /** Sprzedaż z 30 dni wszystkich produktów z danego surowca – w sztukach i w przeliczeniu na kg (żeby zakupy wiedziały, ile schodzi). */
-  const salesOf = (r: Raw) => { const ps = byRaw.get(r.id) ?? []; let szt = 0, kg = 0, known = false; for (const p of ps) { if (p.salesFba30 == null) continue; known = true; const n = p.salesFba30 + (p.salesFbm30 ?? 0); szt += n; kg += (n * (p.unitWeightG ?? 0)) / 1000; } return known ? { szt, kg } : null; };
-  const t = q.trim().toLocaleLowerCase("pl-PL");
-  const list = raws.filter(r => (filter === "all" || (filter === "noStock" ? r.productCount > 0 && r.stockKg == null : filter === "supply" ? !!r.supplyStatus : filter === "production" ? r.productionProblems.length > 0 : dupeKeys.has(normName(r.name)))) && (!t || `${r.name} ${(byRaw.get(r.id) ?? []).map(p => `${p.namePl} ${p.ean}`).join(" ")}`.toLocaleLowerCase("pl-PL").includes(t)))
-    .sort((a, b) => b.productionProblems.length - a.productionProblems.length);
-  const sel = raws.filter(r => selected.includes(r.id));
-  const target = sel.find(r => r.id === mergeTarget) ?? sel[0];
-  const known = sel.filter(r => r.stockKg != null);
-  const sumStock = known.length ? known.reduce((s, r) => s + (r.stockKg ?? 0), 0) : null;
-  const toggle = (id: number) => setSelected(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
-
-  return <>
-    <div className="raw-kpis four">
-      <button className={`raw-kpi bad ${filter === "production" ? "on" : ""}`} onClick={() => setFilter(f => f === "production" ? "all" : "production")}><b>{cnt.production}</b><span>brak zgłoszony przez produkcję</span></button>
-      <button className={`raw-kpi ${filter === "noStock" ? "on" : ""}`} onClick={() => setFilter(f => f === "noStock" ? "all" : "noStock")}><b>{cnt.noStock}</b><span>bez wpisanego stanu</span></button>
-      <button className={`raw-kpi warn ${filter === "supply" ? "on" : ""}`} onClick={() => setFilter(f => f === "supply" ? "all" : "supply")}><b>{cnt.supply}</b><span>z uwagami zakupów (brak, dostawa, problem)</span></button>
-      <button className={`raw-kpi ${filter === "dupes" ? "on" : ""}`} onClick={() => setFilter(f => f === "dupes" ? "all" : "dupes")}><b>{cnt.dupes}</b><span>możliwe duplikaty nazw</span></button>
-    </div>
-    <div className="sales-filters">
-      <div className="sales-search"><Search size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Szukaj surowca lub produktu…" /></div>
-      <div className="seg" role="group" aria-label="Filtr">{([["all", "Wszystkie"], ["production", "Zgłoszone przez produkcję"], ["noStock", "Bez stanu"], ["supply", "Uwagi zakupów"], ["dupes", "Duplikaty"]] as const).map(([k, l]) => <button key={k} className={filter === k ? "on" : ""} onClick={() => setFilter(k)}>{l}</button>)}</div>
-      {canStock && <button className="sc-chip" onClick={() => setNewRaw({ name: "", stockKg: "" })}><Plus size={14} />Nowy surowiec</button>}
-      {canStock && <button className="sc-chip" onClick={() => setStatusesOpen(true)}><Settings2 size={14} />Statusy dostępności</button>}
-      {!canStock && <span className="role-note"><Lock size={13} />Stany i dostępność wpisują: biuro i zakupy</span>}
-    </div>
-    {newRaw && <div className="raw-new"><input placeholder="Nazwa surowca" value={newRaw.name} onChange={e => setNewRaw({ ...newRaw, name: e.target.value })} /><input placeholder="Stan (kg) – opcjonalnie" inputMode="decimal" value={newRaw.stockKg} onChange={e => setNewRaw({ ...newRaw, stockKg: e.target.value })} /><button className="button primary small" disabled={newRaw.name.trim().length < 2} onClick={() => { const kg = parseKg(newRaw.stockKg); createRaw.mutate({ name: newRaw.name.trim(), stockKg: kg == null || Number.isNaN(kg) ? null : kg }); }}>Dodaj</button><button className="sc-chip" onClick={() => setNewRaw(null)}>Anuluj</button></div>}
-    {canStock && sel.length >= 2 && target && <div className="merge-bar">
-      <Merge size={16} />
-      <div className="merge-main"><b>Połącz {sel.length} surowce w jeden</b><span>Produkty: {sel.reduce((s, r) => s + r.productCount, 0)} · stan po połączeniu: <b>{sumStock == null ? "nie wpisano" : `${fmt(sumStock, 1)} kg`}</b> (suma)</span></div>
-      <label>Zostaw nazwę <select value={target.id} onChange={e => setMergeTarget(Number(e.target.value))}>{sel.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-      <input value={mergeName} onChange={e => setMergeName(e.target.value)} placeholder="lub wpisz nową nazwę" />
-      <button className="sc-chip" onClick={() => setSelected([])}>Anuluj</button>
-      <button className="button primary small" disabled={merge.isPending} onClick={() => merge.mutate({ targetId: target.id, sourceIds: sel.filter(r => r.id !== target.id).map(r => r.id), name: mergeName.trim() || undefined })}><Merge size={13} />Połącz</button>
-    </div>}
-    {canStock && sel.length === 1 && <div className="merge-hint">Zaznacz jeszcze jeden surowiec, aby je połączyć.</div>}
-    <section className="sc-widget sales-table-wrap"><div className="table-scroll"><table className="sales-table raw-table">
-      <thead><tr>{canStock && <th className="sel-col" aria-label="Zaznacz" />}<th>Surowiec</th><th className="num">Stan (kg)</th><th className="num">Sprzedaż 30 dni<small className="th-sub">produkty z surowca</small></th><th>Wystarczy na (szt.)</th><th>Dostępność (zakupy)</th><th>Aktualizacja</th></tr></thead>
-      <tbody>{list.map(r => { const ps = byRaw.get(r.id) ?? []; const dupe = dupeKeys.has(normName(r.name)); return <tr key={r.id} className={`no-click ${selected.includes(r.id) ? "selected" : ""}`}>
-        {canStock && <td className="sel-col"><input type="checkbox" checked={selected.includes(r.id)} onChange={() => toggle(r.id)} aria-label={`Zaznacz ${r.name}`} /></td>}
-        <td><span className="raw-name">{r.name}</span>
-          {r.productionProblems.length > 0 && <div className="prod-problem-box">{r.productionProblems.map((pp, i) => <div key={i}><AlertCircle size={12} /><span><b>Brak zgłoszony przez produkcję:</b> {pp.reason}{pp.qty ? ` – nie da się zrobić ${fmt(pp.qty)} szt.` : ""}<small>{pp.productName} · {pp.orderTitle}{pp.by ? ` · ${pp.by}` : ""}{pp.at ? ` · ${new Date(pp.at).toLocaleDateString("pl-PL")}` : ""}</small></span></div>)}</div>}
-          {dupe && <button className="dupe-chip" onClick={() => { setFilter("dupes"); setQ(r.name); setSelected(raws.filter(x => normName(x.name) === normName(r.name)).map(x => x.id)); }} disabled={!canStock} title="Zaznacz surowce o tej samej nazwie do połączenia">duplikat nazwy</button>}</td>
-        <td className="num">{canStock ? <StockEdit raw={r} compact /> : r.stockKg == null ? <span className="muted">nie wpisano</span> : fmt(r.stockKg, 1)}</td>
-        <td className="num">{(() => { const so = salesOf(r); return so ? <><b>{fmt(so.szt)} szt.</b><small className="prod-ean">≈ {fmt(so.kg, 0)} kg surowca</small></> : <span className="muted">—</span>; })()}</td>
-        <td><div className="raw-products">{ps.length ? ps.map(p => <span key={p.id} className={`raw-prod ${p.orderBlocked ? "blocked" : ""}`} title={p.orderBlocked ? `Nie zamawiamy: ${p.orderBlockReason ?? ""}` : ""}>{nameOf(p)}<b>{p.unitsFromRaw == null ? (r.stockKg == null ? "" : " · brak wagi") : ` · ${fmt(p.unitsFromRaw)} szt.`}</b></span>) : <span className="muted">brak aktywnych produktów</span>}</div></td>
-        <td className="supply-cell">{editSupply === r.id ? <SupplyEditor raw={r} statuses={statuses} onDone={() => setEditSupply(null)} /> : <>
-          {r.supplyStatus ? <SupplyBadge raw={r} statuses={statuses} /> : <span className="muted">bez uwag</span>}
-          {canStock && <button className="note-edit" onClick={() => setEditSupply(r.id)}>{r.supplyStatus ? "Zmień" : "Zgłoś"}</button>}
-          {r.supplyStatus && r.supplyUpdatedAt && <small className="supply-meta">{new Date(r.supplyUpdatedAt).toLocaleDateString("pl-PL")}{r.supplyUpdatedBy ? ` · ${r.supplyUpdatedBy}` : ""}</small>}
-        </>}</td>
-        <td className="muted small-cell">{r.stockUpdatedAt ? `${new Date(r.stockUpdatedAt).toLocaleDateString("pl-PL")}${r.stockUpdatedBy ? ` · ${r.stockUpdatedBy}` : ""}` : "—"}</td>
-      </tr>; })}</tbody>
-    </table>{!list.length && <div className="sc-empty">Brak surowców dla wybranych filtrów.</div>}</div></section>
-    <p className="raw-foot">„Wystarczy na” = stan surowca ÷ waga sztuki. Stan wpisujecie wtedy, gdy zamawiacie dany produkt – nie trzeba go aktualizować codziennie.</p>
-    {statusesOpen && <SupplyStatusesDialog statuses={statuses} onClose={() => setStatusesOpen(false)} />}
-  </>;
 }
