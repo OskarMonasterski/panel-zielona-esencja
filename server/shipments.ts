@@ -188,11 +188,22 @@ export const shipmentsRouter = router({
     const existing = await d.select().from(shipmentItems).where(eq(shipmentItems.shipmentId, s.id));
     let pos = existing.reduce((m, i) => Math.max(m, i.position), -1) + 1;
     for (const it of input.items) {
-      const qpc = it.qtyPerCarton ?? prods.get(it.productId)?.cartonQty ?? null;
+      const lastQ = (await d.select({ q: shipmentItems.qtyPerCarton }).from(shipmentItems).where(eq(shipmentItems.productId, it.productId)).orderBy(desc(shipmentItems.id)).limit(5)).find(r => r.q)?.q ?? null;
+      const qpc = it.qtyPerCarton ?? lastQ ?? prods.get(it.productId)?.cartonQty ?? null;
       await d.insert(shipmentItems).values({ shipmentId: s.id, productId: it.productId, cartons: it.cartons, qtyPerCarton: qpc, totalQty: it.cartons * (qpc ?? 0), position: pos++ });
       await logEvent({ shipmentId: s.id, kind: "dodano produkt", cartons: it.cartons, who: input.who, role, note: prods.get(it.productId)?.namePl ?? null });
     }
     return { ok: true };
+  }),
+
+  /** Podpowiedź przy dodawaniu: po ile sztuk pakowaliśmy ostatnio ten produkt do kartonu na wysyłkę. */
+  lastPacking: protectedProcedure.input(z.object({ productId: z.number().int().positive() })).query(async ({ input }) => {
+    const d = await db();
+    const rows = await d.select({ qtyPerCarton: shipmentItems.qtyPerCarton, cartons: shipmentItems.cartons, shipmentId: shipmentItems.shipmentId }).from(shipmentItems).where(eq(shipmentItems.productId, input.productId)).orderBy(desc(shipmentItems.id)).limit(5);
+    const last = rows.find(r => r.qtyPerCarton);
+    if (!last) return null;
+    const s = await getShipment(last.shipmentId).catch(() => null);
+    return { qtyPerCarton: last.qtyPerCarton, cartons: last.cartons, date: s?.departureDate ?? null, title: s?.title ?? null };
   }),
 
   updateItem: protectedProcedure.input(z.object({ id: z.number().int().positive(), cartons: z.number().int().min(0).max(5000).optional(), qtyPerCarton: z.number().int().min(0).max(100000).nullable().optional(), notes: z.string().max(500).nullable().optional(), who })).mutation(async ({ ctx, input }) => {

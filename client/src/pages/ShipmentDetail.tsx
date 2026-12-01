@@ -7,6 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { SignedAs, usePanelName, useRequireName } from "@/pages/orders/shared";
 import { fmt, longDay, SHIP_STATUS } from "@/pages/Shipments";
+import { ProductInfoCard, useProductInfo } from "@/pages/orders/ProductInfo";
 import { AlertOctagon, ArrowLeft, Check, ChevronDown, ChevronUp, FileText, History, Loader2, PackageCheck, Pencil, Plus, Search, Trash2, Truck, Undo2, Upload, X } from "lucide-react";
 
 type Detail = inferRouterOutputs<AppRouter>["shipments"]["get"];
@@ -111,9 +112,10 @@ function ItemRow({ it, sent, isBiuro, canPack }: { it: Item; sent: boolean; isBi
   const onErr = (e: { message: string }) => toast.error(e.message);
   const [packed, setPacked] = useState<string | null>(null);
   const [cartons, setCartons] = useState<string | null>(null);
+  const [qpcEdit, setQpcEdit] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const pack = trpc.shipments.setPacked.useMutation({ onSuccess: () => { setPacked(null); inv(); }, onError: onErr });
-  const upd = trpc.shipments.updateItem.useMutation({ onSuccess: () => { setCartons(null); inv(); }, onError: onErr });
+  const upd = trpc.shipments.updateItem.useMutation({ onSuccess: () => { setCartons(null); setQpcEdit(null); inv(); }, onError: onErr });
   const mm = trpc.shipments.setMm.useMutation({ onSuccess: inv, onError: onErr });
   const report = trpc.shipments.reportProblem.useMutation({ onSuccess: () => { toast.success("Zgłoszono brak – biuro dostanie powiadomienie"); setProblem(null); inv(); }, onError: onErr });
   const clear = trpc.shipments.clearProblem.useMutation({ onSuccess: () => { toast.success("Brak rozwiązany"); inv(); }, onError: onErr });
@@ -125,7 +127,7 @@ function ItemRow({ it, sent, isBiuro, canPack }: { it: Item; sent: boolean; isBi
       <td><b className="prod-name">{it.product?.namePl ?? "?"}</b><small className="prod-ean">EAN {it.product?.ean}</small>
         {it.problemNote && <div className="problem-inline small"><AlertOctagon size={12} />Brak: {it.problemNote}{canPack && !sent && <button className="link-btn" onClick={() => clear.mutate({ itemId: it.id, who: name || null })}>rozwiązane</button>}</div>}</td>
       <td className="num">{editable ? <input className="qty-input" inputMode="numeric" value={cartons ?? String(it.cartons || "")} placeholder="0" onChange={e => setCartons(e.target.value.replace(/\D/g, ""))} onBlur={() => { if (cartons !== null && Number(cartons || 0) !== it.cartons) upd.mutate({ id: it.id, cartons: Number(cartons || 0), who: name || null }); else setCartons(null); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-label="Kartony" /> : <b>{it.cartons}</b>}</td>
-      <td className="num">{fmt(it.totalQty)}<small className="prod-ean">{it.qtyPerCarton ? `${it.qtyPerCarton} szt./karton` : <span className="warn-txt">brak szt./karton</span>}</small></td>
+      <td className="num">{fmt(it.totalQty)}{editable ? <small className="prod-ean qpc-edit"><input inputMode="numeric" value={qpcEdit ?? String(it.qtyPerCarton ?? "")} placeholder="?" onChange={e => setQpcEdit(e.target.value.replace(/\D/g, ""))} onBlur={() => { if (qpcEdit !== null && Number(qpcEdit || 0) !== (it.qtyPerCarton ?? 0)) upd.mutate({ id: it.id, qtyPerCarton: qpcEdit ? Number(qpcEdit) : null, who: name || null }); else setQpcEdit(null); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-label="Sztuk w kartonie" /> szt./karton</small> : <small className="prod-ean">{it.qtyPerCarton ? `${it.qtyPerCarton} szt./karton` : <span className="warn-txt">brak szt./karton</span>}</small>}</td>
       <td><LabelSlot it={it} kind="fba" editable={editable} /></td>
       <td><LabelSlot it={it} kind="dhl" editable={editable} /></td>
       <td className="mm-cell"><label className={`mm-box ${it.mmDone ? "on" : ""}`} title={it.mmDone ? `MM zrobione${it.mmBy ? ` – ${it.mmBy}` : ""}` : "Zaznacz po zrobieniu MM"}>
@@ -148,26 +150,40 @@ function ItemRow({ it, sent, isBiuro, canPack }: { it: Item; sent: boolean; isBi
 
 function ItemAdder({ shipmentId, existing }: { shipmentId: number; existing: number[] }) {
   const utils = trpc.useUtils();
+  const info = useProductInfo();
   const [name] = usePanelName();
   const pq = trpc.products.list.useQuery();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
-  const [pick, setPick] = useState<{ id: number; namePl: string; ean: string; cartonQty: number | null } | null>(null);
+  const [pick, setPick] = useState<{ id: number; namePl: string; ean: string; cartonQty: number | null; cartonsPerPallet: number | null } | null>(null);
   const [cartons, setCartons] = useState("");
-  const add = trpc.shipments.addItems.useMutation({ onSuccess: () => { toast.success("Dodano produkt – teraz wgraj pod nim etykiety"); setPick(null); setQ(""); setCartons(""); utils.shipments.invalidate(); }, onError: e => toast.error(e.message) });
+  const [qpc, setQpc] = useState("");
+  const last = trpc.shipments.lastPacking.useQuery({ productId: pick?.id ?? 0 }, { enabled: !!pick });
+  const add = trpc.shipments.addItems.useMutation({ onSuccess: () => { toast.success("Dodano produkt – teraz wgraj pod nim etykiety"); setPick(null); setQ(""); setCartons(""); setQpc(""); utils.shipments.invalidate(); }, onError: e => toast.error(e.message) });
   const t = q.trim().toLocaleLowerCase("pl-PL");
   const hits = (pq.data?.products ?? []).filter(p => p.status === "active" && t && `${p.namePl} ${p.nameDe ?? ""} ${p.ean}`.toLocaleLowerCase("pl-PL").includes(t)).slice(0, 12);
   const n = Math.max(0, Math.round(Number(cartons) || 0));
-  const submit = () => { if (pick) add.mutate({ shipmentId, who: name || null, items: [{ productId: pick.id, cartons: n }] }); };
+  const suggestedQpc = last.data?.qtyPerCarton ?? pick?.cartonQty ?? null;
+  const perCarton = qpc ? Math.max(0, Math.round(Number(qpc) || 0)) : suggestedQpc;
+  const submit = () => { if (pick) add.mutate({ shipmentId, who: name || null, items: [{ productId: pick.id, cartons: n, qtyPerCarton: perCarton ?? null }] }); };
   return <div className="line-adder">
     <div className="pp-wrap">
       {pick ? <div className="picked"><b>{pick.namePl || pick.ean}</b><small>EAN {pick.ean}</small><button className="sc-icon-btn" onClick={() => setPick(null)} aria-label="Zmień produkt"><X size={13} /></button></div>
         : <div className="sales-search"><Search size={15} /><input value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Dodaj produkt: wpisz nazwę lub EAN…" /></div>}
-      {open && !pick && hits.length > 0 && <div className="pp-menu">{hits.map(p => <button key={p.id} onMouseDown={() => { setPick({ id: p.id, namePl: p.namePl, ean: p.ean, cartonQty: p.cartonQty }); setOpen(false); }}><span className="pp-name">{p.namePl || "(bez nazwy)"}<small>EAN {p.ean}{p.cartonQty ? ` · ${p.cartonQty} szt./karton` : ""}{existing.includes(p.id) ? " · już jest w tej wysyłce" : ""}</small></span></button>)}</div>}
+      {open && !pick && hits.length > 0 && <div className="pp-menu">{hits.map(p => <button key={p.id} onMouseDown={() => { setPick({ id: p.id, namePl: p.namePl, ean: p.ean, cartonQty: p.cartonQty, cartonsPerPallet: p.cartonsPerPallet }); setQpc(""); setOpen(false); }}><span className="pp-name">{p.namePl || "(bez nazwy)"}<small>EAN {p.ean}{p.cartonQty ? ` · ${p.cartonQty} szt./karton` : ""}{existing.includes(p.id) ? " · już jest w tej wysyłce" : ""}</small></span></button>)}</div>}
     </div>
     <label>Kartony<input className="qty-input" inputMode="numeric" value={cartons} onChange={e => setCartons(e.target.value.replace(/\D/g, ""))} placeholder="0" onKeyDown={e => { if (e.key === "Enter") submit(); }} /></label>
-    <span className="adder-total">{pick?.cartonQty ? `= ${fmt(n * pick.cartonQty)} szt.` : pick ? "szt./karton: brak w produkcie" : ""}</span>
+    <label>Szt. w kartonie<input className="qty-input" inputMode="numeric" value={qpc} onChange={e => setQpc(e.target.value.replace(/\D/g, ""))} placeholder={suggestedQpc ? String(suggestedQpc) : "?"} onKeyDown={e => { if (e.key === "Enter") submit(); }} /></label>
+    <span className="adder-total">{perCarton ? `= ${fmt(n * perCarton)} szt.` : ""}</span>
     <button className="button primary small" disabled={!pick || add.isPending} onClick={submit}><Plus size={13} />Dodaj</button>
+    {pick && <div className="adder-info">
+      <div className="pack-hints">
+        <div><span>Karton zbiorczy (z produktu)</span><b>{pick.cartonQty ? `${pick.cartonQty} szt.` : "nie wpisano"}</b></div>
+        <div><span>Ostatnio na wysyłkę pakowane po</span><b>{last.data?.qtyPerCarton ? `${last.data.qtyPerCarton} szt./karton` : "—"}</b>{last.data?.date && <small>{last.data.title} · {last.data.cartons} kart.</small>}</div>
+        <div><span>Kartonów na palecie</span><b>{pick.cartonsPerPallet ?? "—"}</b></div>
+      </div>
+      <ProductInfoCard productId={pick.id} ean={pick.ean} info={info} />
+    </div>}
   </div>;
 }
 

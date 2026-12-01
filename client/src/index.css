@@ -1307,3 +1307,14 @@ html.dark .label-up { color: #7cc84a; }
 .shipment-detail .sales-head h1 { display: flex; align-items: center; gap: 8px; }
 .shipment-detail .sales-head p .link-btn { margin-left: 8px; }
 .pool-scroll { max-height: 52vh; overflow: auto; }
+.table-scroll.sticky-head { max-height: calc(100vh - 150px); overflow: auto; }
+.table-scroll.sticky-head thead th { position: sticky; top: 0; z-index: 2; background: #f6f9f4; box-shadow: 0 1px 0 #dfe9da; }
+html.dark .table-scroll.sticky-head thead th { background: #16241a; box-shadow: 0 1px 0 #2a3d2e; }
+.pack-hints { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 8px; }
+.pack-hints > div { min-width: 180px; padding: 8px 12px; border: 1px solid #dfe9da; border-radius: 10px; background: #f7fbf5; }
+.pack-hints span { display: block; color: #5d7564; font-size: 11px; font-weight: 700; }
+.pack-hints b { font-size: 15px; }
+.pack-hints small { display: block; color: #8a9a8e; font-size: 10.5px; }
+.qpc-edit input { width: 48px; padding: 2px 5px; border: 1px solid #cfdcc9; border-radius: 6px; font: inherit; font-size: 11.5px; text-align: right; }
+html.dark .pack-hints > div { background: #16241a; border-color: #2a3d2e; }
+html.dark .qpc-edit input { background: #101a13; border-color: #2a3d2e; color: #e6efe7; }

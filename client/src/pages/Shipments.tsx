@@ -48,7 +48,7 @@ export default function Shipments() {
 
   return <main className="sales-page shipments-page">
     <header className="sales-head">
-      <div><h1>Wysyłki FBA</h1><p>Wyjazdy na Amazon pon–pt. Wysyłka to lista produktów z etykietami FBA i DHL – magazyn drukuje etykiety, robi MM, pakuje i odhacza.</p></div>
+      <div><h1>Wysyłki FBA</h1></div>
       <div className="sales-head-actions"><SignedAs />{isBiuro && <button className="button primary small" disabled={create.isPending} onClick={() => newShipment(selected >= today ? selected : nextWorkday())}><Plus size={14} />Nowa wysyłka</button>}</div>
     </header>
 

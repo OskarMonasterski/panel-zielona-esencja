@@ -158,7 +158,8 @@ export default function Sales() {
       if (cat !== "all") {
         const match = catBasis === "fba" ? p.catFba === cat : catBasis === "fbm" ? p.catFbm === cat : p.catFba === cat || p.catFbm === cat;
         if (!match) return false;
-      }
+      } else if (catBasis === "fba" && !p.catFba) return false;
+      else if (catBasis === "fbm" && !p.catFbm) return false;
       if (decision === "ship" && p.fbaDecision !== "Wysłać") return false;
       if (decision === "order" && p.fbmDecision !== "Zamówić") return false;
       return true;
@@ -218,7 +219,7 @@ export default function Sales() {
     <div className="sales-filters">
       <div className="sales-search"><Search size={15} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Szukaj: nazwa PL/DE lub EAN…" />{query && <button onClick={() => setQuery("")} aria-label="Wyczyść"><X size={13} /></button>}</div>
       <div className="seg" role="group" aria-label="Kategoria">{(["all", "A", "B", "C", "D"] as const).map(k => <button key={k} className={cat === k ? "on" : ""} onClick={() => setCat(k)}>{k === "all" ? "Wszystkie" : `Kat. ${k}`}</button>)}</div>
-      <select value={catBasis} onChange={e => setCatBasis(e.target.value as typeof catBasis)} aria-label="Kategoria według kanału"><option value="any">kategoria FBA lub FBM</option><option value="fba">tylko kategoria FBA</option><option value="fbm">tylko kategoria FBM</option></select>
+      <select value={catBasis} onChange={e => setCatBasis(e.target.value as typeof catBasis)} aria-label="Kategoria według kanału"><option value="any">FBA i FBM</option><option value="fba">tylko FBA (wg kategorii FBA)</option><option value="fbm">tylko FBM (wg kategorii FBM)</option></select>
       <select value={decision} onChange={e => setDecision(e.target.value as typeof decision)} aria-label="Decyzja"><option value="all">Wszystkie produkty</option><option value="ship">Tylko do wysłania na FBA</option><option value="order">Tylko do zamówienia do magazynu</option></select>
       <label className="sales-check"><input type="checkbox" checked={onlySelling} onChange={e => setOnlySelling(e.target.checked)} />Tylko ze sprzedażą</label>
     </div>
@@ -228,7 +229,7 @@ export default function Sales() {
     <section className="sc-widget sales-table-wrap">
       {productsQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>
         : empty ? <div className="sales-empty"><strong>Brak danych sprzedaży</strong><p>Kliknij „Pobierz z arkusza”. Potrzebny jest klucz konta serwisowego Google z dostępem do arkusza „Braki”.</p>{st?.lastError && <p className="sales-error">Ostatni błąd: {st.lastError}</p>}<button className="button primary" onClick={() => sync.mutate()} disabled={sync.isPending}><RefreshCw size={15} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz z arkusza"}</button></div>
-        : <div className="table-scroll"><table className="sales-table">
+        : <div className="table-scroll sticky-head"><table className="sales-table">
           <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt", "", "nazwa DE · EAN")}{th("salesFba30", "Sprzedaż FBA", "num", "30 dni, szt.")}{th("salesFbm30", "Sprzedaż FBM", "num", "30 dni, szt.")}{th("salesTotal30", "Sprzedaż razem", "num", "30 dni, szt.")}{th("delta7", "Zmiana sprzedaży", "num", "od tygodnia")}{th("share", "Udział w sprzedaży", "num", "całej firmy")}{th("availFba", "Stan FBA", "num", "dostępne · w drodze")}{th("stockFbm", "Stan magazyn", "num", "nasz magazyn")}{th("coverageFbaWithInbound", "Zapas na FBA", "num", "na ile dni")}{th("coverageFbm", "Zapas w magazynie", "num", "na ile dni")}{th("fbaToShip", "Wysłać na FBA", "num", "szt.")}{th("fbmToOrder", "Zamówić do magazynu", "num", "szt.")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.ean} onClick={() => setSelected(p)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setSelected(p); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
