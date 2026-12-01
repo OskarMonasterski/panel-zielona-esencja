@@ -101,6 +101,19 @@ function ProductDrawer({ product, onClose, pp, raw, statuses, reasons }: { produ
   </>;
 }
 
+/** Karta produktu (ta sama co w Sprzedaży) otwierana z innych miejsc, np. z Pulpitu – po EAN. */
+export function SalesDrawerByEan({ ean, onClose }: { ean: string; onClose: () => void }) {
+  const { isAuthenticated } = useAuth();
+  const productsQuery = trpc.sales.products.useQuery(undefined, { enabled: isAuthenticated });
+  const panelQuery = trpc.products.list.useQuery(undefined, { enabled: isAuthenticated });
+  const product = productsQuery.data?.products.find(p => p.ean === ean);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  if (!product) return null;
+  const pp = (panelQuery.data?.products ?? []).find(p => p.status === "active" && p.ean === ean) ?? null;
+  const raw = pp?.rawMaterialId ? (panelQuery.data?.rawMaterials ?? []).find(r => r.id === pp.rawMaterialId) ?? null : null;
+  return <ProductDrawer product={product} onClose={onClose} pp={pp} raw={raw} statuses={panelQuery.data?.supplyStatuses ?? []} reasons={panelQuery.data?.blockReasons ?? []} />;
+}
+
 export default function Sales() {
   const { isAuthenticated } = useAuth();
   const search = useSearch();

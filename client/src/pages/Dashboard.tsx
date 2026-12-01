@@ -5,7 +5,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
-import { CatBadge, Coverage, Delta, pct, CatPair } from "@/pages/Sales";
+import { CatBadge, Coverage, Delta, pct, CatPair, SalesDrawerByEan } from "@/pages/Sales";
 import { ExtraWidget, TodoList } from "./DashboardWidgets";
 import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, Eye, EyeOff, GripVertical, Hourglass, LayoutGrid, Loader2, Maximize2, Minimize2, PackageSearch, Plus, RefreshCw, RotateCcw, Search, ShieldAlert, TrendingUp, X } from "lucide-react";
 
@@ -131,6 +131,7 @@ export default function Dashboard() {
   });
   const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
   const [editing, setEditing] = useState(false);
+  const [drawerEan, setDrawerEan] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const dragId = useRef<string | null>(null);
   useEffect(() => { if (layoutQuery.isFetched) setLayout(normalizeLayout(layoutQuery.data as Layout | null)); }, [layoutQuery.data, layoutQuery.isFetched]);
@@ -196,17 +197,17 @@ export default function Dashboard() {
         {s.riskACount > s.riskA.length && <div className="dash-more"><Link href="/sprzedaz?kat=A">i jeszcze {s.riskACount - s.riskA.length} produktów kat. A <ArrowRight size={13} /></Link></div>}
       </>;
       case "topA": return !s?.topA.length ? <div className="sc-empty">{hasSales ? "Brak produktów kat. A" : "Brak danych"}</div>
-        : <div className="table-scroll"><table className="sc-table">
+        : <><p className="sc-muted small widget-sub">Kliknij produkt, aby otworzyć jego kartę (sprzedaż, stany, wykres). „na wykres” pokazuje go w Trendzie sprzedaży.</p><div className="table-scroll"><table className="sc-table">
           <thead><tr><th>Kategoria</th><th>Produkt</th><th className="num">Sprzedaż FBA<small className="th-sub">30 dni</small></th><th className="num">Sprzedaż FBM<small className="th-sub">30 dni</small></th><th className="num">Razem<small className="th-sub">30 dni</small></th><th className="num">Zmiana<small className="th-sub">od tygodnia</small></th><th className="num">Udział w sprzedaży</th><th className="num">Zapas FBA<small className="th-sub">na ile dni</small></th><th className="num">Zapas w magazynie<small className="th-sub">na ile dni</small></th></tr></thead>
-          <tbody>{s.topA.map(p => <tr key={p.ean}>
+          <tbody>{s.topA.map(p => <tr key={p.ean} className="clickable" onClick={() => setDrawerEan(p.ean)} title="Kliknij, aby otworzyć kartę produktu">
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
-            <td><button className="link-btn" onClick={() => patch("trend", { config: { mode: "product", ean: p.ean, range: layout.widgets.find(w => w.id === "trend")?.config?.range ?? "30" } })} title="Pokaż trend tego produktu">{p.namePl}</button></td>
+            <td><span className="top-name"><b className="prod-name">{p.namePl}</b><button className="trend-btn" onClick={e => { e.stopPropagation(); patch("trend", { config: { mode: "product", ean: p.ean, range: layout.widgets.find(w => w.id === "trend")?.config?.range ?? "30" } }); document.querySelector(".sc-widgets")?.scrollIntoView({ behavior: "smooth" }); }} title="Pokaż ten produkt na wykresie „Trend sprzedaży”"><TrendingUp size={12} />na wykres</button></span></td>
             <td className="num">{fmt(p.salesFba30)}</td><td className="num">{fmt(p.salesFbm30)}</td><td className="num strong">{fmt(p.salesTotal30)}</td>
             <td className="num"><Delta value={p.delta7} /></td><td className="num muted">{pct(p.share)}</td>
             <td className="num"><Coverage days={p.coverageFbaWithInbound} warn={p.fbaDecision === "Wysłać"} /></td>
             <td className="num"><Coverage days={p.coverageFbm} warn={p.fbmDecision === "Zamówić"} /></td>
           </tr>)}</tbody>
-        </table></div>;
+        </table></div></>;
       case "toShip": return productList(s?.toShipList ?? [], "ship");
       case "toOrder": return productList(s?.toOrderList ?? [], "order");
       case "movers": {
@@ -216,7 +217,7 @@ export default function Dashboard() {
           <p className="sc-muted small widget-sub">{weekly ? "Zmiana sprzedaży 30 dni w ciągu tygodnia" : "Zmiana sprzedaży 30 dni względem wczoraj (porównanie tygodniowe pojawi się po 7 dniach historii)"}</p>
           {!list.length ? <div className="sc-empty">{hasSales ? "Brak zmian do porównania" : "Brak danych"}</div>
             : <ul className="movers">{list.map(p => { const d = weekly ? p.delta7! : p.deltaPrev!; return <li key={p.ean}>
-              <button className="link-btn" onClick={() => patch("trend", { config: { mode: "product", ean: p.ean, range: "30" } })}>{p.namePl}</button>
+              <button className="link-btn" onClick={() => setDrawerEan(p.ean)} title="Otwórz kartę produktu">{p.namePl}</button>
               <span className={`delta ${d > 0 ? "up" : "down"}`}>{d > 0 ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{fmt(Math.abs(d))}{weekly && p.delta7Pct != null ? <small> ({Math.abs(p.delta7Pct).toLocaleString("pl-PL")}%)</small> : null}</span>
             </li>; })}</ul>}
         </>;
@@ -273,14 +274,11 @@ export default function Dashboard() {
       </div>}
 
       {editing && <div className="kpi-picker"><span>Kafelki:</span>{(Object.keys(KPIS) as KpiId[]).map(id => <button key={id} className={`kpi-chip ${layout.kpis.includes(id) ? "on" : ""}`} onClick={() => toggleKpi(id)}>{layout.kpis.includes(id) ? <Check size={12} /> : <Plus size={12} />}{KPIS[id]}</button>)}</div>}
-      {layout.kpis.length > 0 && <p className="kpi-help" title={DELTA_HELP}>ⓘ Strzałki pod liczbami: sprzedaż z ostatnich 30 dni dziś w porównaniu z tą samą sumą sprzed tygodnia (▲ więcej, ▼ mniej).</p>}
+      <div className="kpi-top">{layout.kpis.length > 0 ? <p className="kpi-help" title={DELTA_HELP}>ⓘ Strzałki pod liczbami: sprzedaż z ostatnich 30 dni dziś w porównaniu z tą samą sumą sprzed tygodnia (▲ więcej, ▼ mniej).</p> : <span />}{!editing && <button className="sc-chip" onClick={() => setEditing(true)}><LayoutGrid size={14} />Dostosuj pulpit</button>}</div>
       {layout.kpis.length > 0 && <section className="sc-kpi-strip" style={{ gridTemplateColumns: `repeat(${Math.min(layout.kpis.length, 7)}, minmax(0, 1fr))` }} aria-label="Najważniejsze liczby">{(layout.kpis as KpiId[]).map(kpiTile)}</section>}
 
       <div className="sc-toolbar">
         <div className="sc-quick">
-          <Link href="/sprzedaz" className="sc-chip"><PackageSearch size={14} />Wszystkie produkty</Link>
-          <Link href="/sprzedaz?kat=A" className="sc-chip"><TrendingUp size={14} />Kategoria A</Link>
-          {!editing && <button className="sc-chip" onClick={() => setEditing(true)}><LayoutGrid size={14} />Dostosuj pulpit</button>}
         </div>
         <span className="sc-data-note">{hasSales ? <>Dane sprzedaży: stan na <b>{fmtDay(s?.latestDay)}</b>{statusQuery.data?.lastSync ? ` · pobrano ${new Date(statusQuery.data.lastSync.at).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}` : ""}</> : "Brak danych sprzedaży"}<button className="sc-link-btn" onClick={() => { sync.mutate(); claimsQuery.refetch(); }} disabled={sync.isPending} title="Pobierz najnowsze dane z arkusza „Braki”"><RefreshCw size={14} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz teraz"}</button></span>
       </div>
@@ -305,6 +303,7 @@ export default function Dashboard() {
         })}
         {editing && hidden.length > 0 && <button className="sc-widget add-tile" onClick={() => setAddOpen(true)}><Eye size={18} /><span>Ukryte widżety: {hidden.map(w => WIDGETS[w.id as WidgetId].title).join(", ")}</span><small>Kliknij „Dodaj widżet”, żeby przywrócić</small></button>}
       </div>
+    {drawerEan && <SalesDrawerByEan ean={drawerEan} onClose={() => setDrawerEan(null)} />}
     </main>
   </div>;
 }

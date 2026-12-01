@@ -16,9 +16,41 @@ export function WhatsNew() {
     <button className="topbar-icon has-dot" onClick={openIt} aria-label="Co nowego w panelu" title="Co nowego">{!seen && <span className="topbar-dot" />}<Gift size={18} /></button>
     {open && <div className="modal-backdrop" onClick={() => setOpen(false)}><div className="modal-card wide" onClick={e => e.stopPropagation()} role="dialog" aria-label="Co nowego">
       <header><h3><Gift size={17} />Co nowego w panelu</h3><button className="sc-icon-btn" onClick={() => setOpen(false)} aria-label="Zamknij okno"><X size={16} /></button></header>
-      <div className="changelog">{CHANGELOG.map((c, i) => <section key={i}><div className="cl-head"><b>{c.title}</b><small>{new Date(`${c.date}T00:00:00`).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" })}</small></div><ul>{c.items.map((it, j) => <li key={j}>{it}</li>)}</ul></section>)}</div>
+      <ChangelogList />
     </div></div>}
   </>;
+}
+
+/** Lista zmian pogrupowana po modułach (prefiks „Sprzedaż: …” → kategoria). Najnowsze rozwinięte, starsze zwinięte. */
+const MODULES: Array<[RegExp, string, string]> = [
+  [/Wysyłk|MM |etykiet|kartonów/i, "Wysyłki", "m-ship"],
+  [/Sprzedaż|Sprzedaży|sezon/i, "Sprzedaż", "m-sales"],
+  [/Zamówieni|Z braków|produkcj|Kartka/i, "Zamówienia i produkcja", "m-orders"],
+  [/Menedżer|Subiekt|surowc|Surowc|produkt/i, "Produkty i surowce", "m-prod"],
+];
+function moduleOf(item: string): { mod: string; cls: string; text: string } {
+  const m = item.match(/^([^:]{2,40}):\s+(.*)$/);
+  const head = m?.[1] ?? "";
+  const hit = MODULES.find(([re]) => head && re.test(head)) ?? MODULES.find(([re]) => re.test(item));
+  if (!hit) return { mod: "Panel", cls: "m-panel", text: item };
+  return { mod: hit[1], cls: hit[2], text: m && hit[0].test(head) ? m[2].charAt(0).toUpperCase() + m[2].slice(1) : item };
+}
+function ChangelogList() {
+  const [open, setOpen] = useState<number[]>([0, 1]);
+  return <div className="changelog cl2">{CHANGELOG.map((c, i) => {
+    const groups = new Map<string, { cls: string; items: string[] }>();
+    for (const it of c.items) { const { mod, cls, text } = moduleOf(it); const g = groups.get(mod) ?? { cls, items: [] }; g.items.push(text); groups.set(mod, g); }
+    const isOpen = open.includes(i);
+    return <section key={i} className={`cl-entry ${isOpen ? "open" : ""}`}>
+      <button className="cl-head" onClick={() => setOpen(o => o.includes(i) ? o.filter(x => x !== i) : [...o, i])}>
+        <span className="cl-date">{new Date(`${c.date}T00:00:00`).toLocaleDateString("pl-PL", { day: "numeric", month: "short" })}</span>
+        <b>{c.title}</b>
+        <span className="cl-mods">{Array.from(groups.entries()).map(([m, g]) => <span key={m} className={`cl-chip ${g.cls}`}>{m}</span>)}</span>
+        <span className="cl-toggle">{isOpen ? "zwiń" : `${c.items.length} zmian`}</span>
+      </button>
+      {isOpen && <div className="cl-body">{Array.from(groups.entries()).map(([m, g]) => <div key={m} className="cl-group"><span className={`cl-chip ${g.cls}`}>{m}</span><ul>{g.items.map((t, k) => <li key={k}>{t}</li>)}</ul></div>)}</div>}
+    </section>;
+  })}</div>;
 }
 
 /** Zgłoś błąd – zapis w panelu (Slack #strona_poprawki dojdzie po dodaniu webhooka). */
