@@ -1,6 +1,13 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-02", title: "Czytelniejsze Ustawienia, Co nowego i Pulpit", items: [
+    "Ustawienia podzielone na grupy (Ogólne, Powiadomienia, System), większe litery i odstępy.",
+    "„Co nowego”: zmiany pogrupowane według działów, starsze aktualizacje zwinięte.",
+    "Pulpit: usunięte przyciski „Wszystkie produkty” i „Kategoria A”; „Dostosuj pulpit” w prawym rogu.",
+    "Pulpit: kliknięcie produktu w „Najlepiej sprzedające się” otwiera kartę produktu (jak w Sprzedaży).",
+    "Wysyłka: szt. w małym kartonie (zestaw) i łączna liczba sztuk produktu.",
+  ] },
   { date: "2026-12-01", title: "Poprawki: sprzedaż i wysyłki", items: [
     "Sprzedaż: filtr „tylko FBA / tylko FBM” działa także bez wybranej kategorii.",
     "Sprzedaż: nagłówek tabeli zostaje na górze przy przewijaniu.",
