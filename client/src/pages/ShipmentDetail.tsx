@@ -7,7 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { SignedAs, usePanelName, useRequireName } from "@/pages/orders/shared";
 import { fmt, longDay, SHIP_STATUS } from "@/pages/Shipments";
-import { ProductInfoCard, useProductInfo } from "@/pages/orders/ProductInfo";
+import { useProductInfo } from "@/pages/orders/ProductInfo";
 import { AlertOctagon, ArrowLeft, Check, ChevronDown, ChevronUp, FileText, History, Loader2, PackageCheck, Pencil, Plus, Search, Trash2, Truck, Undo2, Upload, X } from "lucide-react";
 
 type Detail = inferRouterOutputs<AppRouter>["shipments"]["get"];
@@ -181,8 +181,12 @@ function ItemAdder({ shipmentId, existing }: { shipmentId: number; existing: num
         <div><span>Karton zbiorczy (z produktu)</span><b>{pick.cartonQty ? `${pick.cartonQty} szt.` : "nie wpisano"}</b></div>
         <div><span>Ostatnio na wysyłkę pakowane po</span><b>{last.data?.qtyPerCarton ? `${last.data.qtyPerCarton} szt./karton` : "—"}</b>{last.data?.date && <small>{last.data.title} · {last.data.cartons} kart.</small>}</div>
         <div><span>Kartonów na palecie</span><b>{pick.cartonsPerPallet ?? "—"}</b></div>
+        {(() => { const sp = info.sales.get(pick.ean); return sp ? <>
+          <div><span>Sprzedaż FBA (30 dni)</span><b>{fmt(sp.salesFba30)} szt.</b></div>
+          <div><span>Na Amazonie</span><b>{fmt(sp.availFba)} szt.</b>{sp.inboundFba > 0 && <small>+{fmt(sp.inboundFba)} w drodze</small>}</div>
+          <div><span>Zapas FBA</span><b>{sp.coverageFbaWithInbound == null ? "—" : `${fmt(sp.coverageFbaWithInbound)} dni`}</b>{sp.fbaDecision === "Wysłać" && <small className="warn-txt">wysłać: {fmt(sp.fbaToShip)} szt.</small>}</div>
+        </> : null; })()}
       </div>
-      <ProductInfoCard productId={pick.id} ean={pick.ean} info={info} />
     </div>}
   </div>;
 }
