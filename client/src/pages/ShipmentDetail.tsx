@@ -63,7 +63,7 @@ export default function ShipmentDetail() {
       <div className="ord-sum-nums">
         <div><span>Produkty</span><b>{s.itemCount}</b></div>
         <div><span>Kartony</span><b>{s.cartons}</b></div>
-        <div><span>Sztuk</span><b>{fmt(s.qty)}</b></div>
+        <div><span>Sztuk na Amazon</span><b>{fmt(s.qty)}</b>{s.units !== s.qty && <small className="prod-ean">= {fmt(s.units)} szt. produktu</small>}</div>
         <div><span>≈ Palety</span><b>{fmt(s.pallets, 1)}</b><small className="prod-ean">limit dnia ≈ {s.limit} ({s.trucks} {s.trucks === 1 ? "auto" : "auta"})</small></div>
         <div><span>MM zrobione</span><b>{s.mmDone} / {s.itemCount}</b></div>
       </div>
@@ -74,7 +74,7 @@ export default function ShipmentDetail() {
 
     <section className="sc-widget sales-table-wrap">
       {s.items.length ? <div className="table-scroll"><table className="sales-table ship-table">
-        <thead><tr><th>Produkt</th><th className="num">Kartony</th><th className="num">Sztuk</th><th>Etykieta FBA</th><th>Etykieta DHL</th><th title="MM – przesunięcie magazynowe">MM</th><th>Spakowano</th><th /></tr></thead>
+        <thead><tr><th>Produkt</th><th className="num">Kartony</th><th className="num">Sztuk<small className="th-sub">na Amazon · produktu</small></th><th>Etykieta FBA</th><th>Etykieta DHL</th><th title="MM – przesunięcie magazynowe">MM</th><th>Spakowano</th><th /></tr></thead>
         <tbody>{s.items.map(it => <ItemRow key={it.id} it={it} sent={sent} isBiuro={isBiuro} canPack={canPack} />)}</tbody>
       </table></div> : <div className="sc-empty">Wysyłka jest pusta.{isBiuro ? " Dodaj produkt powyżej (albo „Dodaj z zamówień”), a potem wgraj pod nim etykietę FBA i DHL." : ""}</div>}
     </section>
@@ -127,7 +127,7 @@ function ItemRow({ it, sent, isBiuro, canPack }: { it: Item; sent: boolean; isBi
       <td><b className="prod-name">{it.product?.namePl ?? "?"}</b><small className="prod-ean">EAN {it.product?.ean}</small>
         {it.problemNote && <div className="problem-inline small"><AlertOctagon size={12} />Brak: {it.problemNote}{canPack && !sent && <button className="link-btn" onClick={() => clear.mutate({ itemId: it.id, who: name || null })}>rozwiązane</button>}</div>}</td>
       <td className="num">{editable ? <input className="qty-input" inputMode="numeric" value={cartons ?? String(it.cartons || "")} placeholder="0" onChange={e => setCartons(e.target.value.replace(/\D/g, ""))} onBlur={() => { if (cartons !== null && Number(cartons || 0) !== it.cartons) upd.mutate({ id: it.id, cartons: Number(cartons || 0), who: name || null }); else setCartons(null); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-label="Kartony" /> : <b>{it.cartons}</b>}</td>
-      <td className="num">{fmt(it.totalQty)}{editable ? <small className="prod-ean qpc-edit"><input inputMode="numeric" value={qpcEdit ?? String(it.qtyPerCarton ?? "")} placeholder="?" onChange={e => setQpcEdit(e.target.value.replace(/\D/g, ""))} onBlur={() => { if (qpcEdit !== null && Number(qpcEdit || 0) !== (it.qtyPerCarton ?? 0)) upd.mutate({ id: it.id, qtyPerCarton: qpcEdit ? Number(qpcEdit) : null, who: name || null }); else setQpcEdit(null); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-label="Sztuk w kartonie" /> szt./karton</small> : <small className="prod-ean">{it.qtyPerCarton ? `${it.qtyPerCarton} szt./karton` : <span className="warn-txt">brak szt./karton</span>}</small>}</td>
+      <td className="num">{fmt(it.totalQty)}{it.perSmall > 1 && <small className="prod-ean units-note">= <b>{fmt(it.units)} szt.</b> (po {it.perSmall} w małym kartonie)</small>}{editable ? <small className="prod-ean qpc-edit"><input inputMode="numeric" value={qpcEdit ?? String(it.qtyPerCarton ?? "")} placeholder="?" onChange={e => setQpcEdit(e.target.value.replace(/\D/g, ""))} onBlur={() => { if (qpcEdit !== null && Number(qpcEdit || 0) !== (it.qtyPerCarton ?? 0)) upd.mutate({ id: it.id, qtyPerCarton: qpcEdit ? Number(qpcEdit) : null, who: name || null }); else setQpcEdit(null); }} onKeyDown={e => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} aria-label="Sztuk w kartonie" /> szt./karton</small> : <small className="prod-ean">{it.qtyPerCarton ? `${it.qtyPerCarton} szt./karton` : <span className="warn-txt">brak szt./karton</span>}</small>}</td>
       <td><LabelSlot it={it} kind="fba" editable={editable} /></td>
       <td><LabelSlot it={it} kind="dhl" editable={editable} /></td>
       <td className="mm-cell"><label className={`mm-box ${it.mmDone ? "on" : ""}`} title={it.mmDone ? `MM zrobione${it.mmBy ? ` – ${it.mmBy}` : ""}` : "Zaznacz po zrobieniu MM"}>
@@ -155,7 +155,7 @@ function ItemAdder({ shipmentId, existing }: { shipmentId: number; existing: num
   const pq = trpc.products.list.useQuery();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
-  const [pick, setPick] = useState<{ id: number; namePl: string; ean: string; cartonQty: number | null; cartonsPerPallet: number | null } | null>(null);
+  const [pick, setPick] = useState<{ id: number; namePl: string; ean: string; cartonQty: number | null; cartonsPerPallet: number | null; qtyPerSet: number } | null>(null);
   const [cartons, setCartons] = useState("");
   const [qpc, setQpc] = useState("");
   const last = trpc.shipments.lastPacking.useQuery({ productId: pick?.id ?? 0 }, { enabled: !!pick });
@@ -170,14 +170,15 @@ function ItemAdder({ shipmentId, existing }: { shipmentId: number; existing: num
     <div className="pp-wrap">
       {pick ? <div className="picked"><b>{pick.namePl || pick.ean}</b><small>EAN {pick.ean}</small><button className="sc-icon-btn" onClick={() => setPick(null)} aria-label="Zmień produkt"><X size={13} /></button></div>
         : <div className="sales-search"><Search size={15} /><input value={q} onChange={e => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Dodaj produkt: wpisz nazwę lub EAN…" /></div>}
-      {open && !pick && hits.length > 0 && <div className="pp-menu">{hits.map(p => <button key={p.id} onMouseDown={() => { setPick({ id: p.id, namePl: p.namePl, ean: p.ean, cartonQty: p.cartonQty, cartonsPerPallet: p.cartonsPerPallet }); setQpc(""); setOpen(false); }}><span className="pp-name">{p.namePl || "(bez nazwy)"}<small>EAN {p.ean}{p.cartonQty ? ` · ${p.cartonQty} szt./karton` : ""}{existing.includes(p.id) ? " · już jest w tej wysyłce" : ""}</small></span></button>)}</div>}
+      {open && !pick && hits.length > 0 && <div className="pp-menu">{hits.map(p => <button key={p.id} onMouseDown={() => { setPick({ id: p.id, namePl: p.namePl, ean: p.ean, cartonQty: p.cartonQty, cartonsPerPallet: p.cartonsPerPallet, qtyPerSet: p.qtyPerSet }); setQpc(""); setOpen(false); }}><span className="pp-name">{p.namePl || "(bez nazwy)"}<small>EAN {p.ean}{p.cartonQty ? ` · ${p.cartonQty} szt./karton` : ""}{existing.includes(p.id) ? " · już jest w tej wysyłce" : ""}</small></span></button>)}</div>}
     </div>
     <label>Kartony<input className="qty-input" inputMode="numeric" value={cartons} onChange={e => setCartons(e.target.value.replace(/\D/g, ""))} placeholder="0" onKeyDown={e => { if (e.key === "Enter") submit(); }} /></label>
     <label>Szt. w kartonie<input className="qty-input" inputMode="numeric" value={qpc} onChange={e => setQpc(e.target.value.replace(/\D/g, ""))} placeholder={suggestedQpc ? String(suggestedQpc) : "?"} onKeyDown={e => { if (e.key === "Enter") submit(); }} /></label>
-    <span className="adder-total">{perCarton ? `= ${fmt(n * perCarton)} szt.` : ""}</span>
+    <span className="adder-total">{perCarton ? `= ${fmt(n * perCarton)} szt.${pick && pick.qtyPerSet > 1 ? ` (${fmt(n * perCarton * pick.qtyPerSet)} szt. produktu)` : ""}` : ""}</span>
     <button className="button primary small" disabled={!pick || add.isPending} onClick={submit}><Plus size={13} />Dodaj</button>
     {pick && <div className="adder-info">
       <div className="pack-hints">
+        <div className={pick.qtyPerSet > 1 ? "hl" : ""}><span>Szt. w małym kartonie</span><b>{pick.qtyPerSet > 1 ? `${pick.qtyPerSet} szt.` : "1 szt."}</b>{pick.qtyPerSet > 1 && <small>1 szt. na Amazonie = {pick.qtyPerSet} szt. produktu</small>}</div>
         <div><span>Karton zbiorczy (z produktu)</span><b>{pick.cartonQty ? `${pick.cartonQty} szt.` : "nie wpisano"}</b></div>
         <div><span>Ostatnio na wysyłkę pakowane po</span><b>{last.data?.qtyPerCarton ? `${last.data.qtyPerCarton} szt./karton` : "—"}</b>{last.data?.date && <small>{last.data.title} · {last.data.cartons} kart.</small>}</div>
         <div><span>Kartonów na palecie</span><b>{pick.cartonsPerPallet ?? "—"}</b></div>

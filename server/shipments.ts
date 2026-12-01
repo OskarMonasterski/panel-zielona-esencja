@@ -48,23 +48,23 @@ async function getItem(id: number) {
 }
 const requireOpen = (s: ShipmentRow) => { if (s.shippedAt) throw new TRPCError({ code: "BAD_REQUEST", message: "Wysyłka już wyjechała – cofnij wyjazd, żeby coś zmienić" }); };
 
-type Prod = { id: number; namePl: string; nameDe: string | null; ean: string; cartonQty: number | null; cartonsPerPallet: number | null };
+type Prod = { id: number; namePl: string; nameDe: string | null; ean: string; cartonQty: number | null; cartonsPerPallet: number | null; qtyPerSet: number };
 function itemView(it: ShipmentItemRow, p?: Prod) {
-  return { ...it, status: it.problemNote ? "brak" as const : statusFromPacked(it.packedCartons, it.cartons), product: p ? { id: p.id, namePl: p.namePl, nameDe: p.nameDe, ean: p.ean } : null, pallets: palletsFor(it.cartons, p?.cartonsPerPallet), hasFba: !!it.fbaFile, hasDhl: !!it.dhlFile };
+  return { ...it, status: it.problemNote ? "brak" as const : statusFromPacked(it.packedCartons, it.cartons), product: p ? { id: p.id, namePl: p.namePl, nameDe: p.nameDe, ean: p.ean } : null, perSmall: p?.qtyPerSet && p.qtyPerSet > 1 ? p.qtyPerSet : 1, units: it.totalQty * (p?.qtyPerSet && p.qtyPerSet > 1 ? p.qtyPerSet : 1), pallets: palletsFor(it.cartons, p?.cartonsPerPallet), hasFba: !!it.fbaFile, hasDhl: !!it.dhlFile };
 }
 function summary(s: ShipmentRow, items: ReturnType<typeof itemView>[]) {
   const cartons = items.reduce((a, i) => a + i.cartons, 0);
   const packed = items.reduce((a, i) => a + Math.min(i.packedCartons, i.cartons), 0);
   const status = s.shippedAt ? "wyslana" : items.some(i => i.status === "brak") ? "brak" : !items.length || packed === 0 ? "zaplanowana" : packed >= cartons ? "spakowana" : "w_trakcie";
   return {
-    ...s, status, itemCount: items.length, cartons, packed, qty: items.reduce((a, i) => a + i.totalQty, 0),
+    ...s, status, itemCount: items.length, cartons, packed, qty: items.reduce((a, i) => a + i.totalQty, 0), units: items.reduce((a, i) => a + i.units, 0),
     pallets: items.reduce((a, i) => a + i.pallets, 0), mmDone: items.filter(i => i.mmDone).length, problems: items.filter(i => i.status === "brak").length,
     labelsMissing: items.filter(i => !i.hasFba || !i.hasDhl).length,
   };
 }
 async function loadProducts(): Promise<Map<number, Prod>> {
   const d = await db();
-  const rows = await d.select({ id: products.id, namePl: products.namePl, nameDe: products.nameDe, ean: products.ean, cartonQty: products.cartonQty, cartonsPerPallet: products.cartonsPerPallet }).from(products);
+  const rows = await d.select({ id: products.id, namePl: products.namePl, nameDe: products.nameDe, ean: products.ean, cartonQty: products.cartonQty, cartonsPerPallet: products.cartonsPerPallet, qtyPerSet: products.qtyPerSet }).from(products);
   return new Map(rows.map(p => [p.id, p]));
 }
 async function summaries(where?: ReturnType<typeof and>) {

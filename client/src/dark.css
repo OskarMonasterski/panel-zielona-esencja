@@ -771,3 +771,8 @@ html.dark .label-rm:hover { background: #4b1c16; color: #e59995; }
 html.dark .ship-inline-date input { border: 1px solid #2f3e28; }
 html.dark .ship-table tr.is-done td { background: #1e2617; }
 html.dark html.dark .label-up { color: #b6db9f; }
+html.dark .table-scroll.sticky-head thead th { background: #1d2617; box-shadow: 0 1px 0 #31382e; }
+html.dark .pack-hints > div { border: 1px solid #31382e; background: #1c2617; }
+html.dark .pack-hints span { color: #a4baa9; }
+html.dark .pack-hints small { color: #a2afa5; }
+html.dark .qpc-edit input { border: 1px solid #2f3e28; }

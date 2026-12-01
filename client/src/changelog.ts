@@ -1,6 +1,12 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-01", title: "Poprawki: sprzedaż i wysyłki", items: [
+    "Sprzedaż: filtr „tylko FBA / tylko FBM” działa także bez wybranej kategorii.",
+    "Sprzedaż: nagłówek tabeli zostaje na górze przy przewijaniu.",
+    "Wysyłka: przy dodawaniu produktu pole „Szt. w kartonie” i podpowiedzi (karton zbiorczy, ostatnio pakowane po, sprzedaż i zapas FBA); szt./karton można poprawić w tabeli.",
+    "Subiekt: surowce z dopiskiem NZ (nie zamawiać) są pomijane przy wczytywaniu stanów.",
+  ] },
   { date: "2026-12-01", title: "Wysyłki FBA, stany z Subiekta, kartka dla produkcji", items: [
     "Nowy moduł Wysyłki FBA: plan wyjazdów pon–pt (poniedziałek 2 auta, można dodać auto), orientacyjne zapełnienie palet i licznik spakowanych kartonów.",
     "Wysyłka działa jak zamówienie: klikasz i widzisz listę produktów. Pod każdym produktem wgrywasz etykietę FBA i DHL (PDF), magazyn je drukuje.",
