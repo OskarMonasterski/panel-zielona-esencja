@@ -778,3 +778,23 @@ html.dark .pack-hints small { color: #a2afa5; }
 html.dark .qpc-edit input { border: 1px solid #2f3e28; }
 html.dark .pack-hints > div.hl { border-color: #403726; background: #262117; }
 html.dark .units-note b { color: #e3ebe5; }
+html.dark .set-nav-label { color: #a2afa5; }
+html.dark .set-sec { border: 1px solid #31382e; background: #12221a; }
+html.dark .set-row { border: 1px solid #32382e; }
+html.dark .set-row:has(input:checked) { border-color: #2c4026; background: rgba(123,207,33,.16); }
+html.dark html.dark .set-nav-label { color: #9eaea2; }
+html.dark .cl-entry { border: 1px solid #31382e; background: #12221a; }
+html.dark .cl-entry.open { border-color: #2e4026; }
+html.dark .cl2 .cl-head b { color: #e4f3e0; }
+html.dark .cl-date { background: #1d2617; color: #b8ccbe; }
+html.dark .cl-toggle { color: #8fd94a; }
+html.dark .cl-group li { color: #c1d6c9; }
+html.dark .cl-chip.m-sales { background: #23461a; color: #99e09d; }
+html.dark .cl-chip.m-ship { background: #162e4b; color: #9ab6e0; }
+html.dark .cl-chip.m-orders { background: #4b3b16; color: #edca8c; }
+html.dark .cl-chip.m-prod { background: #2f164b; color: #b7a5d5; }
+html.dark .cl-chip.m-panel { background: #1c2617; color: #b8ccbe; }
+html.dark .cl-chip.m-other { background: #261717; color: #c4b7b7; }
+html.dark .sc-table tr.clickable:hover td { background: rgba(123,207,33,.16); }
+html.dark .trend-btn { border: 1px solid #31382e; background: #12221a; color: #a4baa9; }
+html.dark .trend-btn:hover { color: #8fd94a; border-color: #2c4026; }

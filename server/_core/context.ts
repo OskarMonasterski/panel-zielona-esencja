@@ -11,8 +11,9 @@ export const isLocalMode = () => process.env.LOCAL_MODE === "1" || !ENV.oAuthSer
 
 async function getLocalUser(): Promise<User | null> {
   let user = await db.getUserByOpenId(LOCAL_OPEN_ID);
-  if (!user) {
-    await db.upsertUser({ openId: LOCAL_OPEN_ID, name: process.env.LOCAL_USER_NAME || "Zespół BOK", loginMethod: "local", role: "admin" });
+  // Stara nazwa konta wspólnego („Zespół BOK”) → nowa, raz przy pierwszym uruchomieniu po aktualizacji.
+  if (!user || user.name === "Zespół BOK") {
+    await db.upsertUser({ openId: LOCAL_OPEN_ID, name: process.env.LOCAL_USER_NAME || "Zespół Zielona Esencja", loginMethod: "local", role: "admin" });
     user = await db.getUserByOpenId(LOCAL_OPEN_ID);
   }
   return user ?? null;
