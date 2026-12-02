@@ -224,3 +224,25 @@ export function buildSalesSummary(history: SalesHistoryRow[], params: SalesParam
     riskACount: catA.filter(p => p.fbaDecision === "Wysłać" || p.fbmDecision === "Zamówić").length,
   };
 }
+
+/**
+ * Miesiące z dziennych odczytów arkusza „Braki”: odczyt z 1. dnia następnego miesiąca (albo najbliższy w ciągu 3 dni,
+ * ewentualnie ostatni dzień miesiąca) zawiera sumę sprzedaży z 30 dni ≈ cały miesiąc. Skalujemy do liczby dni miesiąca.
+ */
+export function monthlyFromSnapshots(days: string[], todayIso: string): Array<{ month: string; day: string; scale: number }> {
+  const set = new Set(days);
+  const out: Array<{ month: string; day: string; scale: number }> = [];
+  const months = Array.from(new Set(days.map(d => d.slice(0, 7)).concat(days.map(d => { const x = new Date(`${d}T00:00:00`); x.setDate(0); return x.toISOString().slice(0, 7); })))).sort();
+  for (const m of months) {
+    const [y, mo] = m.split("-").map(Number);
+    const first = new Date(y, mo, 1); // 1. dzień następnego miesiąca
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (iso(first) > todayIso) continue; // miesiąc jeszcze trwa
+    const daysInMonth = new Date(y, mo, 0).getDate();
+    const plus = (k: number) => { const d = new Date(first); d.setDate(d.getDate() + k); return iso(d); };
+    const candidates = [plus(0), iso(new Date(y, mo - 1, daysInMonth)), plus(1), plus(2), plus(3)];
+    const day = candidates.find(d => set.has(d)) ?? null;
+    if (day) out.push({ month: m, day, scale: daysInMonth / 30 });
+  }
+  return out;
+}

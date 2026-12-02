@@ -5,7 +5,7 @@ import { protectedProcedure, router } from "./_core/trpc";
 import { getDb, getSheetsConfig } from "./db";
 import { readSheetValues } from "./sheets";
 import { DEFAULT_ALERT_PARAMS, generateAlerts, type AlertParams } from "./alertsLogic";
-import { buildProducts, buildSalesSummary, DEFAULT_PARAMS, parseHistory, parseSettings, type SalesParams } from "./salesLogic";
+import { buildProducts, buildSalesSummary, DEFAULT_PARAMS, monthlyFromSnapshots, parseHistory, parseSettings, type SalesParams } from "./salesLogic";
 
 /** Domyślny arkusz „Braki” (aktualizowany codziennie o 7:30). */
 export const DEFAULT_SALES_SHEET = "ID_ARKUSZA_GOOGLE";
@@ -53,6 +53,26 @@ export async function upsertHistory(rows: InsertSalesHistoryRow[]) {
   }
 }
 
+/** Uzupełnia brakujące miesiące (słupki) z dziennych odczytów – nie nadpisuje miesięcy ze starej strony/Sellasist. */
+export async function buildMonthlyFromHistory() {
+  const db = await getDb(); if (!db) return 0;
+  const hist = await db.select().from(salesHistory);
+  const plan = monthlyFromSnapshots(Array.from(new Set(hist.map(h => h.day))), new Date().toLocaleDateString("sv-SE"));
+  if (!plan.length) return 0;
+  const existing = await db.select().from(salesMonthly);
+  let added = 0;
+  for (const { month, day, scale } of plan) {
+    for (const h of hist.filter(x => x.day === day)) {
+      const ex = existing.find(e => e.ean === h.ean && e.month === month);
+      if (ex && !(ex.source ?? "").startsWith("auto")) continue;
+      const row = { ean: h.ean, month, fba: Math.round(h.salesFba30 * scale), fbm: Math.round(h.salesFbm30 * scale), source: `auto: arkusz Braki ${day}` };
+      if (ex) await db.update(salesMonthly).set(row).where(eq(salesMonthly.id, ex.id));
+      else { await db.insert(salesMonthly).values(row).onConflictDoNothing(); added++; }
+    }
+  }
+  return added;
+}
+
 export async function syncSales(userId: number) {
   const config = await getSalesSheetsConfig(userId);
   if (!config) throw new Error("Brak klucza konta serwisowego Google. Wpisz go w ustawieniach Arkusza Google (Rejestr zgłoszeń) i udostępnij arkusz „Braki” adresowi tego konta.");
@@ -66,6 +86,7 @@ export async function syncSales(userId: number) {
   if (settingsValues.length) await setSetting("sales.params", JSON.stringify(parseSettings(settingsValues)));
   const days = Array.from(new Set(rows.map(r => r.day))).sort();
   const newAlerts = await createAlerts();
+  await buildMonthlyFromHistory().catch(e => console.error("[Sprzedaż] Miesiące:", e));
   const result = { rows: rows.length, days: days.length, latestDay: days.at(-1) ?? null, at: new Date().toISOString(), newAlerts };
   await setSetting("sales.lastSync", JSON.stringify(result));
   await setSetting("sales.lastError", "");
@@ -96,6 +117,7 @@ export async function loadHistory(): Promise<SalesHistoryRow[]> {
 
 /** Automatyczne pobieranie: raz dziennie, po 7:45 (arkusz aktualizuje się o 7:30). */
 export function startSalesScheduler(userIdResolver: () => Promise<number | null>) {
+  setTimeout(() => { buildMonthlyFromHistory().then(n => { if (n) console.log(`[Sprzedaż] Dodano miesiące z arkusza: ${n} wierszy.`); }).catch(() => undefined); }, 15_000);
   const tick = async () => {
     try {
       const now = new Date();

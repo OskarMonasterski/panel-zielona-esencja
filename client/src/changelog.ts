@@ -2,6 +2,7 @@
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   { date: "2026-12-02", title: "Czytelniejsze Ustawienia, Co nowego i Pulpit", items: [
+    "Sprzedaż: miesiące (słupki) tworzą się same z arkusza „Braki” – listopad już jest, kolejne dojdą 1. dnia każdego miesiąca.",
     "Ustawienia podzielone na grupy (Ogólne, Powiadomienia, System), większe litery i odstępy.",
     "„Co nowego”: zmiany pogrupowane według działów, starsze aktualizacje zwinięte.",
     "Pulpit: usunięte przyciski „Wszystkie produkty” i „Kategoria A”; „Dostosuj pulpit” w prawym rogu.",
