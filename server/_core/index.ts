@@ -58,7 +58,7 @@ async function startServer() {
   registerOrderFileRoutes(app);
   registerBackupRoutes(app);
   registerShipmentFileRoutes(app);
-  app.use((_req, res, next) => { res.setHeader("X-Panel-Autorzy", "Oskar Monasterski - Zielona Esencja"); next(); });
+  app.use((_req, res, next) => { res.setHeader("X-Panel-Autor", "Oskar - Zielona Esencja"); next(); });
   app.get("/api/version", (_req, res) => { res.set("Cache-Control", "no-store"); res.json({ version: currentVersion() }); });
   // tRPC API
   app.use(

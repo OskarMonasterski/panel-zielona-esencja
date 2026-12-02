@@ -113,7 +113,7 @@ function Backups({ part }: { part: "kopie" | "autostart" }) {
 
 function About() {
   return <section className="set-sec"><h4>Panel operacyjny Zielona Esencja</h4>
-    <p className="set-help">Autor: <b>Oskar Monasterski</b>. © {new Date().getFullYear()} Zielona Esencja – wszelkie prawa zastrzeżone.</p>
+    <p className="set-help">Autor: <b>Oskar</b>. © {new Date().getFullYear()} Zielona Esencja – wszelkie prawa zastrzeżone.</p>
     <p className="set-help">Lista zmian: ikona prezentu na górnym pasku. Błędy i pomysły: ikona robaczka. <Pin size={12} /> Pinezka po prawej na pasku skrótów przypina górny pasek.</p>
   </section>;
 }

@@ -798,3 +798,15 @@ html.dark .cl-chip.m-other { background: #261717; color: #c4b7b7; }
 html.dark .sc-table tr.clickable:hover td { background: rgba(123,207,33,.16); }
 html.dark .trend-btn { border: 1px solid #31382e; background: #12221a; color: #a4baa9; }
 html.dark .trend-btn:hover { color: #8fd94a; border-color: #2c4026; }
+html.dark .th-sub, html.dark .prod-ean, html.dark small.prod-ean, html.dark .sc-muted, html.dark .muted, html.dark .widget-sub, html.dark .sc-table small, html.dark .sales-table small, html.dark .sc-kpi small, html.dark .drawer-stats small, html.dark .pack-hints span, html.dark .pack-hints small, html.dark .ord-sum-nums span, html.dark .ship-stats > div span, html.dark .set-help, html.dark .set-row small, html.dark .supply-meta, html.dark .small-cell, html.dark .raw-foot, html.dark .kpi-help, html.dark .sc-data-note, html.dark .pc-sub { color: #b4c4b9 !important; }
+html.dark .sales-table th, html.dark .sc-table th { color: #bbd0c2; }
+html.dark .cat-pair .cat-cell small { color: #b4c4b9 !important; }
+html.dark .sc-chip { border: 1px solid #2f3e28; background: #12221a; color: #adccba; }
+html.dark .sc-chip:hover { border-color: #2c4026; background: rgba(123,207,33,.16); }
+html.dark .sc-chip.danger, html.dark .button.danger { border-color: #402926; background: #12221a; color: #e59995; }
+html.dark .sc-chip.danger:hover { background: #261917; border-color: #402826; }
+html.dark .seg { border: 1px solid #31382e; background: #1e2617; }
+html.dark .seg button { color: #b8ccbe; }
+html.dark .seg button.on { background: #12221a; color: #92e89e; }
+html.dark .skel i { background: linear-gradient(90deg, #1d2617 0%, #1d2617 50%, #1d2617 100%); }
+html.dark .sc-empty { border: 1.5px dashed #2e4026; background: #172b21; color: #b4c4b9; }

@@ -77,8 +77,8 @@ const trpcClient = trpc.createClient({
 });
 
 /** Podpis autorów (widoczny w konsoli przeglądarki). */
-console.info("%cZielona Esencja – panel operacyjny%c\n© 2026 Zielona Esencja · autor: Oskar Monasterski · ZE-panel/OM\nKopiowanie bez zgody zabronione.", "color:#1A791F;font-weight:800;font-size:14px", "color:#5d7564");
-(window as unknown as Record<string, unknown>).__ZE_PANEL__ = Object.freeze({ autorzy: ["Oskar Monasterski"], firma: "Zielona Esencja", rok: 2026 });
+console.info("%cZielona Esencja – panel operacyjny%c\n© 2026 Zielona Esencja · autor: Oskar · ZE-panel/OM\nKopiowanie bez zgody zabronione.", "color:#1A791F;font-weight:800;font-size:14px", "color:#5d7564");
+(window as unknown as Record<string, unknown>).__ZE_PANEL__ = Object.freeze({ autor: "Oskar", firma: "Zielona Esencja", rok: 2026 });
 
 /** Ekran startowy: pokazywany raz na sesję, co najmniej ~1,6 s (żeby animacja się dokończyła), potem płynnie znika. */
 (() => {
