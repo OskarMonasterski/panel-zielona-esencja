@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Skeleton } from "@/components/Skeleton";
 import { Link, useLocation, useParams } from "wouter";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -36,7 +37,7 @@ export default function ShipmentDetail() {
   const undo = trpc.shipments.undoShipped.useMutation({ onSuccess: () => { toast.success("Cofnięto wyjazd"); inv(); }, onError: onErr });
   const remove = trpc.shipments.remove.useMutation({ onSuccess: () => { toast.success("Usunięto wysyłkę"); utils.shipments.invalidate(); navigate("/wysylki"); }, onError: onErr });
   const s = q.data;
-  if (q.isLoading) return <main className="sales-page"><div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div></main>;
+  if (q.isLoading) return <main className="sales-page"><Skeleton /></main>;
   if (!s) return <main className="sales-page"><p>Nie znaleziono wysyłki. <Link href="/wysylki">Wróć do listy</Link></p></main>;
   const sent = s.status === "wyslana";
   const st = SHIP_STATUS[s.status];
@@ -76,7 +77,7 @@ export default function ShipmentDetail() {
       {s.items.length ? <div className="table-scroll"><table className="sales-table ship-table">
         <thead><tr><th>Produkt</th><th className="num">Kartony</th><th className="num">Sztuk<small className="th-sub">na Amazon · produktu</small></th><th>Etykieta FBA</th><th>Etykieta DHL</th><th title="MM – przesunięcie magazynowe">MM</th><th>Spakowano</th><th /></tr></thead>
         <tbody>{s.items.map(it => <ItemRow key={it.id} it={it} sent={sent} isBiuro={isBiuro} canPack={canPack} />)}</tbody>
-      </table></div> : <div className="sc-empty">Wysyłka jest pusta.{isBiuro ? " Dodaj produkt powyżej (albo „Dodaj z zamówień”), a potem wgraj pod nim etykietę FBA i DHL." : ""}</div>}
+      </table></div> : <div className="sc-empty"><PackageCheck size={22} /><span>Wysyłka jest pusta.{isBiuro ? " Dodaj produkt w polu powyżej, a potem wgraj pod nim etykietę FBA i DHL." : ""}</span>{isBiuro && !sent && <button className="button primary small" onClick={() => setPool(true)}><PackageCheck size={14} />Dodaj z zamówień (FBA)</button>}</div>}
     </section>
 
     <section className="sc-widget ord-box ord-history">
@@ -203,7 +204,7 @@ function PoolDialog({ shipmentId, existing, onClose }: { shipmentId: number; exi
   return <div className="modal-backdrop" onClick={onClose}><div className="modal-card wide ship-add" onClick={e => e.stopPropagation()} role="dialog" aria-label="Dodaj z zamówień">
     <header><h3><PackageCheck size={17} />Dodaj z zamówień – część FBA</h3><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij"><X size={16} /></button></header>
     <p className="sc-muted small">Produkty z ilością na FBA w zamówieniach wysłanych na produkcję: ile zamówiono, ile zrobiono i ile już jest w wysyłkach. Zaznacz, wpisz kartony i dodaj – etykiety wgrasz potem pod każdym produktem.</p>
-    {q.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : rows.length ? <div className="table-scroll pool-scroll"><table className="sales-table">
+    {q.isLoading ? <Skeleton /> : rows.length ? <div className="table-scroll pool-scroll"><table className="sales-table">
       <thead><tr><th /><th>Produkt</th><th className="num">Na FBA</th><th className="num">Zrobione</th><th className="num">W wysyłkach</th><th className="num">Zostało</th><th>Kartony</th></tr></thead>
       <tbody>{rows.map(r => { const on = sel[r.productId] !== undefined; return <tr key={r.productId} className="no-click">
         <td className="sel-col"><input type="checkbox" checked={on} onChange={e => setSel(s => { const n = { ...s }; if (e.target.checked) n[r.productId] = String(r.suggestedCartons ?? ""); else delete n[r.productId]; return n; })} /></td>

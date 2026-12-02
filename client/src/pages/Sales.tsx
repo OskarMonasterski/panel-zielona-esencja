@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Skeleton } from "@/components/Skeleton";
 import { useSearch } from "wouter";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -84,9 +85,9 @@ function ProductDrawer({ product, onClose, pp, raw, statuses, reasons }: { produ
       </section>
       <div className="drawer-chart-head"><h3>Historia sprzedaży</h3>
         <div className="seg small" role="group" aria-label="Widok wykresu"><button className={view === "monthly" ? "on" : ""} onClick={() => setView("monthly")}>Miesiące</button><button className={view === "daily" ? "on" : ""} onClick={() => setView("daily")}>Ostatnie 30 dni</button></div></div>
-      {view === "monthly" ? (monthlyQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <MonthlySalesChart rows={monthlyQuery.data ?? []} />) : <>
+      {view === "monthly" ? (monthlyQuery.isLoading ? <Skeleton /> : <MonthlySalesChart rows={monthlyQuery.data ?? []} />) : <>
         <p className="sc-muted small widget-sub">Każdy punkt to sprzedaż z 30 dni wstecz liczona na dany dzień (z arkusza „Braki”).</p>
-        {historyQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <SalesTrendChart data={data} height={200} />}
+        {historyQuery.isLoading ? <Skeleton /> : <SalesTrendChart data={data} height={200} />}
         {data.length < 2 && <p className="sc-muted small">Historia od {fmtDay(data[0]?.day)}. Linia pojawi się po kolejnych dniach pobrań.</p>}
       </>}
       <div className="drawer-grid">
@@ -129,6 +130,8 @@ export default function Sales() {
   const [selected, setSelected] = useState<Product | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [tab, setTab] = useState<"produkty" | "surowce">("produkty");
+  const [compact, setCompact] = useState(() => { try { return localStorage.getItem("salesView") !== "full"; } catch { return true; } });
+  const setView = (c: boolean) => { setCompact(c); try { localStorage.setItem("salesView", c ? "compact" : "full"); } catch { /* */ } };
   const [rawInit, setRawInit] = useState<{ q: string; filter: string; key: number }>({ q: "", filter: "", key: 0 });
   const [openEan, setOpenEan] = useState<string | null>(null);
   const panelQuery = trpc.products.list.useQuery(undefined, { enabled: isAuthenticated });
@@ -235,14 +238,15 @@ export default function Sales() {
       <select value={catBasis} onChange={e => setCatBasis(e.target.value as typeof catBasis)} aria-label="Kategoria według kanału"><option value="any">FBA i FBM</option><option value="fba">tylko FBA (wg kategorii FBA)</option><option value="fbm">tylko FBM (wg kategorii FBM)</option></select>
       <select value={decision} onChange={e => setDecision(e.target.value as typeof decision)} aria-label="Decyzja"><option value="all">Wszystkie produkty</option><option value="ship">Tylko do wysłania na FBA</option><option value="order">Tylko do zamówienia do magazynu</option></select>
       <label className="sales-check"><input type="checkbox" checked={onlySelling} onChange={e => setOnlySelling(e.target.checked)} />Tylko ze sprzedażą</label>
+      <div className="seg small view-toggle" role="group" aria-label="Widok tabeli" title="Kompaktowy ukrywa kolumny: sprzedaż FBA i FBM osobno, zmianę i udział"><button className={compact ? "on" : ""} onClick={() => setView(true)}>Kompaktowy</button><button className={!compact ? "on" : ""} onClick={() => setView(false)}>Pełny</button></div>
     </div>
 
     <div className="sales-summary-line"><b>{fmt(filtered.length)}</b> produktów · sprzedaż z 30 dni: FBA <b>{fmt(totals.fba)}</b> szt., FBM <b>{fmt(totals.fbm)}</b> szt. · produktów do wysłania na FBA: <b>{totals.ship}</b> · do zamówienia do magazynu: <b>{totals.order}</b></div>
 
     <section className="sc-widget sales-table-wrap">
-      {productsQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>
+      {productsQuery.isLoading ? <Skeleton />
         : empty ? <div className="sales-empty"><strong>Brak danych sprzedaży</strong><p>Kliknij „Pobierz z arkusza”. Potrzebny jest klucz konta serwisowego Google z dostępem do arkusza „Braki”.</p>{st?.lastError && <p className="sales-error">Ostatni błąd: {st.lastError}</p>}<button className="button primary" onClick={() => sync.mutate()} disabled={sync.isPending}><RefreshCw size={15} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz z arkusza"}</button></div>
-        : <div className="table-scroll sticky-head"><table className="sales-table">
+        : <div className="table-scroll sticky-head"><table className={`sales-table ${compact ? "compact" : ""}`}>
           <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt", "", "nazwa DE · EAN")}{th("salesFba30", "Sprzedaż FBA", "num", "30 dni, szt.")}{th("salesFbm30", "Sprzedaż FBM", "num", "30 dni, szt.")}{th("salesTotal30", "Sprzedaż razem", "num", "30 dni, szt.")}{th("delta7", "Zmiana sprzedaży", "num", "od tygodnia")}{th("share", "Udział w sprzedaży", "num", "całej firmy")}{th("availFba", "Stan FBA", "num", "dostępne · w drodze")}{th("stockFbm", "Stan magazyn", "num", "nasz magazyn")}{th("coverageFbaWithInbound", "Zapas na FBA", "num", "na ile dni")}{th("coverageFbm", "Zapas w magazynie", "num", "na ile dni")}{th("fbaToShip", "Wysłać na FBA", "num", "szt.")}{th("fbmToOrder", "Zamówić do magazynu", "num", "szt.")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.ean} onClick={() => setSelected(p)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setSelected(p); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>

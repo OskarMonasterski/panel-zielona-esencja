@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Skeleton } from "@/components/Skeleton";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -44,9 +45,10 @@ const DEFAULT_LAYOUT: Layout = {
   widgets: [
     { id: "trend", visible: true, wide: true }, { id: "risk", visible: true, wide: false },
     { id: "topA", visible: true, wide: true }, { id: "toShip", visible: true, wide: false },
-    { id: "movers", visible: true, wide: false }, { id: "toOrder", visible: true, wide: false },
-    { id: "claims", visible: false, wide: false },
-    ...["orders", "deadlines", "rawShortage", "supply", "warehouse", "problems", "blockedRem", "myTodos", "recent", "zeroFba", "months"].map(id => ({ id, visible: false, wide: id === "orders" || id === "months" })),
+    { id: "orders", visible: true, wide: true }, { id: "toOrder", visible: true, wide: false },
+    { id: "problems", visible: true, wide: false }, { id: "warehouse", visible: true, wide: false },
+    { id: "movers", visible: false, wide: false }, { id: "claims", visible: false, wide: false },
+    ...["deadlines", "rawShortage", "supply", "blockedRem", "myTodos", "recent", "zeroFba", "months"].map(id => ({ id, visible: false, wide: id === "months" })),
   ],
   kpis: ["total", "fba", "fbm", "catA", "toShip", "toOrder"],
   actions: { open: true, sales: true, claims: false, todos: true },
@@ -108,7 +110,7 @@ function TrendWidget({ config, onConfig, catATrend, daysCount, firstDay }: { con
     </div>}
     <p className="sc-muted small widget-sub">{mode === "catA" ? "Suma sprzedaży z ostatnich 30 dni (szt.), liczona każdego dnia · FBA: produkty z kat. FBA „A”, FBM: z kat. FBM „A”." : "Sprzedaż produktu z ostatnich 30 dni (szt.), liczona każdego dnia."}</p>
     {mode === "product" && !ean ? <div className="sc-empty">Wybierz produkt powyżej, żeby zobaczyć jego trend.</div>
-      : mode === "product" && historyQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>
+      : mode === "product" && historyQuery.isLoading ? <Skeleton />
       : <SalesTrendChart data={data} height={230} />}
     {daysCount < 14 && <p className="trend-note">Historia dzienna zaczyna się {fmtDay(firstDay)} ({daysCount === 1 ? "1 dzień" : `${daysCount} dni`}). Trend wydłuża się z każdym dniem; do oceny sezonowości potrzebne będą dane miesięczne z dłuższego okresu.</p>}
   </>;
@@ -134,7 +136,21 @@ export default function Dashboard() {
   const [drawerEan, setDrawerEan] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const dragId = useRef<string | null>(null);
-  useEffect(() => { if (layoutQuery.isFetched) setLayout(normalizeLayout(layoutQuery.data as Layout | null)); }, [layoutQuery.data, layoutQuery.isFetched]);
+  useEffect(() => {
+    if (!layoutQuery.isFetched) return;
+    let l = normalizeLayout(layoutQuery.data as Layout | null);
+    // Jednorazowo (02.12): krótszy pulpit – 8 najważniejszych widżetów; resztę można włączyć w „Dostosuj pulpit”.
+    try {
+      if (localStorage.getItem("dashLayoutV2") !== "1") {
+        const vis = new Set(DEFAULT_LAYOUT.widgets.filter(w => w.visible).map(w => w.id));
+        l = { ...l, widgets: DEFAULT_LAYOUT.widgets.map(d => ({ ...d, config: l.widgets.find(w => w.id === d.id)?.config })) };
+        if (layoutQuery.data) saveLayout.mutate(l);
+        localStorage.setItem("dashLayoutV2", "1");
+        void vis;
+      }
+    } catch { /* */ }
+    setLayout(l);
+  }, [layoutQuery.data, layoutQuery.isFetched]);
   const update = (next: Layout) => { setLayout(next); saveLayout.mutate(next); };
 
   const s = salesQuery.data;
@@ -180,7 +196,7 @@ export default function Dashboard() {
     </tbody></table>;
 
   const widgetBody = (id: WidgetId, config?: Record<string, string>) => {
-    if (salesQuery.isLoading && id !== "claims") return <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>;
+    if (salesQuery.isLoading && id !== "claims") return <Skeleton />;
     if (EXTRA_WIDGETS.includes(id)) return <ExtraWidget id={id} x={extraQuery.data} />;
     if (id === "myTodos") return <TodoList />;
     switch (id) {

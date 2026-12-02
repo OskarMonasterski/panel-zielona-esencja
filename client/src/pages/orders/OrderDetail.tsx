@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Skeleton } from "@/components/Skeleton";
 import { Link, useLocation, useParams } from "wouter";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -271,7 +272,7 @@ export default function OrderDetail() {
   const stagesForRole = useMemo(() => STAGE_ORDER.filter(s => role === "biuro" || (role === "produkcja" && STAGE_ORDER.indexOf(s) <= 2) || (role === "magazyn" && STAGE_ORDER.indexOf(s) >= 3)), [role]);
   const lines = useMemo(() => [...(o?.lines ?? [])].sort((a, b) => Number(b.priority) - Number(a.priority) || a.position - b.position), [o?.lines]);
 
-  if (q.isLoading) return <main className="sales-page"><div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div></main>;
+  if (q.isLoading) return <main className="sales-page"><Skeleton /></main>;
   if (!o) return <main className="sales-page"><p>Nie znaleziono zamówienia. <Link href="/zamowienia">Wróć do listy</Link></p></main>;
   const draft = o.status === "szkic";
   const sent = !draft;

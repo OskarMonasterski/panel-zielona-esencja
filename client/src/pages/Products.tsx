@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Skeleton } from "@/components/Skeleton";
 import { useSearch } from "wouter";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -120,7 +121,7 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
   return <>
     <div className="menu-overlay" onClick={onClose} />
     <aside className="sales-drawer product-card" role="dialog" aria-label="Karta produktu">
-      {!p ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <>
+      {!p ? <Skeleton /> : <>
         <header>
           <div><div className="eyebrow">{p.ean ? `EAN ${p.ean}` : "BRAK EAN"}{p.status === "archived" && " · ZARCHIWIZOWANY"}</div><h2>{nameOf(p)}</h2><div className="pc-sub">{p.nameDe || <em>brak nazwy DE</em>}</div>
             <div className="pc-chips">{p.channelFba && <span className="ch-chip fba">FBA</span>}{p.channelFbm && <span className="ch-chip fbm">FBM</span>}<span className="pc-cat">Kategoria sprzedaży: FBA <CatBadge cat={p.catFba} /> FBM <CatBadge cat={p.catFbm} /></span></div>
@@ -259,7 +260,7 @@ export default function Products() {
         </select>
       </div>
       <section className="sc-widget sales-table-wrap">
-        {listQuery.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : <div className="table-scroll"><table className="sales-table pm-table">
+        {listQuery.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table pm-table">
           <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt · nazwa DE · EAN")}<th>Kanały sprzedaży</th><th className="num">Waga 1 szt.</th><th className="num">Szt. w kartonie</th><th className="num">Kartonów na palecie</th><th>Surowiec</th>{th("sales", "Sprzedaż 30 dni (szt.)", "num")}{th("trend", "Trend 6 mies. · zmiana m/m")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.id} className={p.orderBlocked ? "blocked" : ""} onClick={() => setOpenId(p.id)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setOpenId(p.id); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>

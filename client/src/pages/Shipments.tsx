@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/Skeleton";
 import { Link, useLocation, useSearch } from "wouter";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -73,7 +74,7 @@ export default function Shipments() {
       </div>
       <div className="ship-days">{(week.data?.days ?? []).map(d => <DayCard key={d.date} d={d} on={d.date === selected} today={d.date === today} past={d.date < today} onClick={() => setSelected(d.date)} />)}</div>
       {dayInfo && <DayPanel day={dayInfo} ships={dayShips} isBiuro={isBiuro} onNew={() => newShipment(dayInfo.date)} busy={create.isPending} />}
-      {week.isLoading && <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div>}
+      {week.isLoading && <Skeleton />}
     </> : <ArchiveTab />}
   </main>;
 }
@@ -102,7 +103,7 @@ function DayPanel({ day, ships, isBiuro, onNew, busy }: { day: Out["week"]["days
         {isBiuro && <button className="sc-chip" disabled={busy} onClick={onNew}><Plus size={14} />Nowa wysyłka na ten dzień</button>}
       </div>
     </div>
-    {ships.length ? <div className="table-scroll"><ShipTable ships={ships} /></div> : <div className="sc-empty">Na ten dzień nie ma jeszcze wysyłki.{isBiuro ? " Kliknij „Nowa wysyłka na ten dzień” i dodaj produkty z etykietami." : ""}</div>}
+    {ships.length ? <div className="table-scroll"><ShipTable ships={ships} /></div> : <div className="sc-empty"><Truck size={22} /><span>Na ten dzień nie ma jeszcze wysyłki.</span>{isBiuro && <button className="button primary small" disabled={busy} onClick={onNew}><Plus size={14} />Nowa wysyłka na ten dzień</button>}</div>}
   </section>;
 }
 
@@ -128,6 +129,6 @@ function ArchiveTab() {
   const q = trpc.shipments.archive.useQuery({ q: text });
   return <>
     <div className="sales-filters"><div className="sales-search"><Search size={15} /><input value={text} onChange={e => setText(e.target.value)} placeholder="Szukaj: produkt, EAN, numer FBA, nazwa wysyłki…" /></div><span className="sc-muted small">Wysyłki, które wyjechały – razem z etykietami i historią.</span></div>
-    <section className="sc-widget sales-table-wrap">{q.isLoading ? <div className="sc-muted"><Loader2 className="spin" size={16} /> Wczytywanie…</div> : q.data?.length ? <div className="table-scroll"><ShipTable ships={q.data} showDate /></div> : <div className="sc-empty">Brak wysłanych wysyłek.</div>}</section>
+    <section className="sc-widget sales-table-wrap">{q.isLoading ? <Skeleton /> : q.data?.length ? <div className="table-scroll"><ShipTable ships={q.data} showDate /></div> : <div className="sc-empty">Brak wysłanych wysyłek.</div>}</section>
   </>;
 }

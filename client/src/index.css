@@ -1376,3 +1376,61 @@ tr.clickable:hover .trend-btn { opacity: 1; }
 .trend-btn:hover { color: #1A791F; border-color: #9fd38f; }
 html.dark .sc-table tr.clickable:hover td { background: #1b2d1f; } html.dark .trend-btn { background: #16241a; border-color: #2a3d2e; }
 .cl2 .cl-head b { flex: 1 1 0; min-width: 200px; } .cl2 .cl-mods { order: 3; flex-basis: 100%; } .cl2 .cl-toggle { margin-left: 0; }
+
+/* ===== Czytelność (02.12): drobny tekst min. ok. 12,5 px i ciemniejszy szary ===== */
+.th-sub, .prod-ean, small.prod-ean, .sc-muted.small, .small, .widget-sub, .sc-table small, .sales-table small,
+.sc-kpi small, .sc-kpi em, .drawer-stats small, .pc-sub, .pinfo-foot, .sd-pallets, .sd-cartons, .pack-hints span, .pack-hints small,
+.ord-sum-nums span, .ship-stats > div span, .set-help, .set-row small, .supply-meta, .small-cell, .raw-foot, .kpi-help, .sc-data-note {
+  font-size: 12.5px !important;
+}
+.th-sub, .prod-ean, small.prod-ean, .sc-muted, .muted, .widget-sub, .sc-table small, .sales-table small, .sc-kpi small, .drawer-stats small,
+.pack-hints span, .pack-hints small, .ord-sum-nums span, .ship-stats > div span, .set-help, .set-row small, .supply-meta, .small-cell, .raw-foot, .kpi-help, .sc-data-note, .pc-sub {
+  color: #4f6455 !important;
+}
+.sales-table th, .sc-table th { font-size: 12.5px; color: #33493a; }
+.cat-pair .cat-cell small { font-size: 10px !important; color: #4f6455 !important; }
+html.dark .th-sub, html.dark .prod-ean, html.dark .sc-muted, html.dark .muted, html.dark .widget-sub, html.dark .sc-table small, html.dark .sales-table small,
+html.dark .sc-kpi small, html.dark .drawer-stats small, html.dark .pack-hints span, html.dark .pack-hints small, html.dark .ord-sum-nums span, html.dark .ship-stats > div span,
+html.dark .set-help, html.dark .set-row small, html.dark .supply-meta, html.dark .small-cell, html.dark .raw-foot, html.dark .kpi-help, html.dark .sc-data-note, html.dark .pc-sub,
+html.dark .cat-pair .cat-cell small { color: #b2c1b6 !important; }
+html.dark .sales-table th, html.dark .sc-table th { color: #cfdcd2; }
+/* nazwy produktów w tabelach pulpitu – bez łamania na 3 linie */
+.sc-table td .prod-name, .sc-table td .link-btn, .sc-table td b { white-space: normal; }
+.sc-widget:not(.sc-widget-wide) .sc-table td:nth-child(2) { min-width: 190px; }
+
+/* ===== Przyciski: 3 rodzaje (główny / zwykły / niebezpieczny) i jeden wygląd zakładek ===== */
+.button.primary, .button.primary.small { min-height: 36px; padding: 0 14px; border-radius: 10px; font-size: 13.5px; font-weight: 800; }
+.sc-chip { min-height: 34px; padding: 0 12px; border: 1px solid #cfdcc9; border-radius: 10px; background: #fff; color: #1d3326; font-size: 13px; font-weight: 700; }
+.sc-chip:hover { border-color: #9fd38f; background: #f6fbf3; }
+.sc-chip.tiny { min-height: 26px; padding: 0 9px; font-size: 12px; }
+.sc-chip.danger, .button.danger { border-color: #f1c3bd; background: #fff; color: #b3261e; }
+.sc-chip.danger:hover { background: #fff4f2; border-color: #e0645a; }
+.button.primary.danger { background: #b3261e; color: #fff; border-color: #b3261e; }
+.link-btn { font-size: 13px; font-weight: 700; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid #dfe9da; border-radius: 11px; background: #f2f6ef; }
+.seg button { min-height: 32px; padding: 0 13px; border: 0; border-radius: 8px; background: transparent; color: #3c5443; font-size: 13px; font-weight: 700; }
+.seg button.on { background: #fff; color: #0c5a17; box-shadow: 0 1px 3px rgba(0,40,10,.12); }
+.seg.small button { min-height: 28px; padding: 0 10px; font-size: 12.5px; }
+html.dark .sc-chip { background: #16241a; border-color: #2f4a33; color: #dfe9e1; }
+html.dark .sc-chip:hover { background: #1b2d1f; border-color: #4f8a3f; }
+html.dark .sc-chip.danger { background: #16241a; border-color: #5a2a25; color: #ff9b91; }
+html.dark .seg { background: #121d15; border-color: #2a3d2e; }
+html.dark .seg button { color: #b2c1b6; } html.dark .seg button.on { background: #223326; color: #9fdc7c; }
+
+/* ===== Ładowanie i puste miejsca ===== */
+.skel { display: grid; gap: 10px; padding: 6px 0; }
+.skel i { display: block; height: 14px; border-radius: 6px; background: linear-gradient(90deg, #edf2ea 0%, #f7faf5 50%, #edf2ea 100%); background-size: 200% 100%; animation: skel 1.2s ease-in-out infinite; }
+.skel i:nth-child(3n) { width: 70%; } .skel i:nth-child(3n+1) { width: 92%; }
+@keyframes skel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+html.dark .skel i { background: linear-gradient(90deg, #1b2d1f 0%, #24392a 50%, #1b2d1f 100%); background-size: 200% 100%; }
+.sc-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 26px 16px; border: 1.5px dashed #d5e3cf; border-radius: 12px; background: #fafcf8; color: #4f6455; font-size: 14px; text-align: center; }
+html.dark .sc-empty { background: #121d15; border-color: #2f4a33; color: #b2c1b6; }
+.sales-table.compact th:nth-child(3), .sales-table.compact td:nth-child(3),
+.sales-table.compact th:nth-child(4), .sales-table.compact td:nth-child(4),
+.sales-table.compact th:nth-child(6), .sales-table.compact td:nth-child(6),
+.sales-table.compact th:nth-child(7), .sales-table.compact td:nth-child(7) { display: none; }
+.view-toggle { margin-left: auto; }
+.sc-chip, .button.primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.sc-table td:nth-child(2) { min-width: 200px; }
+.sc-kpi em, .sc-kpi small { white-space: normal !important; overflow-wrap: anywhere; }
+.sales-head-actions { flex-wrap: wrap; justify-content: flex-end; }

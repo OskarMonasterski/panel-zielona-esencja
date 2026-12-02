@@ -1,6 +1,14 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-02", title: "Czytelniejszy wygląd całego panelu", items: [
+    "Panel: większy i ciemniejszy drobny tekst w tabelach, kartach i podpisach.",
+    "Panel: jednolite przyciski (zielony – główna akcja, biały – zwykła, czerwony – usuwanie) i jeden wygląd zakładek.",
+    "Panel: zamiast „Wczytywanie…” szary zarys tabeli; puste miejsca z podpowiedzią i przyciskiem.",
+    "Pulpit: domyślnie 8 najważniejszych widżetów (resztę włączysz w „Dostosuj pulpit”), nazwy produktów w szerszej kolumnie.",
+    "Sprzedaż: widok kompaktowy / pełny tabeli.",
+    "Zamówienia, Menedżer, Surowce: nagłówek tabeli zostaje na górze przy przewijaniu.",
+  ] },
   { date: "2026-12-02", title: "Czytelniejsze Ustawienia, Co nowego i Pulpit", items: [
     "Sprzedaż: miesiące (słupki) tworzą się same z arkusza „Braki” – listopad już jest, kolejne dojdą 1. dnia każdego miesiąca.",
     "Ustawienia podzielone na grupy (Ogólne, Powiadomienia, System), większe litery i odstępy.",
