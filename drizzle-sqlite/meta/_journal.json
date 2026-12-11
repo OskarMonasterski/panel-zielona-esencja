@@ -106,6 +106,13 @@
       "when": 1796985414892,
       "tag": "0014_dziennik_bledow",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1796988131466,
+      "tag": "0015_wiadomosci",
+      "breakpoints": true
     }
   ]
 }

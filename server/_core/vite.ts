@@ -59,10 +59,33 @@ export function serveStatic(app: Express) {
     );
   }
 
+  if (process.env.NODE_ENV !== "development") moveOldAssets(distPath);
   app.use(express.static(distPath));
 
   // fall through to index.html if the file doesn't exist
   app.use("*", (_req, res) => {
     res.sendFile(path.resolve(distPath, "index.html"));
   });
+}
+
+/**
+ * Po aktualizacji: pliki w public/assets, do których nie odwołuje się już index.html (stare wersje strony),
+ * przenosimy do folderu „do-usuniecia” obok aplikacji. Niczego nie kasujemy – folder można usunąć ręcznie.
+ */
+export function moveOldAssets(publicDir: string) {
+  try {
+    const index = fs.readFileSync(path.join(publicDir, "index.html"), "utf8");
+    const assets = path.join(publicDir, "assets");
+    if (!fs.existsSync(assets)) return;
+    const old = fs.readdirSync(assets).filter(f => !index.includes(`/assets/${f}`));
+    // Bezpiecznik: gdyby index.html nie wskazywał żadnego pliku (np. uszkodzony), nic nie ruszamy.
+    if (!old.length || old.length === fs.readdirSync(assets).length) return;
+    const day = new Date().toISOString().slice(0, 10);
+    const target = path.join(publicDir, "..", "do-usuniecia", `stare-pliki-strony-${day}`);
+    fs.mkdirSync(target, { recursive: true });
+    for (const f of old) fs.renameSync(path.join(assets, f), path.join(target, f));
+    console.log(`[porządki] Przeniesiono ${old.length} starych plików strony do ${target}`);
+  } catch (e) {
+    console.warn("[porządki] Nie udało się przenieść starych plików strony:", e);
+  }
 }

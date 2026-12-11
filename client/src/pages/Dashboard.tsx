@@ -15,8 +15,8 @@ const fmtDay = (day?: string | null) => day ? new Date(`${day}T00:00:00`).toLoca
 const daysTxt = (d: number | null) => d == null ? "—" : d === 1 ? "1 dzień" : `${d} dni`;
 
 /* ---------- Katalog widżetów i kafelków (nowe elementy dopisujemy tutaj) ---------- */
-type WidgetId = "trend" | "risk" | "topA" | "toShip" | "toOrder" | "movers" | "claims" | "orders" | "deadlines" | "rawShortage" | "supply" | "warehouse" | "problems" | "blockedRem" | "myTodos" | "recent" | "zeroFba" | "months" | "expiry" | "expiryChecks" | "expiryNotes";
-const EXTRA_WIDGETS = ["orders", "deadlines", "rawShortage", "supply", "warehouse", "problems", "blockedRem", "recent", "zeroFba", "months", "expiry", "expiryChecks", "expiryNotes"];
+type WidgetId = "trend" | "risk" | "topA" | "toShip" | "toOrder" | "movers" | "claims" | "orders" | "deadlines" | "rawShortage" | "supply" | "warehouse" | "problems" | "blockedRem" | "myTodos" | "recent" | "zeroFba" | "months" | "expiry" | "expiryChecks" | "expiryNotes" | "messages";
+const EXTRA_WIDGETS = ["orders", "deadlines", "rawShortage", "supply", "warehouse", "problems", "blockedRem", "recent", "zeroFba", "months", "expiry", "expiryChecks", "expiryNotes", "messages"];
 const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> = {
   trend: { title: "Trend sprzedaży", desc: "Kategoria A łącznie albo wybrany produkt", wide: true },
   risk: { title: "Ryzyko braków – kat. A", desc: "Produkty A z kończącym się zapasem", wide: false },
@@ -39,6 +39,7 @@ const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> 
   expiry: { title: "Terminy ważności", desc: "Po terminie i kończące się w 30 dni", wide: false },
   expiryChecks: { title: "Kontrola terminów", desc: "Kontrola w toku albo ostatnia zakończona", wide: false },
   expiryNotes: { title: "Terminy z uwagami", desc: "Partie z uwagą (promocja, RW…) od najkrótszego terminu", wide: false },
+  messages: { title: "Wiadomości od kupujących", desc: "Nowe rozmowy z Amazona i eBaya, odpowiedzi do wysłania", wide: false },
 };
 type KpiId = "total" | "fba" | "fbm" | "catA" | "toShip" | "toOrder" | "claims";
 const KPIS: Record<KpiId, string> = { total: "Sprzedaż 30 dni", fba: "Sprzedaż FBA", fbm: "Sprzedaż FBM", catA: "Kategoria A", toShip: "Wysłać na FBA", toOrder: "Zamówić do magazynu", claims: "Reklamacje" };
@@ -57,7 +58,7 @@ const DEFAULT_LAYOUT: Layout = {
     { id: "orders", visible: true, wide: true }, { id: "toOrder", visible: true, wide: false },
     { id: "problems", visible: true, wide: false }, { id: "warehouse", visible: true, wide: false },
     { id: "movers", visible: false, wide: false }, { id: "claims", visible: false, wide: false },
-    ...["deadlines", "rawShortage", "supply", "blockedRem", "myTodos", "recent", "zeroFba", "months", "expiry", "expiryChecks", "expiryNotes"].map(id => ({ id, visible: false, wide: id === "months" })),
+    ...["deadlines", "rawShortage", "supply", "blockedRem", "myTodos", "recent", "zeroFba", "months", "expiry", "expiryChecks", "expiryNotes", "messages"].map(id => ({ id, visible: false, wide: id === "months" })),
   ],
   kpis: ["total", "fba", "fbm", "catA", "toShip", "toOrder"],
   actions: { open: true, sales: true, claims: false, todos: true },
@@ -306,7 +307,7 @@ export default function Dashboard() {
       </>;
     }
   };
-  const widgetLink: Partial<Record<WidgetId, [string, string]>> = { risk: ["/sprzedaz?kat=A", "Wszystkie"], topA: ["/sprzedaz?kat=A", "Pełna lista"], toShip: ["/sprzedaz?decyzja=wyslac", "Wszystkie"], toOrder: ["/sprzedaz?decyzja=zamowic", "Wszystkie"], claims: ["/reklamacje", "Rejestr"] };
+  const widgetLink: Partial<Record<WidgetId, [string, string]>> = { risk: ["/sprzedaz?kat=A", "Wszystkie"], topA: ["/sprzedaz?kat=A", "Pełna lista"], toShip: ["/sprzedaz?decyzja=wyslac", "Wszystkie"], toOrder: ["/sprzedaz?decyzja=zamowic", "Wszystkie"], claims: ["/reklamacje", "Rejestr"], messages: ["/wiadomosci", "Wszystkie"] };
   const hidden = layout.widgets.filter(w => !w.visible);
 
   return <div className={`sc-home ${layout.actions.open ? "" : "actions-collapsed"} ${editing ? "is-editing" : ""}`}>
@@ -332,6 +333,8 @@ export default function Dashboard() {
             ? { title: "Brak surowca zgłoszony przez produkcję", count: x.problems.length, note: "surowców – sprawdź i ustaw dostępność", level: x.problems.length ? "high" : "", href: "/sprzedaz?tab=surowce&filtr=produkcja" }
             : { title: "Braki zgłoszone przez produkcję", count: x.problems.length, note: "pozycji – zdecyduj, co dalej", level: x.problems.length ? "high" : "", href: "/zamowienia" }; })(),
           { title: "Przypomnienia o produktach", count: x.reminders.filter(r => r.overdue).length, note: "na dziś lub zaległe", level: x.reminders.some(r => r.overdue) ? "medium" : "", href: "/produkty" },
+          { title: "Nowe wiadomości od kupujących", count: x.messages.counts.nowa, note: "rozmów – odpowiedz", level: "medium", href: "/wiadomosci" },
+          { title: "Odpowiedzi do wysłania", count: x.messages.counts.doWyslania, note: "gotowych – wyślij i oznacz", level: "medium", href: "/wiadomosci?status=w_toku" },
           { title: "Towar po terminie ważności", count: x.expiry.summary.exp.batches, note: "partii – do decyzji", level: "high", href: "/terminy?status=exp" },
           { title: "Termin ważności w 7 dni", count: x.expiry.summary.d7.batches, note: "partii", level: "medium", href: "/terminy?status=d7" },
           { title: x.expiry.checks.open ? "Kontrola terminów w toku" : `Kontrola terminów za ${new Date(`${x.expiry.checks.month}-01T00:00:00`).toLocaleDateString("pl-PL", { month: "long" })}`, count: x.expiry.checks.open ? x.expiry.checks.open.total - x.expiry.checks.open.checked : x.expiry.checks.reminder ? 1 : 0, note: x.expiry.checks.open ? `do sprawdzenia z ${x.expiry.checks.open.total}` : "kontrola do zrobienia", level: x.expiry.checks.reminder ? "medium" : "", href: x.expiry.checks.open ? `/terminy/kontrola/${x.expiry.checks.open.id}` : "/terminy?tab=kontrole" },

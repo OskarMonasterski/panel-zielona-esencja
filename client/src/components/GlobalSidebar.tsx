@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Pin, PinOff, Plus, Search, ShieldAlert, Sun, X, ClipboardList, Truck, CalendarClock } from "lucide-react";
+import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Pin, PinOff, Plus, Search, ShieldAlert, Sun, X, ClipboardList, Truck, CalendarClock, MessagesSquare } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
 import { HelpMenu } from "@/components/TopbarExtras";
@@ -19,6 +19,7 @@ export const MODULES = [
   { href: "/wysylki", label: "Wysyłki FBA", icon: Truck },
   { href: "/terminy", label: "Terminy ważności", icon: CalendarClock },
   { href: "/produkty", label: "Menedżer produktów", icon: Package },
+  { href: "/wiadomosci", label: "Wiadomości", icon: MessagesSquare },
   { href: "/reklamacje", label: "Rejestr zgłoszeń", icon: ShieldAlert },
 ] as const;
 
@@ -29,6 +30,7 @@ const SHORTCUTS = [
   { id: "wysylki", href: "/wysylki", label: "Wysyłki FBA" },
   { id: "terminy", href: "/terminy", label: "Terminy ważności" },
   { id: "produkty", href: "/produkty", label: "Menedżer produktów" },
+  { id: "wiadomosci", href: "/wiadomosci", label: "Wiadomości" },
   { id: "reklamacje", href: "/reklamacje", label: "Rejestr zgłoszeń" },
   { id: "nowa", href: "/reklamacje?nowe=1", label: "Dodaj reklamację" },
 ] as const;

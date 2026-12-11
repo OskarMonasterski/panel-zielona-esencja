@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, isNull, lte } from "drizzle-orm";
-import { alerts, bugReports, orderEvents, orderLines, orders, productChanges, productReminders, products, rawMaterials, salesHistory, salesMonthly, shipmentItems, shipments, todos } from "../drizzle/schema";
+import { alerts, bugReports, orderEvents, orderLines, orders, productChanges, productReminders, products, msgThreads, rawMaterials, salesHistory, salesMonthly, shipmentItems, shipments, todos } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import { roleFrom, type Role } from "./products";
@@ -9,6 +9,7 @@ import { computeOrders, orderSummaryFor } from "./orders";
 import { listBatches } from "./batches";
 import { checksOverview } from "./expiryChecks";
 import { needsReminder } from "./expiryChecksLogic";
+import { messageCounts } from "./messages";
 import { describeError, logError } from "./errorLog";
 
 async function db() {
@@ -194,7 +195,14 @@ export const dashboardExtraRouter = router({
       soon: bl.batches.filter(b => b.days <= 30).slice(0, 8).map(b => ({ id: b.id, name: b.name, expDate: b.expDate, qty: b.qty, note: b.note, days: b.days, status: b.status })),
     };
 
+    // Centrum wiadomości: nowe rozmowy i odpowiedzi czekające na wysłanie
+    const mc = await messageCounts();
+    const mdb = await getDb();
+    const latest = mdb ? await mdb.select().from(msgThreads).where(inArray(msgThreads.status, ["nowa", "w_toku"])).orderBy(desc(msgThreads.lastMessageAt)).limit(6) : [];
+    const messages = { counts: mc, latest: latest.map(t => ({ id: t.id, channel: t.channel, buyerName: t.buyerName, subject: t.subject, orderNumber: t.orderNumber, status: t.status, unread: t.unread, lastMessageAt: t.lastMessageAt })) };
+
     return {
+      messages,
       expiry,
       ordersInProgress: open.slice(0, 6).map(o => ({ id: o.id, title: o.title, stage: o.stage, progress: o.progress, problemCount: o.problemCount, lineCount: o.lineCount })),
       openOrdersCount: open.length,

@@ -1,6 +1,14 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-11", title: "Nowy moduł: Wiadomości", items: [
+    "Wiadomości: rozmowy z kupującymi z Amazona i eBaya w jednym miejscu – lista z filtrami (nowe, w toku, odpowiedziane, zamknięte), kanał, wyszukiwanie po kupującym, zamówieniu i temacie.",
+    "Wiadomości: odpowiedź pisana w panelu czeka jako „do wysłania” – kopiujesz ją do Seller Central albo eBaya i klikasz „Oznacz jako wysłaną”. Połączenie z Amazonem i eBayem – w przygotowaniu.",
+    "Wiadomości: szablony odpowiedzi po niemiecku z polami {imie}, {zamowienie}, {produkt}; ostrzeżenia przed tym, czego Amazon nie pozwala wysyłać (linki, e-maile, telefony, prośby o opinię).",
+    "Wiadomości: notatki dla zespołu przy rozmowie (nie trafiają do kupującego), kto prowadzi rozmowę.",
+    "Pulpit: widżet „Wiadomości od kupujących” (do włączenia w „Dostosuj pulpit”) i pozycje w „Do zrobienia”: nowe wiadomości, odpowiedzi do wysłania.",
+    "Panel: po aktualizacji stare pliki strony same przenoszą się do folderu „do-usuniecia” – można go skasować.",
+  ] },
   { date: "2026-12-11", title: "Pulpit: widżety bez dziur i ze zmianą rozmiaru", items: [
     "Pulpit: widżety układają się jeden pod drugim bez pustych przerw – krótszy widżet wskakuje w wolne miejsce.",
     "Pulpit: w „Dostosuj pulpit” szerokość każdego widżetu – ¼, ⅓, ½, ⅔ albo cała – albo uchwyt w prawym dolnym rogu (szerokość i wysokość). Dwuklik na uchwycie – wysokość automatyczna.",

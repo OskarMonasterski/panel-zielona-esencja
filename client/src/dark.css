@@ -850,3 +850,28 @@ html.dark .errlog-count { background: #3d2a25; color: #f0a49c; } html.dark .ok-l
 html.dark .help-dropdown { background: #12221a; border-color: #26392d; } html.dark .help-dropdown button { color: #e6efe7; } html.dark .help-dropdown button:hover { background: rgba(123,207,33,.14); } html.dark .help-dropdown small { color: #9db3a3; } html.dark .help-dropdown svg { color: #8fd94a; }
 html.dark .wip-tag { background: rgba(245,166,35,.18); color: #f5c36b; } html.dark .wip-note { color: #f5c36b; }
 html.dark .w-width, html.dark .scale-pick { border-color: #26392d; background: transparent; } html.dark .widget-tools .w-width button + button { border-color: #26392d; } html.dark .scale-pick button { color: #e6efe7; } html.dark .scale-pick small { color: #9db3a3; } html.dark .widget-resize:hover { background-color: rgba(123,207,33,.14); } html.dark .widget-size-hint { background: #7BCF21; color: #003420; }
+/* Wiadomości – tryb ciemny */
+html.dark .msg-connect { border-color: #23466b; background: rgba(42,125,225,.1); color: #a9c8ec; }
+html.dark .msg-list-col, html.dark .msg-thread-col { border-color: #26392d; background: #12221a; }
+html.dark .msg-filters, html.dark .msg-thread-head, html.dark .msg-composer, html.dark .msg-readonly, html.dark .msg-order-link { border-color: #26392d; }
+html.dark .msg-filter-row select, html.dark .msg-comp-top select { border-color: #26392d; background: #0d1a13; color: #e6efe7; }
+html.dark .msg-row { color: #e6efe7; } html.dark .msg-row:hover { background: rgba(123,207,33,.07); } html.dark .msg-row.active { background: rgba(123,207,33,.13); box-shadow: inset 3px 0 0 #7BCF21; }
+html.dark .msg-row-sub { color: #c9d8cd; } html.dark .msg-row-snip, html.dark .msg-row-top time, html.dark .msg-thread-title p { color: #9db3a3; }
+html.dark .msg-thread-title h2, html.dark .msg-placeholder b { color: #e4f3e0; }
+html.dark .msg-bubbles { background: #0d1a13; }
+html.dark .msg-b { border-color: #26392d; background: #12221a; } html.dark .msg-b-body { color: #e6efe7; } html.dark .msg-b-meta { color: #b6c9bb; }
+html.dark .msg-b.out { border-color: #2f5a2c; background: #15301c; } html.dark .msg-b.out.do_wyslania { border-color: #7a3b33; background: #2a1916; }
+html.dark .msg-b.note { border-color: #5c4f1e; background: #26220f; }
+html.dark .msg-composer textarea { border-color: #26392d; background: #0d1a13; color: #e6efe7; } html.dark .msg-composer.note textarea { border-color: #5c4f1e; background: #1d1a0d; }
+html.dark .msg-warn { background: rgba(245,166,35,.12); color: #f5c36b; }
+html.dark .msg-ch.ch-amazon { background: rgba(245,166,35,.16); color: #f5c36b; } html.dark .msg-ch.ch-ebay { background: rgba(42,125,225,.18); color: #9cc3f5; } html.dark .msg-ch.ch-inne { background: rgba(255,255,255,.08); color: #b6c9bb; }
+html.dark .st-nowa.msg-st, html.dark .msg-st-select.st-nowa { background: rgba(42,125,225,.18); color: #9cc3f5; }
+html.dark .st-w_toku.msg-st, html.dark .msg-st-select.st-w_toku { background: rgba(245,166,35,.16); color: #f5c36b; }
+html.dark .st-odpowiedziana.msg-st, html.dark .msg-st-select.st-odpowiedziana { background: rgba(123,207,33,.16); color: #a6e36a; }
+html.dark .st-zamknieta.msg-st, html.dark .msg-st-select.st-zamknieta { background: rgba(255,255,255,.08); color: #b6c9bb; }
+html.dark .msg-st-select { border-color: #26392d; }
+html.dark .msg-pending { background: rgba(225,80,60,.18); color: #f3a59b; }
+html.dark .msg-tpls li { border-color: #26392d; } html.dark .msg-tpls p { color: #9db3a3; }
+html.dark .w-msg-sum a { border-color: #26392d; color: #b6c9bb; } html.dark .w-msg-sum b { color: #e4f3e0; }
+html.dark .w-msg-sum a.hot { border-color: #23466b; background: rgba(42,125,225,.1); } html.dark .w-msg-sum a.hot b { color: #9cc3f5; }
+html.dark .w-msg-sum a.warn { border-color: #7a3b33; background: rgba(225,80,60,.1); } html.dark .w-msg-sum a.warn b { color: #f3a59b; }

@@ -445,3 +445,50 @@ export const errorLog = sqliteTable("errorLog", {
   firstAt: ts("firstAt").$defaultFn(() => new Date()),
   lastAt: ts("lastAt").$defaultFn(() => new Date()),
 }, t => [uniqueIndex("errorLog_dedupe").on(t.dedupeKey)]);
+
+/* ---------- Centrum wiadomości (Amazon, eBay…) ---------- */
+export const MSG_CHANNELS = ["amazon", "ebay", "inne"] as const;
+export const MSG_STATUSES = ["nowa", "w_toku", "odpowiedziana", "zamknieta"] as const;
+/** Rozmowa z kupującym. externalId – identyfikator z Amazona/eBaya (przy pobieraniu przez API), żeby nie dublować. */
+export const msgThreads = sqliteTable("msgThreads", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  channel: text("channel", { enum: MSG_CHANNELS }).notNull(),
+  marketplace: text("marketplace"),
+  externalId: text("externalId"),
+  buyerName: text("buyerName"),
+  buyerId: text("buyerId"),
+  orderNumber: text("orderNumber"),
+  subject: text("subject"),
+  product: text("product"),
+  status: text("status", { enum: MSG_STATUSES }).notNull().default("nowa"),
+  assignedTo: text("assignedTo"),
+  unread: integer("unread", { mode: "boolean" }).notNull().default(true),
+  lastMessageAt: ts("lastMessageAt").$defaultFn(() => new Date()),
+  createdBy: text("createdBy"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+}, t => [uniqueIndex("msgThreads_ext").on(t.channel, t.externalId)]);
+/** Pojedyncza wiadomość: przychodząca (od kupującego) albo nasza odpowiedź. Odpowiedź: do_wyslania → wyslana (albo blad). */
+export const msgMessages = sqliteTable("msgMessages", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  threadId: integer("threadId").notNull(),
+  direction: text("direction", { enum: ["in", "out", "note"] }).notNull(),
+  body: text("body").notNull(),
+  author: text("author"),
+  externalId: text("externalId"),
+  sendStatus: text("sendStatus", { enum: ["do_wyslania", "wyslana", "blad"] }),
+  sendError: text("sendError"),
+  sentBy: text("sentBy"),
+  sentAt: ts("sentAt"),
+  at: ts("at").$defaultFn(() => new Date()),
+});
+/** Gotowe odpowiedzi; w treści {imie}, {zamowienie}, {produkt}. */
+export const msgTemplates = sqliteTable("msgTemplates", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  lang: text("lang").notNull().default("de"),
+  position: integer("position").notNull().default(0),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+});
+export type MsgThreadRow = typeof msgThreads.$inferSelect;
+export type MsgMessageRow = typeof msgMessages.$inferSelect;

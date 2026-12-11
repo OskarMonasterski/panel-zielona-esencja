@@ -40,6 +40,11 @@ export function ExtraWidget({ id, x }: { id: string; x: Extra | undefined }) {
       <MonthlySalesChart rows={x.months.map(m => ({ month: m.month, fba: m.fba, fbm: m.fbm }))} height={170} />
       {x.months.every(m => m.lastYear == null) && <p className="sc-muted small">Porównanie z tym samym miesiącem rok temu pojawi się po imporcie danych z Sellasist.</p>}
     </>;
+    case "messages": { const m = x.messages;
+      return <>
+        <div className="w-msg-sum"><Link href="/wiadomosci?status=nowa" className={m.counts.nowa ? "hot" : ""}><b>{m.counts.nowa}</b><span>nowe</span></Link><Link href="/wiadomosci?status=w_toku"><b>{m.counts.w_toku}</b><span>w toku</span></Link><Link href="/wiadomosci?status=w_toku" className={m.counts.doWyslania ? "warn" : ""}><b>{m.counts.doWyslania}</b><span>do wysłania</span></Link></div>
+        {!m.latest.length ? <Empty>Brak otwartych rozmów</Empty> : <ul className="w-list">{m.latest.map(t => <li key={t.id}><span className={`msg-ch ch-${t.channel}`}>{t.channel === "amazon" ? "Amazon" : t.channel === "ebay" ? "eBay" : "Inne"}</span><Link href={`/wiadomosci/${t.id}`} className="sc-table-link plain">{t.buyerName || "Kupujący"}{t.unread && <i className="msg-dot" />}</Link><small>{t.subject || t.orderNumber || ""}</small></li>)}</ul>}
+      </>; }
     case "expiry": { const e = x.expiry;
       return !e.control.total ? <Empty><Link href="/terminy" className="sc-table-link plain">Nie ma jeszcze partii – dodaj w „Terminy ważności”</Link></Empty> : <>
         <div className="w-exp-sum">{(["exp", "d7", "d30"] as const).map(k => <Link key={k} href={`/terminy?status=${k}`} className={`w-exp-box s-${k}`}><b>{e.summary[k].batches}</b><span>{k === "exp" ? "po terminie" : k === "d7" ? "do 7 dni" : "8–30 dni"}</span></Link>)}</div>
