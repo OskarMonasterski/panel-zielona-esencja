@@ -6,8 +6,10 @@ export const CHANGELOG: ChangeEntry[] = [
     "Ustawienia → System: „Dziennik błędów” – panel sam zapisuje awarie (serwer, ekran, który przestał działać, pobieranie sprzedaży, kopie). Ten sam błąd w ciągu dnia to jeden wpis z licznikiem.",
     "Panel: gdy ekran się wysypie, zamiast białej strony jest komunikat po polsku z przyciskiem „Odśwież” – błąd od razu trafia do dziennika.",
     "Panel: dymki z komunikatami (zapisano, błąd) w trybie ciemnym są ciemne.",
-    "Rejestr zgłoszeń: komunikat o problemie z arkuszem pokazuje się raz, nie przy każdym wejściu.",
+    "Rejestr zgłoszeń: komunikat o problemie z arkuszem pokazuje się raz na sesję, nie przy każdym wejściu.",
     "Zamówienia: po wpisaniu wykonania, które kończy pozycję, pojawia się potwierdzenie.",
+    "Wysyłki: po kliknięciu „Wysyłka wyjechała” (wcześniej „Auto wyjechało”) pozycje zamówień z tymi produktami, czekające na magazynie, dostają etap „Wysłane” – od najstarszego zamówienia, dopóki starcza sztuk. „Cofnij wyjazd” przywraca poprzedni etap.",
+    "Rejestr zgłoszeń: oznaczony „w budowie”.",
     "Panel: porządki w kodzie – usunięte resztki po Manusie (logowanie, AI, mapy, zbędne biblioteki). Strona ładuje się szybciej.",
   ] },
   { date: "2026-12-11", title: "Nowy moduł: Terminy ważności", items: [

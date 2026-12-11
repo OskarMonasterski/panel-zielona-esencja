@@ -172,7 +172,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </header>
 
     <nav className="shortcut-bar" aria-label="Skróty">
-      {SHORTCUTS.filter(s => shortcuts.includes(s.id)).map(s => <Link key={s.id} href={s.href} className={`shortcut ${isActive(s.href) && !s.href.includes("?") ? "active" : ""}`}>{s.id === "nowa" && <Plus size={13} />}{s.label}</Link>)}
+      {SHORTCUTS.filter(s => shortcuts.includes(s.id)).map(s => <Link key={s.id} href={s.href} className={`shortcut ${isActive(s.href) && !s.href.includes("?") ? "active" : ""}`}>{s.id === "nowa" && <Plus size={13} />}{s.label}{s.href.startsWith("/reklamacje") && s.id === "reklamacje" && <em className="wip-tag">w budowie</em>}</Link>)}
       <span className="shortcut-spacer" />
       <button className={`shortcut-pin ${autoHide ? "" : "on"}`} onClick={() => { const v = !autoHide; setAutoHide(v); try { localStorage.setItem("barsAutoHide", v ? "1" : "0"); } catch { /* */ } }} aria-label={autoHide ? "Przypnij górny pasek" : "Chowaj górny pasek przy przewijaniu"} title={autoHide ? "Pasek chowa się przy przewijaniu w dół – kliknij, aby przypiąć" : "Pasek przypięty – kliknij, aby chował się przy przewijaniu"}>{autoHide ? <PinOff size={14} /> : <Pin size={14} />}<span>{autoHide ? "Przypnij pasek" : "Pasek przypięty"}</span></button>
       <div className="shortcut-edit" ref={editRef}>
@@ -193,7 +193,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         const Icon = m.icon;
         return "soon" in m && m.soon
           ? <span key={m.href} className="menu-item soon"><Icon size={18} /><span>{m.label}</span><em>wkrótce</em></span>
-          : <Link key={m.href} href={m.href} className={`menu-item ${isActive(m.href) ? "active" : ""}`}><Icon size={18} /><span>{m.label}</span></Link>;
+          : <Link key={m.href} href={m.href} className={`menu-item ${isActive(m.href) ? "active" : ""}`}><Icon size={18} /><span>{m.label}</span>{m.href === "/reklamacje" && <em className="wip-tag">w budowie</em>}</Link>;
       })}</nav>
       <div className="menu-section">ZESPÓŁ ONLINE · {online.length}</div>
       <div className="menu-team">{online.length ? online.map(m => <div key={m.id}><span className="presence-dot active" />{m.name || "Bez nazwy"}</div>) : <span>Nikt nie jest teraz zalogowany.</span>}</div>

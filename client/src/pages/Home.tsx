@@ -298,7 +298,7 @@ export function TicketModule({ recordType = "reklamacja" }: { recordType?: "rekl
 
   return <div className="bok-app">
     <main className="bok-main">
-      <header className="bok-topbar"><div><div className="eyebrow">PANEL OPERACYJNY / REKLAMACJE</div><h2>{moduleTitle}</h2></div><div className="topbar-actions">
+      <header className="bok-topbar"><div><div className="eyebrow">PANEL OPERACYJNY / REKLAMACJE</div><h2>{moduleTitle} <em className="wip-tag big">w budowie</em></h2><p className="wip-note">Moduł reklamacji jest jeszcze w budowie – można z niego korzystać, ale część rzeczy (np. połączenie z arkuszem) nie jest skończona.</p></div><div className="topbar-actions">
         <div className="profile-select-wrap"><Users size={16} /><select aria-label="Wybierz autora zgłoszenia" value={selectedAuthor} onChange={event => { if (event.target.value === "__add") setShowAddMember(true); else { setSelectedAuthor(event.target.value); setDraft(current => ({ ...current, author: event.target.value })); } }}><option value="">Wybierz pracownika</option>{profileOptions.map(name => <option key={name} value={name}>{name}</option>)}<option value="__add">+ Dodaj nowego użytkownika</option></select></div>
         {spreadsheetUrl ? <a className="icon-action sheet-link" href={spreadsheetUrl} target="_blank" rel="noreferrer" title="Otwórz Arkusz Google"><FileSpreadsheet size={18} /><span>Arkusz Google</span><ExternalLink size={14} /></a> : <button className="icon-action disabled" onClick={() => setShowSettings(true)} title="Skonfiguruj Arkusz Google"><FileSpreadsheet size={18} /><span>Arkusz Google</span></button>}
         <button className="icon-action only-icon" onClick={() => setShowSettings(true)} title="Konfiguracja integracji"><Settings2 size={19} /></button>

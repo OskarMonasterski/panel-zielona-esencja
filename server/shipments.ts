@@ -5,10 +5,11 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Express } from "express";
 import { extractText, getDocumentProxy } from "unpdf";
-import { alerts, orderLines, orders, products, shipmentEvents, shipmentItems, shipments, type ShipmentItemRow, type ShipmentRow } from "../drizzle/schema";
+import { alerts, orderEvents, orderLines, orders, products, shipmentEvents, shipmentItems, shipments, type ShipmentItemRow, type ShipmentRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { dataDir, getDb } from "./db";
 import { getOpt, roleFrom, setOpt, type Role } from "./products";
+import { linesToShip, WAITING_STAGES } from "./shipOrdersLogic";
 import { isoDay, nextWorkday, palletLimit, palletsFor, parseLabelPages, statusFromPacked } from "./labelsLogic";
 
 async function db() {
@@ -92,6 +93,44 @@ export function registerShipmentFileRoutes(app: Express) {
       fs.createReadStream(file).pipe(res);
     } catch { res.status(404).end(); }
   });
+}
+
+const AUTO_KEY = (id: number) => `shipments.autoStages.${id}`;
+async function orderEvent(orderId: number, lineId: number, kind: string, who: string | null, role: Role, note: string) {
+  const d = await db();
+  await d.insert(orderEvents).values({ orderId, lineId, kind, who, role, note });
+}
+/** Po wyjeździe: pozycje zamówień z tymi produktami (czekające na magazynie) dostają etap „Wysłane”. Zapamiętujemy je, żeby „Cofnij wyjazd” mógł je przywrócić. */
+async function shipOrderLines(s: ShipmentRow, who: string, role: Role) {
+  const d = await db();
+  const items = await d.select().from(shipmentItems).where(eq(shipmentItems.shipmentId, s.id));
+  const shipped = new Map<number, number>();
+  for (const it of items) shipped.set(it.productId, (shipped.get(it.productId) ?? 0) + it.totalQty);
+  if (!shipped.size) return 0;
+  const sentOrders = (await d.select({ id: orders.id }).from(orders).where(and(eq(orders.status, "wyslane"), isNull(orders.archivedAt)))).map(o => o.id);
+  if (!sentOrders.length) return 0;
+  const waiting = await d.select().from(orderLines).where(and(inArray(orderLines.orderId, sentOrders), inArray(orderLines.productId, Array.from(shipped.keys())), inArray(orderLines.stage, WAITING_STAGES as never)));
+  const pick = linesToShip(shipped, waiting);
+  for (const l of pick) {
+    await d.update(orderLines).set({ stage: "wyslane", shippedBy: who }).where(eq(orderLines.id, l.id));
+    await orderEvent(l.orderId, l.id, "etap: Wysłane", who, role, `automatycznie – wyjazd „${s.title}”`);
+  }
+  await setOpt(AUTO_KEY(s.id), pick.map(l => ({ lineId: l.id, prev: l.stage })));
+  return pick.length;
+}
+async function unshipOrderLines(s: ShipmentRow, who: string | null, role: Role) {
+  const d = await db();
+  const saved = await getOpt<Array<{ lineId: number; prev: string }>>(AUTO_KEY(s.id), []);
+  let n = 0;
+  for (const x of saved) {
+    const l = (await d.select().from(orderLines).where(eq(orderLines.id, x.lineId)).limit(1))[0];
+    if (!l || l.stage !== "wyslane") continue;
+    await d.update(orderLines).set({ stage: x.prev as typeof l.stage, shippedBy: null }).where(eq(orderLines.id, l.id));
+    await orderEvent(l.orderId, l.id, `etap: ${x.prev === "spakowane" ? "Spakowane" : "Przyjęte na magazyn"}`, who, role, `cofnięto wyjazd „${s.title}”`);
+    n++;
+  }
+  await setOpt(AUTO_KEY(s.id), []);
+  return n;
 }
 
 export const shipmentsRouter = router({
@@ -306,7 +345,7 @@ export const shipmentsRouter = router({
     return { ok: true };
   }),
 
-  /** Auto wyjechało: cała wysyłka trafia do archiwum (wszystkie kartony liczą się jako spakowane). */
+  /** Wysyłka wyjechała: cała wysyłka trafia do archiwum (wszystkie kartony liczą się jako spakowane). */
   markShipped: protectedProcedure.input(z.object({ id: z.number().int().positive(), who: whoReq })).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireRole(role, ["biuro", "magazyn"], "oznaczać wyjazdu");
     const d = await db();
@@ -319,8 +358,9 @@ export const shipmentsRouter = router({
       }
     }
     await d.update(shipments).set({ shippedAt: new Date(), shippedBy: input.who }).where(eq(shipments.id, s.id));
-    await logEvent({ shipmentId: s.id, kind: "wyjechało", who: input.who, role });
-    return { ok: true };
+    const lines = await shipOrderLines(s, input.who, role);
+    await logEvent({ shipmentId: s.id, kind: "wyjechało", who: input.who, role, note: lines ? `pozycje zamówień oznaczone jako Wysłane: ${lines}` : null });
+    return { ok: true, orderLines: lines };
   }),
 
   undoShipped: protectedProcedure.input(z.object({ id: z.number().int().positive(), who })).mutation(async ({ ctx, input }) => {
@@ -328,8 +368,9 @@ export const shipmentsRouter = router({
     const d = await db();
     const s = await getShipment(input.id);
     await d.update(shipments).set({ shippedAt: null, shippedBy: null }).where(eq(shipments.id, s.id));
-    await logEvent({ shipmentId: s.id, kind: "cofnięto wyjazd", who: input.who, role });
-    return { ok: true };
+    const lines = await unshipOrderLines(s, input.who || null, role);
+    await logEvent({ shipmentId: s.id, kind: "cofnięto wyjazd", who: input.who, role, note: lines ? `pozycje zamówień wróciły do poprzedniego etapu: ${lines}` : null });
+    return { ok: true, orderLines: lines };
   }),
 
   setTransport: protectedProcedure.input(z.object({ perTruck: z.number().int().min(1).max(60).optional(), mondayTrucks: z.number().int().min(1).max(5).optional(), date: day.optional(), extra: z.number().int().min(0).max(5).optional() })).mutation(async ({ ctx, input }) => {

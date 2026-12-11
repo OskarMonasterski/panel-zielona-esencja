@@ -33,8 +33,8 @@ export default function ShipmentDetail() {
   const inv = () => utils.shipments.invalidate();
   const onErr = (e: { message: string }) => toast.error(e.message);
   const update = trpc.shipments.update.useMutation({ onSuccess: () => { setEditTitle(null); setEditDate(null); inv(); }, onError: onErr });
-  const shipped = trpc.shipments.markShipped.useMutation({ onSuccess: () => { toast.success("Wysyłka wyjechała – jest w archiwum"); inv(); }, onError: onErr });
-  const undo = trpc.shipments.undoShipped.useMutation({ onSuccess: () => { toast.success("Cofnięto wyjazd"); inv(); }, onError: onErr });
+  const shipped = trpc.shipments.markShipped.useMutation({ onSuccess: r => { toast.success(`Wysyłka wyjechała – jest w archiwum${r.orderLines ? `. W zamówieniach ${r.orderLines} ${r.orderLines === 1 ? "pozycja ma" : "poz. ma"} etap „Wysłane”` : ""}`); inv(); utils.orders.invalidate(); }, onError: onErr });
+  const undo = trpc.shipments.undoShipped.useMutation({ onSuccess: r => { toast.success(`Cofnięto wyjazd${r.orderLines ? ` – ${r.orderLines} poz. w zamówieniach wróciło do poprzedniego etapu` : ""}`); inv(); utils.orders.invalidate(); }, onError: onErr });
   const remove = trpc.shipments.remove.useMutation({ onSuccess: () => { toast.success("Usunięto wysyłkę"); utils.shipments.invalidate(); navigate("/wysylki"); }, onError: onErr });
   const s = q.data;
   if (q.isLoading) return <main className="sales-page"><Skeleton /></main>;
@@ -55,7 +55,7 @@ export default function ShipmentDetail() {
       <div className="sales-head-actions">
         <SignedAs />
         {sent ? canPack && <button className="sc-chip" onClick={() => undo.mutate({ id, who: name || null })}><Undo2 size={14} />Cofnij wyjazd</button>
-          : canPack && s.items.length > 0 && <button className="button primary small" onClick={() => { const who = requireName(); if (!who) return; if (notPacked && !window.confirm(`${notPacked} ${notPacked === 1 ? "produkt nie jest" : "produkty nie są"} oznaczone jako spakowane. Oznaczyć całą wysyłkę jako wyjechała?`)) return; shipped.mutate({ id, who }); }}><Truck size={14} />Auto wyjechało</button>}
+          : canPack && s.items.length > 0 && <button className="button primary small" onClick={() => { const who = requireName(); if (!who) return; if (notPacked && !window.confirm(`${notPacked} ${notPacked === 1 ? "produkt nie jest" : "produkty nie są"} oznaczone jako spakowane. Oznaczyć całą wysyłkę jako wyjechała?`)) return; shipped.mutate({ id, who }); }}><Truck size={14} />Wysyłka wyjechała</button>}
         {isBiuro && <button className="sc-chip danger" onClick={() => { if (window.confirm(`Usunąć „${s.title}” razem z etykietami? Tego nie da się cofnąć.`)) remove.mutate({ id, who: name || null }); }}><Trash2 size={14} />Usuń</button>}
       </div>
     </header>
