@@ -428,3 +428,20 @@ export const expiryCheckItems = sqliteTable("expiryCheckItems", {
 });
 export type ExpiryCheckRow = typeof expiryChecks.$inferSelect;
 export type ExpiryCheckItemRow = typeof expiryCheckItems.$inferSelect;
+
+/** Dziennik błędów (Ustawienia → System): błędy serwera i strony; ten sam błąd tego samego dnia zwiększa licznik. */
+export const errorLog = sqliteTable("errorLog", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  /** serwer / strona / zadanie (automaty w tle). */
+  source: text("source").notNull(),
+  message: text("message").notNull(),
+  detail: text("detail"),
+  page: text("page"),
+  who: text("who"),
+  role: text("role"),
+  /** Klucz do łączenia powtórzeń: źródło + treść + dzień. */
+  dedupeKey: text("dedupeKey").notNull(),
+  count: integer("count").notNull().default(1),
+  firstAt: ts("firstAt").$defaultFn(() => new Date()),
+  lastAt: ts("lastAt").$defaultFn(() => new Date()),
+}, t => [uniqueIndex("errorLog_dedupe").on(t.dedupeKey)]);

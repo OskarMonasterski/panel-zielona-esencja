@@ -1,13 +1,16 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import type { User } from "../../drizzle/schema";
-import { sdk } from "./sdk";
 import * as db from "../db";
 import { ENV } from "./env";
 
 const LOCAL_OPEN_ID = "local-team";
 
-/** Tryb lokalny: bez logowania Manusa każdy, kto otworzy panel, pracuje jako wspólne konto zespołu. */
-export const isLocalMode = () => process.env.LOCAL_MODE === "1" || !ENV.oAuthServerUrl;
+/**
+ * Kto pracuje w panelu:
+ * - za serwerem z logowaniem (AUTH_USER_HEADER) – użytkownik z nagłówka, który ustawia ten serwer;
+ * - lokalnie (laptop) – wspólne konto zespołu, bez logowania.
+ */
+export const isLocalMode = () => !ENV.authUserHeader;
 
 async function getLocalUser(): Promise<User | null> {
   let user = await db.getUserByOpenId(LOCAL_OPEN_ID);
@@ -19,27 +22,30 @@ async function getLocalUser(): Promise<User | null> {
   return user ?? null;
 }
 
+async function getProxyUser(login: string): Promise<User | null> {
+  const name = login.trim().slice(0, 80);
+  if (!name) return null;
+  const openId = `proxy:${name.toLowerCase()}`;
+  await db.upsertUser({ openId, name, loginMethod: "proxy" });
+  return (await db.getUserByOpenId(openId)) ?? null;
+}
+
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
   res: CreateExpressContextOptions["res"];
   user: User | null;
 };
 
-export async function createContext(
-  opts: CreateExpressContextOptions
-): Promise<TrpcContext> {
+export async function createContext(opts: CreateExpressContextOptions): Promise<TrpcContext> {
   let user: User | null = null;
-
   try {
-    user = isLocalMode() ? await getLocalUser() : await sdk.authenticateRequest(opts.req);
-  } catch (error) {
-    // Authentication is optional for public procedures.
+    if (isLocalMode()) user = await getLocalUser();
+    else {
+      const raw = opts.req.headers[ENV.authUserHeader];
+      user = await getProxyUser(Array.isArray(raw) ? raw[0] ?? "" : raw ?? "");
+    }
+  } catch {
     user = null;
   }
-
-  return {
-    req: opts.req,
-    res: opts.res,
-    user,
-  };
+  return { req: opts.req, res: opts.res, user };
 }

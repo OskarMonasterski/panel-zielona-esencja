@@ -1,12 +1,11 @@
 import { trpc } from "@/lib/trpc";
-import { COOKIE_NAME, UNAUTHED_ERR_MSG } from '@shared/const';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { httpBatchLink, TRPCClientError } from "@trpc/client";
+import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import { startMobileCards } from "./lib/mobileCards";
 import superjson from "superjson";
 import App from "./App";
-import { startLogin } from "./const";
+import { reportApiError, startErrorReporting } from "./lib/errorReport";
 import "./index.css";
 import "./dark.css";
 import "./dark-extra.css";
@@ -31,31 +30,11 @@ const queryClient = new QueryClient();
   window.setInterval(check, 10_000);
 })();
 
-const redirectToLoginIfUnauthorized = (error: unknown) => {
-  if (!(error instanceof TRPCClientError)) return;
-  if (typeof window === "undefined") return;
-
-  const isUnauthorized = error.message === UNAUTHED_ERR_MSG;
-
-  if (!isUnauthorized) return;
-
-  startLogin();
-};
-
 queryClient.getQueryCache().subscribe(event => {
-  if (event.type === "updated" && event.action.type === "error") {
-    const error = event.query.state.error;
-    redirectToLoginIfUnauthorized(error);
-    console.error("[API Query Error]", error);
-  }
+  if (event.type === "updated" && event.action.type === "error") reportApiError(event.query.state.error, `zapytanie ${event.query.queryKey.flat().slice(0, 2).join(".")}`);
 });
-
 queryClient.getMutationCache().subscribe(event => {
-  if (event.type === "updated" && event.action.type === "error") {
-    const error = event.mutation.state.error;
-    redirectToLoginIfUnauthorized(error);
-    console.error("[API Mutation Error]", error);
-  }
+  if (event.type === "updated" && event.action.type === "error") reportApiError(event.mutation.state.error, "zapis");
 });
 
 const trpcClient = trpc.createClient({
@@ -93,6 +72,7 @@ console.info("%cZielona Esencja – panel operacyjny%c\n© 2026 Zielona Esencja 
 })();
 
 startMobileCards();
+startErrorReporting();
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>

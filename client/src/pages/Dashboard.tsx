@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { startLogin } from "@/const";
+import { NoAccess } from "@/components/NoAccess";
 import { trpc } from "@/lib/trpc";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { CatBadge, Coverage, Delta, pct, CatPair, SalesDrawerByEan } from "@/pages/Sales";
@@ -163,7 +163,7 @@ export default function Dashboard() {
   const c = claimsQuery.data;
 
   if (loading) return <div className="loading-screen"><Loader2 className="spin" size={28} />Ładowanie pulpitu…</div>;
-  if (!isAuthenticated) return <div className="login-screen"><section className="login-card"><div className="eyebrow">ZIELONA ESENCJA / PANEL</div><h1>Wszystkie sprawy,<br /><em>w jednym miejscu.</em></h1><button className="button primary" onClick={() => startLogin()}>Zaloguj się</button></section></div>;
+  if (!isAuthenticated) return <NoAccess />;
 
   const hasSales = !!s?.latestDay;
   const move = (id: string, dir: -1 | 1) => { const w = [...layout.widgets]; const i = w.findIndex(x => x.id === id); const j = i + dir; if (j < 0 || j >= w.length) return; [w[i], w[j]] = [w[j], w[i]]; update({ ...layout, widgets: w }); };

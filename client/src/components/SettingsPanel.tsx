@@ -2,28 +2,32 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useTheme } from "@/contexts/ThemeContext";
-import { Bell, Database, Download, HardDriveDownload, Info, Moon, Palette, Pin, Power, Save, Settings, Sun, UserRound, X } from "lucide-react";
+import { Bell, Database, Download, HardDriveDownload, Info, Moon, Palette, Pin, Power, Save, ScrollText, Settings, Sun, Trash2, UserRound, X } from "lucide-react";
+import { useRole } from "@/hooks/useRole";
 
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const fmtSize = (b: number) => b > 1024 * 1024 ? `${(b / 1024 / 1024).toLocaleString("pl-PL", { maximumFractionDigits: 1 })} MB` : `${Math.round(b / 1024)} KB`;
 
 /** Ustawienia panelu w jednym miejscu (koło zębate na górnym pasku). Źródło danych zostaje w module Sprzedaż. */
 export function SettingsButton({ autoHide, setAutoHide }: { autoHide: boolean; setAutoHide: (v: boolean) => void }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<Tab | null>(null);
+  // Inne miejsca panelu (np. menu Pomoc) mogą otworzyć Ustawienia od razu na wybranej zakładce.
+  useEffect(() => { const h = (e: Event) => setOpen(((e as CustomEvent<Tab>).detail) || "wyglad"); window.addEventListener("panel-open-settings", h); return () => window.removeEventListener("panel-open-settings", h); }, []);
   return <>
-    <button className="topbar-icon" onClick={() => setOpen(true)} aria-label="Ustawienia panelu" title="Ustawienia"><Settings size={18} /></button>
-    {open && <SettingsPanel onClose={() => setOpen(false)} autoHide={autoHide} setAutoHide={setAutoHide} />}
+    <button className="topbar-icon" onClick={() => setOpen("wyglad")} aria-label="Ustawienia panelu" title="Ustawienia"><Settings size={18} /></button>
+    {open && <SettingsPanel initial={open} onClose={() => setOpen(null)} autoHide={autoHide} setAutoHide={setAutoHide} />}
   </>;
 }
+export const openSettings = (tab: Tab) => window.dispatchEvent(new CustomEvent("panel-open-settings", { detail: tab }));
 
-type Tab = "wyglad" | "pasek" | "imie" | "progi" | "dymki" | "kopie" | "autostart" | "info";
+export type Tab = "wyglad" | "pasek" | "imie" | "progi" | "dymki" | "kopie" | "autostart" | "bledy" | "info";
 const NAV: Array<{ group: string; items: Array<[Tab, string, typeof Palette]> }> = [
   { group: "Ogólne", items: [["wyglad", "Wygląd", Palette], ["pasek", "Górny pasek", Pin], ["imie", "Twoje imię", UserRound]] },
   { group: "Powiadomienia", items: [["progi", "Progi sprzedaży", Bell], ["dymki", "Dymki i Slack", Bell]] },
-  { group: "System", items: [["kopie", "Kopie zapasowe", Database], ["autostart", "Autostart", Power], ["info", "O panelu", Info]] },
+  { group: "System", items: [["kopie", "Kopie zapasowe", Database], ["autostart", "Autostart", Power], ["bledy", "Dziennik błędów", ScrollText], ["info", "O panelu", Info]] },
 ];
-function SettingsPanel({ onClose, autoHide, setAutoHide }: { onClose: () => void; autoHide: boolean; setAutoHide: (v: boolean) => void }) {
-  const [tab, setTab] = useState<Tab>("wyglad");
+function SettingsPanel({ initial, onClose, autoHide, setAutoHide }: { initial: Tab; onClose: () => void; autoHide: boolean; setAutoHide: (v: boolean) => void }) {
+  const [tab, setTab] = useState<Tab>(initial);
   useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [onClose]);
   return <div className="modal-backdrop" onClick={onClose}><div className="modal-card settings-card" onClick={e => e.stopPropagation()} role="dialog" aria-label="Ustawienia">
     <header><h3><Settings size={17} />Ustawienia</h3><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij okno"><X size={16} /></button></header>
@@ -35,6 +39,7 @@ function SettingsPanel({ onClose, autoHide, setAutoHide }: { onClose: () => void
         {(tab === "wyglad" || tab === "pasek" || tab === "imie") && <Appearance part={tab} autoHide={autoHide} setAutoHide={setAutoHide} />}
         {(tab === "progi" || tab === "dymki") && <Notifications part={tab} />}
         {(tab === "kopie" || tab === "autostart") && <Backups part={tab} />}
+        {tab === "bledy" && <ErrorLog />}
         {tab === "info" && <About />}
       </div>
     </div>
@@ -115,5 +120,24 @@ function About() {
   return <section className="set-sec"><h4>Panel operacyjny Zielona Esencja</h4>
     <p className="set-help">Autor: <b>Oskar Monasterski</b>. © {new Date().getFullYear()} Zielona Esencja – wszelkie prawa zastrzeżone.</p>
     <p className="set-help">Lista zmian: ikona prezentu na górnym pasku. Błędy i pomysły: ikona robaczka. <Pin size={12} /> Pinezka po prawej na pasku skrótów przypina górny pasek.</p>
+  </section>;
+}
+
+const SOURCE: Record<string, string> = { serwer: "Serwer", strona: "Strona", zadanie: "Zadanie w tle" };
+/** Dziennik błędów: co się wysypało, gdzie i ile razy. Czyści Biuro. */
+function ErrorLog() {
+  const utils = trpc.useUtils();
+  const { can } = useRole();
+  const q = trpc.errors.list.useQuery(undefined, { refetchInterval: 30_000 });
+  const clear = trpc.errors.clear.useMutation({ onSuccess: () => { toast.success("Wyczyszczono dziennik"); utils.errors.invalidate(); }, onError: e => toast.error(e.message) });
+  const items = q.data ?? [];
+  return <section className="set-sec"><h4><ScrollText size={14} />Dziennik błędów</h4>
+    <p className="set-help">Tu zapisują się awarie: błędy serwera, ekrany, które przestały działać, i problemy automatów (np. pobierania sprzedaży). Ten sam błąd tego samego dnia liczy się jako jeden wpis z licznikiem. Wpisy starsze niż 60 dni znikają same.</p>
+    {can(["biuro"]) && items.length > 0 && <div className="set-inline"><button className="sc-chip" disabled={clear.isPending} onClick={() => clear.mutate()}><Trash2 size={13} />Wyczyść dziennik</button></div>}
+    {q.isLoading ? <p className="set-help">Wczytywanie…</p> : !items.length ? <p className="set-help ok-line">Brak błędów – wszystko działa.</p> : <ul className="errlog">{items.map(e => <li key={e.id}>
+      <div className="errlog-head"><span className={`errlog-src s-${e.source}`}>{SOURCE[e.source] ?? e.source}</span><b>{e.message}</b>{e.count > 1 && <span className="errlog-count">×{e.count}</span>}</div>
+      <small>{e.lastAt ? new Date(e.lastAt).toLocaleString("pl-PL") : ""}{e.page ? ` · ${e.page}` : ""}{e.who ? ` · ${e.who}` : ""}{e.role ? ` (${e.role})` : ""}</small>
+      {e.detail && <details><summary>Szczegóły</summary><pre>{e.detail}</pre></details>}
+    </li>)}</ul>}
   </section>;
 }

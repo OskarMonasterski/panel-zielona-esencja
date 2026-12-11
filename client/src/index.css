@@ -1659,3 +1659,20 @@ html.dark .sc-empty { background: #121d15; border-color: #2f4a33; color: #b2c1b6
   .role-menu { position: fixed; left: 10px; right: 10px; top: 58px; width: auto !important; }
 }
 @media (max-width: 560px) { .topbar-right .music { display: none; } .topbar-right { gap: 2px; } }
+
+/* Awaria ekranu */
+.crash-screen { min-height: 70vh; display: grid; place-items: center; padding: 24px; }
+.crash-card { width: min(620px, 100%); display: grid; justify-items: start; gap: 10px; padding: 24px; border: 1px solid #f1c3bd; border-radius: 14px; background: #fff; color: #102120; }
+.crash-card svg { color: #a1251b; } .crash-card h2 { margin: 0; font: 700 20px 'Sora', sans-serif; color: #003420; }
+.crash-card p { margin: 0; color: #3c5443; font-size: 13.5px; line-height: 1.5; }
+.crash-card details { width: 100%; font-size: 12px; } .crash-card pre { max-height: 200px; overflow: auto; padding: 10px; border-radius: 8px; background: #f6f8f4; white-space: pre-wrap; }
+.errlog { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.errlog li { display: grid; gap: 3px; padding: 9px 11px; border: 1px solid #ecd9d6; border-radius: 10px; background: #fffaf9; }
+.errlog-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
+.errlog-head b { color: #102120; word-break: break-word; }
+.errlog-src { padding: 1px 7px; border-radius: 999px; background: #eef2ec; color: #3c5443; font-size: 10.5px; font-weight: 800; }
+.errlog-src.s-serwer { background: #fde4e1; color: #a1251b; } .errlog-src.s-zadanie { background: #fdebd0; color: #8a4b00; }
+.errlog-count { padding: 0 6px; border-radius: 6px; background: #f2e2df; color: #7d2a20; font-size: 11px; font-weight: 800; }
+.errlog small { color: #6f8675; font-size: 11px; }
+.errlog pre { max-height: 180px; overflow: auto; margin: 4px 0 0; padding: 8px; border-radius: 7px; background: #f6f8f4; font-size: 11px; white-space: pre-wrap; }
+.ok-line { color: #1A791F !important; font-weight: 700; }

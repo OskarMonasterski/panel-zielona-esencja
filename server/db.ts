@@ -6,7 +6,6 @@ import { createClient } from "@libsql/client";
 import fs from "node:fs";
 import path from "node:path";
 import { InsertSheetsConfig, InsertTicket, InsertUser, sheetsConfigs, teamMembers, tickets, users } from "../drizzle/schema";
-import { ENV } from "./_core/env";
 
 let dbInstance: ReturnType<typeof drizzle> | null = null;
 const secretKey = () => createHash("sha256").update(process.env.JWT_SECRET ?? "fallback-project-key").digest();
@@ -73,7 +72,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
       updateSet[field] = user[field] ?? null;
     }
   }
-  values.role = user.role ?? (user.openId === ENV.ownerOpenId ? "admin" : "user");
+  values.role = user.role ?? "user";
   updateSet.role = values.role;
   await db.insert(users).values(values).onConflictDoUpdate({ target: users.openId, set: updateSet });
 }

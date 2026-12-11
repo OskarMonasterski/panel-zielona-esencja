@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { COOKIE_NAME } from "@shared/const";
-import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { addTeamMember, createTicket, deleteTicket, findTicketBySheetReference, getSheetsConfig, getTicketById, listTeamMembers, listTeamPresence, listTickets, saveSheetsConfig, touchUserPresence, updateTicket } from "./db";
@@ -11,6 +9,7 @@ import { backupsRouter } from "./backup";
 import { shipmentsRouter } from "./shipments";
 import { batchesRouter } from "./batches";
 import { expiryChecksRouter } from "./expiryChecks";
+import { errorLogRouter } from "./errorLog";
 import { bugsRouter, dashboardExtraRouter, remindersRouter, slackQueueRouter, todosRouter } from "./extras";
 import { alertsRouter, dashboardLayoutRouter, DEFAULT_SALES_SHEET, salesRouter } from "./sales";
 import { appendTicketToSheet, extractSheetRow, getSheetTabName, readTicketsFromSheet, testSheetsConnection, updateTicketInSheet, writeTechnicalIdToSheet } from "./sheets";
@@ -105,11 +104,8 @@ export const appRouter = router({
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
-    logout: publicProcedure.mutation(({ ctx }) => {
-      const cookieOptions = getSessionCookieOptions(ctx.req);
-      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return { success: true } as const;
-    }),
+    /** Wylogowanie odbywa się na stronie narzędzi (serwer z logowaniem); tu tylko potwierdzenie. */
+    logout: publicProcedure.mutation(() => ({ success: true } as const)),
   }),
   tickets: router({
     list: protectedProcedure.input(z.object({ month: z.number().int().min(1).max(12).optional(), year: z.number().int().min(2020).max(2100).optional(), recordType: z.enum(["reklamacja", "zwrot"]).optional(), refresh: z.boolean().optional() }).optional()).query(async ({ ctx, input }) => {
@@ -166,6 +162,7 @@ export const appRouter = router({
   shipments: shipmentsRouter,
   batches: batchesRouter,
   expiryChecks: expiryChecksRouter,
+  errors: errorLogRouter,
   reminders: remindersRouter,
   todos: todosRouter,
   bugs: bugsRouter,

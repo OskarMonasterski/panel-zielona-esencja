@@ -9,6 +9,7 @@ import { computeOrders, orderSummaryFor } from "./orders";
 import { listBatches } from "./batches";
 import { checksOverview } from "./expiryChecks";
 import { needsReminder } from "./expiryChecksLogic";
+import { describeError, logError } from "./errorLog";
 
 async function db() {
   const d = await getDb();
@@ -35,7 +36,7 @@ export async function checkReminders() {
   return due.length;
 }
 export function startReminderScheduler() {
-  const run = () => { checkReminders().catch(e => console.warn("[Przypomnienia]", e)); };
+  const run = () => { checkReminders().catch(e => { console.warn("[Przypomnienia]", e); void logError("zadanie", `Przypomnienia: ${describeError(e).message}`, { detail: describeError(e).detail }); }); };
   setTimeout(run, 15_000);
   setInterval(run, 15 * 60_000);
 }

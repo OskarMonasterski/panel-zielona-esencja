@@ -3,8 +3,6 @@ import express from "express";
 import { createServer } from "http";
 import net from "net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
-import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { startSalesScheduler } from "../sales";
 import { registerOrderFileRoutes } from "../orders";
@@ -13,6 +11,7 @@ import { registerBackupRoutes, startBackupScheduler } from "../backup";
 import { registerShipmentFileRoutes } from "../shipments";
 import { getUserByOpenId } from "../db";
 import { createContext } from "./context";
+import { describeError, logError, startProcessErrorLogging } from "../errorLog";
 import { serveStatic, setupVite } from "./vite";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -48,13 +47,12 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
+  startProcessErrorLogging();
   const app = express();
   const server = createServer(app);
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  registerStorageProxy(app);
-  registerOAuthRoutes(app);
   registerOrderFileRoutes(app);
   registerBackupRoutes(app);
   registerShipmentFileRoutes(app);
@@ -66,6 +64,12 @@ async function startServer() {
     createExpressMiddleware({
       router: appRouter,
       createContext,
+      // Do dziennika trafiają tylko prawdziwe awarie – nie komunikaty dla użytkownika (brak uprawnień, zły format itp.).
+      onError({ error, path, req }) {
+        if (error.code !== "INTERNAL_SERVER_ERROR") return;
+        const d = describeError(error.cause ?? error);
+        void logError("serwer", d.message, { detail: d.detail, page: `/api/trpc/${path ?? "?"}`, role: String(req.headers["x-panel-role"] ?? "") || null });
+      },
     })
   );
   // development mode uses Vite, production mode uses static files

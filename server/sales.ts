@@ -6,6 +6,7 @@ import { getDb, getSheetsConfig } from "./db";
 import { readSheetValues } from "./sheets";
 import { DEFAULT_ALERT_PARAMS, generateAlerts, type AlertParams } from "./alertsLogic";
 import { buildProducts, buildSalesSummary, DEFAULT_PARAMS, monthlyFromSnapshots, parseHistory, parseSettings, type SalesParams } from "./salesLogic";
+import { describeError, logError } from "./errorLog";
 
 /** Domyślny arkusz „Braki” (aktualizowany codziennie o 7:30). */
 export const DEFAULT_SALES_SHEET = "ID_ARKUSZA_GOOGLE";
@@ -86,7 +87,7 @@ export async function syncSales(userId: number) {
   if (settingsValues.length) await setSetting("sales.params", JSON.stringify(parseSettings(settingsValues)));
   const days = Array.from(new Set(rows.map(r => r.day))).sort();
   const newAlerts = await createAlerts();
-  await buildMonthlyFromHistory().catch(e => console.error("[Sprzedaż] Miesiące:", e));
+  await buildMonthlyFromHistory().catch(e => { console.error("[Sprzedaż] Miesiące:", e); void logError("zadanie", `Sprzedaż – miesiące: ${describeError(e).message}`, { detail: describeError(e).detail }); });
   const result = { rows: rows.length, days: days.length, latestDay: days.at(-1) ?? null, at: new Date().toISOString(), newAlerts };
   await setSetting("sales.lastSync", JSON.stringify(result));
   await setSetting("sales.lastError", "");
@@ -132,6 +133,7 @@ export function startSalesScheduler(userIdResolver: () => Promise<number | null>
       console.log(`[Sprzedaż] Pobrano dane z arkusza (${today}).`);
     } catch (error) {
       await setSetting("sales.lastError", error instanceof Error ? error.message : String(error)).catch(() => undefined);
+      void logError("zadanie", `Automatyczne pobieranie sprzedaży: ${describeError(error).message}`, { detail: describeError(error).detail });
     }
   };
   setTimeout(tick, 15_000);

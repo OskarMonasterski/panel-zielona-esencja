@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import type { Express } from "express";
 import { protectedProcedure, router } from "./_core/trpc";
 import { dataDir, getDb } from "./db";
+import { describeError, logError } from "./errorLog";
 
 /** Automatyczne kopie zapasowe bazy: jedna dziennie (zachowujemy 14 ostatnich) + ręcznie „Zrób kopię teraz”. */
 const KEEP = 14;
@@ -36,7 +37,7 @@ export async function makeBackup(kind: "auto" | "reczna" = "auto") {
 export function startBackupScheduler() {
   const run = async () => {
     try { if (!fs.existsSync(path.join(backupDir(), `bok-${stamp()}.db`))) { const b = await makeBackup("auto"); console.log(`[Kopia] Zapisano ${b.name}`); } }
-    catch (e) { console.warn("[Kopia] Nie udało się zrobić kopii:", e); }
+    catch (e) { console.warn("[Kopia] Nie udało się zrobić kopii:", e); void logError("zadanie", `Automatyczna kopia bazy: ${describeError(e).message}`, { detail: describeError(e).detail }); }
   };
   setTimeout(run, 60_000);
   setInterval(run, 60 * 60_000);

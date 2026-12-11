@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearch } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { startLogin } from "@/const";
+import { NoAccess } from "@/components/NoAccess";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import {
-  ArrowRightToLine,
   CalendarDays,
   Check,
   ChevronDown,
@@ -16,7 +15,6 @@ import {
   FileSpreadsheet,
   Filter,
   Loader2,
-  LogOut,
   MoreHorizontal,
   Plus,
   Printer,
@@ -124,7 +122,7 @@ function escapeHtml(value?: string | null) {
 }
 
 export function TicketModule({ recordType = "reklamacja" }: { recordType?: "reklamacja" | "zwrot" }) {
-  const { user, loading: authLoading, isAuthenticated, logout } = useAuth();
+  const { user, loading: authLoading, isAuthenticated } = useAuth();
   const utils = trpc.useUtils();
   const formRef = useRef<HTMLElement>(null);
   // Skrót „Dodaj reklamację” (?nowe=1) przewija do formularza; ?q= z wyszukiwarki ustawia filtr.
@@ -294,7 +292,7 @@ export function TicketModule({ recordType = "reklamacja" }: { recordType?: "rekl
   };
 
   if (authLoading) return <div className="loading-screen"><Loader2 className="spin" size={28} />Ładowanie panelu…</div>;
-  if (!isAuthenticated) return <div className="login-screen"><div className="login-orb" /><section className="login-card"><span className="login-leaf">●</span><div className="eyebrow">ZIELONA ESENCJA</div><h1>Sprawy klienta,<br /><em>pod kontrolą.</em></h1><p>Panel operacyjny dla zespołu BOK — rejestruj, filtruj i synchronizuj zgłoszenia z Arkuszami Google.</p><button className="button primary" onClick={() => startLogin()}>Zaloguj się <ArrowRightToLine size={17} /></button></section></div>;
+  if (!isAuthenticated) return <NoAccess />;
 
   return <div className="bok-app">
     <main className="bok-main">
@@ -302,7 +300,6 @@ export function TicketModule({ recordType = "reklamacja" }: { recordType?: "rekl
         <div className="profile-select-wrap"><Users size={16} /><select aria-label="Wybierz autora zgłoszenia" value={selectedAuthor} onChange={event => { if (event.target.value === "__add") setShowAddMember(true); else { setSelectedAuthor(event.target.value); setDraft(current => ({ ...current, author: event.target.value })); } }}><option value="">Wybierz pracownika</option>{profileOptions.map(name => <option key={name} value={name}>{name}</option>)}<option value="__add">+ Dodaj nowego użytkownika</option></select></div>
         {spreadsheetUrl ? <a className="icon-action sheet-link" href={spreadsheetUrl} target="_blank" rel="noreferrer" title="Otwórz Arkusz Google"><FileSpreadsheet size={18} /><span>Arkusz Google</span><ExternalLink size={14} /></a> : <button className="icon-action disabled" onClick={() => setShowSettings(true)} title="Skonfiguruj Arkusz Google"><FileSpreadsheet size={18} /><span>Arkusz Google</span></button>}
         <button className="icon-action only-icon" onClick={() => setShowSettings(true)} title="Konfiguracja integracji"><Settings2 size={19} /></button>
-        <button className="icon-action only-icon" onClick={() => logout()} title="Wyloguj"><LogOut size={18} /></button>
       </div></header>
 
       <section className="overview-grid"><article className="overview-card overview-main"><div><span className="overview-label">Zgłoszenia w widoku</span><strong>{String(filteredTickets.length).padStart(2, "0")}</strong><p>{monthFilter ? `${MONTHS[Number(monthFilter) - 1]} ${yearFilter}` : `Wszystkie miesiące ${yearFilter}`}</p></div><div className="leaf-orbit" aria-hidden="true">●</div></article><article className="overview-card currency-card pln"><span className="overview-label">Suma PLN</span><strong>{totals.pln.toLocaleString("pl-PL", { style: "currency", currency: "PLN" })}</strong><span>wartość zgłoszeń</span></article><article className="overview-card currency-card eur"><span className="overview-label">Suma EUR</span><strong>{totals.eur.toLocaleString("pl-PL", { style: "currency", currency: "EUR" })}</strong><span>wartość zgłoszeń</span></article></section>
