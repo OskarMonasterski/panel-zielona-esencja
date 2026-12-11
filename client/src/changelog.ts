@@ -2,14 +2,14 @@
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   { date: "2026-12-11", title: "Nowy moduł: Terminy ważności", items: [
-    "Terminy ważności: nowa zakładka – partia to produkt + data ważności, lista od najkrótszego terminu. Ilość i uwagi są nieobowiązkowe.",
-    "Terminy ważności: progi jak w arkuszu „Daty ważności” – do 1 miesiąca: ściągnąć ze stanu, do 2 miesięcy: przeanalizować sprzedaż, do 3 miesięcy: krótka data – info na stronie.",
-    "Terminy ważności: przyjęcie skanerem – kod EAN, nazwa uzupełnia się sama, data ważności (kropki dopisują się same), Enter.",
-    "Terminy ważności: uwagi przy partii (np. „promka do 31.12 – potem RW”) – wpisujesz przy przyjęciu albo klikasz w kolumnę Uwagi.",
+    "Terminy ważności: nowa zakładka – partia to EAN + data ważności, lista od najkrótszego terminu. Ilość i uwagi są nieobowiązkowe.",
+    "Terminy ważności: arkusz „Daty ważności” połączony z panelem – przycisk „Odśwież z arkusza” dopisuje nowe partie bez kopiowania.",
+    "Terminy ważności: przyjęcie skanerem – kod EAN, nazwa uzupełnia się sama, data ważności (kropki dopisują się same), Enter. Produkt spoza Menedżera (nowy albo ze zmienionym EAN) zapiszesz z własną nazwą.",
+    "Terminy ważności: uwagi przy partii (np. „promka do 31.12 – potem RW”) – przy przyjęciu albo kliknięciem w kolumnę Uwagi.",
     "Terminy ważności: kontrola miesięczna – „OK” albo Enter, pasek „sprawdzone w tym miesiącu”, „Zeszło” z możliwością cofnięcia.",
-    "Terminy ważności: raport do skopiowania do maila albo arkusza; wczytanie listy wklejonej z Google Sheets (np. „Daty ważności”).",
+    "Terminy ważności: raport (po terminie, do 7, 8–30, 31–60 dni) do skopiowania do maila albo arkusza.",
     "Terminy ważności: zmienia Magazyn i Biuro, Produkcja i Zakupy mają podgląd.",
-    "Pulpit: widżet „Terminy ważności” i pozycje w „Do zrobienia”, gdy coś jest po terminie albo do 1 miesiąca.",
+    "Pulpit: widżet „Terminy ważności” i pozycje w „Do zrobienia”, gdy coś jest po terminie albo kończy się w 7 dni.",
     "Panel: górny pasek – plakietka „Sheets” nie nachodzi już na wyszukiwarkę.",
   ] },
   { date: "2026-12-02", title: "Czytelniejszy wygląd całego panelu", items: [

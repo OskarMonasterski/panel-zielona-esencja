@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daysLeft, daysText, expiryStatus, parseExpiry, checkedThisMonth, formatDateTyping } from "../shared/expiry";
-import { parseImportText } from "./batchesLogic";
+import { parseImportText, sheetValuesToText, spreadsheetIdFrom } from "./batchesLogic";
 
 describe("terminy – wpisywanie daty", () => {
   it("rozumie skróty z magazynu", () => {
@@ -47,13 +47,12 @@ describe("terminy – statusy", () => {
     expect(daysLeft("2026-12-10", "2026-12-11")).toBe(-1);
     expect(daysLeft("2027-03-29", "2026-12-11")).toBe(108);
     expect(expiryStatus(-1)).toBe("exp");
-    expect(expiryStatus(0)).toBe("m1");
-    expect(expiryStatus(30)).toBe("m1");
-    expect(expiryStatus(31)).toBe("m2");
-    expect(expiryStatus(60)).toBe("m2");
-    expect(expiryStatus(61)).toBe("m3");
-    expect(expiryStatus(90)).toBe("m3");
-    expect(expiryStatus(91)).toBe("ok");
+    expect(expiryStatus(0)).toBe("d7");
+    expect(expiryStatus(7)).toBe("d7");
+    expect(expiryStatus(8)).toBe("d30");
+    expect(expiryStatus(30)).toBe("d30");
+    expect(expiryStatus(60)).toBe("d60");
+    expect(expiryStatus(61)).toBe("ok");
     expect(daysText(-3)).toBe("3 dni po terminie");
     expect(daysText(0)).toBe("dziś");
   });
@@ -101,5 +100,19 @@ describe("terminy – import z arkusza", () => {
       [1, "nie rozpoznaję daty „32.12.2026”"],
       [2, "ilość musi być liczbą całkowitą"],
     ]);
+  });
+});
+
+describe("terminy – odczyt z Google Sheets API", () => {
+  it("wartości z API czyta tak samo jak wklejony tekst", () => {
+    const values = [["Lista produktów wg terminów ważności — rosnąco "], ["Lp.", "Kod (EAN)", "Data ważności", "Ilość zrobionmych RW  ", "Informacja czy ściągnięte ze stanu ", "Uwagi", "E.K"],
+      ["50", "4255751104668", "24.01.2027", "", "", "", "promka przedlużona do 10.01.2027 - potem RW\ni nie zamawiamy"], ["5", "4255751106495", "-", "", "", "Nie ma na stanie"], [], ["Legenda"]];
+    const r = parseImportText(sheetValuesToText(values));
+    expect(r.noDate).toBe(1);
+    expect(r.rows).toEqual([{ line: 3, ean: "4255751104668", name: null, expDate: "2027-01-24", qty: null, note: "promka przedlużona do 10.01.2027 - potem RW i nie zamawiamy" }]);
+  });
+  it("ID arkusza z linku", () => {
+    expect(spreadsheetIdFrom("https://docs.google.com/spreadsheets/d/1lwlSxnVHNEeFAuscofbxjFf1kcHmxrj_QfQjdH18HwA/edit?gid=0")).toBe("1lwlSxnVHNEeFAuscofbxjFf1kcHmxrj_QfQjdH18HwA");
+    expect(spreadsheetIdFrom(" abc123456789 ")).toBe("abc123456789");
   });
 });

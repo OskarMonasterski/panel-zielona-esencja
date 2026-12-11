@@ -1,7 +1,7 @@
 CREATE TABLE `batchEvents` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`batchId` integer NOT NULL,
-	`productId` integer NOT NULL,
+	`ean` text NOT NULL,
 	`expDate` text NOT NULL,
 	`kind` text NOT NULL,
 	`qtyBefore` integer,
@@ -13,10 +13,12 @@ CREATE TABLE `batchEvents` (
 --> statement-breakpoint
 CREATE TABLE `batches` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-	`productId` integer NOT NULL,
+	`ean` text NOT NULL,
+	`name` text,
 	`expDate` text NOT NULL,
 	`qty` integer,
 	`note` text,
+	`source` text DEFAULT 'panel' NOT NULL,
 	`checkedAt` integer,
 	`checkedBy` text,
 	`createdBy` text,
@@ -24,4 +26,4 @@ CREATE TABLE `batches` (
 	`updatedAt` integer
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `batches_product_exp` ON `batches` (`productId`,`expDate`);
+CREATE UNIQUE INDEX `batches_ean_exp` ON `batches` (`ean`,`expDate`);

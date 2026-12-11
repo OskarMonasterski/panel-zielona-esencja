@@ -1,16 +1,15 @@
 /** Terminy ważności – wspólna logika strony i serwera (daty, statusy). */
 
-export type ExpiryStatus = "exp" | "m1" | "m2" | "m3" | "ok";
+export type ExpiryStatus = "exp" | "d7" | "d30" | "d60" | "ok";
 
-/** Progi jak w legendzie arkusza „Daty ważności”: 1 / 2 / 3 miesiące do końca terminu. */
-export const EXPIRY_STATUS: Record<ExpiryStatus, { label: string; action: string }> = {
-  exp: { label: "Po terminie", action: "ściągnąć ze stanu" },
-  m1: { label: "Do 1 miesiąca", action: "ściągnąć ze stanu" },
-  m2: { label: "Do 2 miesięcy", action: "przeanalizować sprzedaż" },
-  m3: { label: "Do 3 miesięcy", action: "krótka data – info na stronie" },
-  ok: { label: "Powyżej 3 miesięcy", action: "normalna sprzedaż" },
+export const EXPIRY_STATUS: Record<ExpiryStatus, { label: string }> = {
+  exp: { label: "Po terminie" },
+  d7: { label: "Do 7 dni" },
+  d30: { label: "8–30 dni" },
+  d60: { label: "31–60 dni" },
+  ok: { label: "Powyżej 60 dni" },
 };
-export const EXPIRY_ORDER: ExpiryStatus[] = ["exp", "m1", "m2", "m3", "ok"];
+export const EXPIRY_ORDER: ExpiryStatus[] = ["exp", "d7", "d30", "d60", "ok"];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Data lokalna jako RRRR-MM-DD (bez przesunięcia strefy, które daje toISOString). */
@@ -71,7 +70,7 @@ export function daysLeft(expDate: string, today: string): number {
 }
 
 export function expiryStatus(days: number): ExpiryStatus {
-  return days < 0 ? "exp" : days <= 30 ? "m1" : days <= 60 ? "m2" : days <= 90 ? "m3" : "ok";
+  return days < 0 ? "exp" : days <= 7 ? "d7" : days <= 30 ? "d30" : days <= 60 ? "d60" : "ok";
 }
 
 /** „za 12 dni”, „dziś”, „3 dni po terminie”. */

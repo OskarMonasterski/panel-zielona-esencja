@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "45e68b99-10c8-48e6-8d0e-b423619c1609",
+  "id": "219549b7-9738-49aa-bfc2-d62828f37f1b",
   "prevId": "0edc78e8-a717-4ac4-b8c2-fb0e2d7b7e13",
   "tables": {
     "alerts": {
@@ -147,9 +147,9 @@
           "notNull": true,
           "autoincrement": false
         },
-        "productId": {
-          "name": "productId",
-          "type": "integer",
+        "ean": {
+          "name": "ean",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -220,11 +220,18 @@
           "notNull": true,
           "autoincrement": true
         },
-        "productId": {
-          "name": "productId",
-          "type": "integer",
+        "ean": {
+          "name": "ean",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "expDate": {
@@ -247,6 +254,14 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'panel'"
         },
         "checkedAt": {
           "name": "checkedAt",
@@ -285,10 +300,10 @@
         }
       },
       "indexes": {
-        "batches_product_exp": {
-          "name": "batches_product_exp",
+        "batches_ean_exp": {
+          "name": "batches_ean_exp",
           "columns": [
-            "productId",
+            "ean",
             "expDate"
           ],
           "isUnique": true

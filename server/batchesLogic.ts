@@ -75,3 +75,13 @@ export function parseImportText(text: string): { rows: ImportRow[]; problems: Im
   });
   return { rows: Array.from(rows.values()), problems, noDate };
 }
+
+/** Wartości z Google Sheets API → tekst jak po skopiowaniu z arkusza (tabulatory), żeby użyć tego samego odczytu. */
+export function sheetValuesToText(values: unknown[][]): string {
+  return values.map(row => (row ?? []).map(c => String(c ?? "").replace(/[\t\r\n]+/g, " ")).join("\t")).join("\n");
+}
+
+/** ID arkusza z linku albo samo ID. */
+export function spreadsheetIdFrom(input: string): string {
+  return input.trim().match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1] ?? input.trim();
+}

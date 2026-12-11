@@ -354,28 +354,35 @@ export const shipmentEvents = sqliteTable("shipmentEvents", {
 export type ShipmentRow = typeof shipments.$inferSelect;
 export type ShipmentItemRow = typeof shipmentItems.$inferSelect;
 
-/** Terminy ważności: partia = produkt + termin + ilość (szt.). Jedna partia na parę produkt–termin. */
+/**
+ * Terminy ważności: partia = EAN + data ważności (+ ilość i uwagi, nieobowiązkowe).
+ * Produkt nie musi być w Menedżerze (nowy produkt, zmieniony EAN) – wtedy nazwa zapisuje się przy partii.
+ */
 export const batches = sqliteTable("batches", {
   id: integer("id").primaryKey({ autoIncrement: true }),
-  productId: integer("productId").notNull(),
+  ean: text("ean").notNull(),
+  /** Nazwa, gdy produktu nie ma w Menedżerze (inaczej nazwa jest brana z Menedżera po EAN). */
+  name: text("name"),
   /** Termin ważności, RRRR-MM-DD. */
   expDate: text("expDate").notNull(),
   /** Ilość szt. – nieobowiązkowa (ważna głównie, gdy produkt ma kilka terminów). */
   qty: integer("qty"),
   /** Krótka uwaga, np. „promka do 31.12 – potem RW”. */
   note: text("note"),
-  /** Ostatnia kontrola (kto i kiedy potwierdził ilość). */
+  /** Skąd partia: panel albo arkusz Google. */
+  source: text("source").notNull().default("panel"),
+  /** Ostatnia kontrola (kto i kiedy potwierdził). */
   checkedAt: ts("checkedAt"),
   checkedBy: text("checkedBy"),
   createdBy: text("createdBy"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
   updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
-}, t => [uniqueIndex("batches_product_exp").on(t.productId, t.expDate)]);
-/** Historia partii: dodano / korekta / sprawdzono / zeszło / import. */
+}, t => [uniqueIndex("batches_ean_exp").on(t.ean, t.expDate)]);
+/** Historia partii: dodano / korekta / sprawdzono / zeszło / arkusz / uwaga. */
 export const batchEvents = sqliteTable("batchEvents", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   batchId: integer("batchId").notNull(),
-  productId: integer("productId").notNull(),
+  ean: text("ean").notNull(),
   expDate: text("expDate").notNull(),
   kind: text("kind").notNull(),
   qtyBefore: integer("qtyBefore"),

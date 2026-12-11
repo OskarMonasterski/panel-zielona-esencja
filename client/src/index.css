@@ -1439,15 +1439,15 @@ html.dark .sc-empty { background: #121d15; border-color: #2f4a33; color: #b2c1b6
 .exp-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
 .exp-pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .exp-pill.s-exp, .w-exp-box.s-exp { background: #a1251b; color: #fff; }
-.exp-pill.s-m1, .w-exp-box.s-m1 { background: #fde4e1; color: #a1251b; }
-.exp-pill.s-m2, .w-exp-box.s-m2 { background: #fdebd0; color: #8a4b00; }
-.exp-pill.s-m3 { background: #fff3c4; color: #765600; }
+.exp-pill.s-d7, .w-exp-box.s-d7 { background: #fde4e1; color: #a1251b; }
+.exp-pill.s-d30, .w-exp-box.s-d30 { background: #fdebd0; color: #8a4b00; }
+.exp-pill.s-d60 { background: #fff3c4; color: #765600; }
 .exp-pill.s-ok { background: #dff1d8; color: #155e19; }
 .exp-readonly { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #e2ebf7; color: #234f8a; font-size: 12.5px; font-weight: 700; }
 .exp-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
 .exp-tile { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid #dfe9da; border-radius: 12px; background: #fff; text-align: left; font: inherit; }
 .exp-tile i { grid-row: 1 / 4; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 7px rgba(255,255,255,.55); }
-.exp-tile.s-exp i { background: #8e1b14; } .exp-tile.s-m1 i { background: #d0342c; } .exp-tile.s-m2 i { background: #e67e00; } .exp-tile.s-m3 i { background: #e0b000; } .exp-tile.s-ok i { background: #1A791F; }
+.exp-tile.s-exp i { background: #8e1b14; } .exp-tile.s-d7 i { background: #d0342c; } .exp-tile.s-d30 i { background: #e67e00; } .exp-tile.s-d60 i { background: #e0b000; } .exp-tile.s-ok i { background: #1A791F; }
 .exp-tile span { color: #5d7564; font-size: 11.5px; font-weight: 700; }
 .exp-tile b { font: 700 24px/1.1 'Sora', sans-serif; color: #102120; letter-spacing: -.03em; }
 .exp-tile small { color: #8a9a8e; font-size: 11px; }
@@ -1529,3 +1529,8 @@ html.dark .sc-empty { background: #121d15; border-color: #2f4a33; color: #b2c1b6
 .exp-note-btn.empty { color: #9aab9f; }
 .exp-note-input { width: 100%; height: 32px; padding: 0 8px; border: 1px solid #1A791F; border-radius: 8px; font: inherit; font-size: 12.5px; }
 .exp-note-col { max-width: 320px; color: #3c5443; }
+.exp-prod.outside { background: #fff6e2; } .exp-prod.outside small { color: #8a5b0a; }
+.exp-hits .exp-hit-new { align-items: flex-start; justify-content: flex-start; gap: 8px; margin-bottom: 2px; background: #f4faf1; }
+.exp-hits .exp-hit-new span { display: grid; gap: 1px; } .exp-hits .exp-hit-new svg { margin-top: 2px; color: #1A791F; flex: none; }
+.exp-outside { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; background: #fff3d6; color: #8a5b0a; font-size: 10px; font-weight: 800; }
+.expiry-page .sales-head p .warn-txt { color: #a1251b; }
