@@ -835,3 +835,4 @@ html.dark .exp-ready { background: #26471a; color: #99e09d; }
 html.dark .exp-note-btn { color: #c9d8cd; } html.dark .exp-note-btn:hover { background: #1a2b1f; } html.dark .exp-note-input { background: #101a13; color: #e6efe7; }
 html.dark .exp-action, html.dark .exp-note-col { color: #9db3a3; }
 html.dark .exp-prod.outside { background: #2a2310; } html.dark .exp-outside { background: #45390c; color: #ecd27a; } html.dark .exp-hits .exp-hit-new { background: #1a2b1f; }
+@media (max-width: 700px) { html.dark .exp-table tbody tr { border-bottom-color: #26392d; } html.dark .sc-kpi:nth-child(even), html.dark .sc-kpi:nth-child(n+3) { border-color: #26392d; } }

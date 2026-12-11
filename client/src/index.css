@@ -1534,3 +1534,34 @@ html.dark .sc-empty { background: #121d15; border-color: #2f4a33; color: #b2c1b6
 .exp-hits .exp-hit-new span { display: grid; gap: 1px; } .exp-hits .exp-hit-new svg { margin-top: 2px; color: #1A791F; flex: none; }
 .exp-outside { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; background: #fff3d6; color: #8a5b0a; font-size: 10px; font-weight: 800; }
 .expiry-page .sales-head p .warn-txt { color: #a1251b; }
+
+/* Pulpit: przycisk „Dostosuj pulpit” nie nachodzi na pasek liczb, kropka nie nachodzi na tytuł */
+.kpi-top { margin-bottom: 10px; flex-wrap: wrap; }
+.sc-kpi.alert { padding-right: 26px; }
+
+/* Telefon: pulpit i terminy ważności */
+@media (max-width: 700px) {
+  .sc-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .sc-kpi + .sc-kpi { border-left: 0; } .sc-kpi:nth-child(even) { border-left: 1px solid #e4ebe1; } .sc-kpi:nth-child(n+3) { border-top: 1px solid #e4ebe1; }
+  .sc-actions-rail { flex-direction: row; justify-content: flex-start; padding: 4px 6px; }
+  .sc-actions-rail span:first-of-type { writing-mode: horizontal-tb; transform: none; }
+  .expiry-page .sc-table th, .expiry-page .sc-table td { display: table-cell !important; }
+  .exp-tiles { display: flex; overflow-x: auto; gap: 8px; margin-bottom: 10px; padding-bottom: 2px; }
+  .exp-tile { flex: 0 0 118px; padding: 9px 10px; column-gap: 8px; }
+  .exp-tile i { width: 18px; height: 18px; box-shadow: inset 0 0 0 4px rgba(255,255,255,.55); }
+  .exp-tile b { font-size: 20px; }
+  .exp-scan-grid { grid-template-columns: 1fr; }
+  .exp-field.prod, .exp-field.note, .exp-save, .exp-field.ean, .exp-field.date, .exp-field.qty { grid-column: auto; }
+  .expiry-page .sales-head-actions { flex-wrap: wrap; }
+  .expiry-page .pm-tabs { overflow-x: auto; max-width: 100%; }
+  .exp-table { min-width: 0; }
+  .exp-table thead { display: none; }
+  .exp-table tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; padding: 12px 2px; border-bottom: 1px solid #edf1eb; }
+  .exp-table td { display: block; padding: 0; border: 0; }
+  .exp-table td:nth-child(2) { grid-column: 1 / -1; order: -1; }
+  .exp-table td:nth-child(5), .exp-table td:nth-child(7) { grid-column: 1 / -1; }
+  .exp-table td.num { text-align: left; }
+  .exp-note-cell { max-width: none; }
+  .exp-actions { justify-content: flex-start; }
+  .exp-actions .sc-chip { flex: 1; justify-content: center; min-height: 40px; }
+}

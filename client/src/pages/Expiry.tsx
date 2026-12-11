@@ -7,7 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { Skeleton } from "@/components/Skeleton";
 import { SignedAs, useRequireName } from "@/pages/orders/shared";
-import { CalendarClock, Check, ClipboardCheck, Copy, ExternalLink, FileSpreadsheet, Info, MessageSquareText, PackagePlus, RefreshCw, ScanBarcode, Search, Settings2, Undo2, Upload } from "lucide-react";
+import { CalendarClock, Check, ClipboardCheck, ExternalLink, Info, MessageSquareText, PackagePlus, RefreshCw, ScanBarcode, Search, Settings2, Undo2, Upload } from "lucide-react";
 import { EXPIRY_ORDER, EXPIRY_STATUS, daysLeft, daysText, expiryStatus, formatDateTyping, parseExpiry, plDate, type ExpiryStatus } from "@shared/expiry";
 
 type Out = inferRouterOutputs<AppRouter>["batches"];
@@ -268,39 +268,20 @@ function ControlRow({ b, canEdit, onNext }: { b: Batch; canEdit: boolean; onNext
 }
 
 /* ---------- Raport ---------- */
-function Report({ batches, today }: { batches: Batch[]; today: string }) {
+function Report({ batches }: { batches: Batch[]; today: string }) {
   const [horizon, setHorizon] = useState(60);
-  const [fallback, setFallback] = useState<string | null>(null);
   const groups = useMemo(() => EXPIRY_ORDER.map(k => ({ k, rows: batches.filter(b => b.status === k && b.days <= horizon) })).filter(g => g.rows.length), [batches, horizon]);
   const groupInfo = (rows: Batch[]) => { const q = sumQty(rows); return `${rows.length} ${partie(rows.length)}${q ? `, ${fmt(q)} szt.` : ""}`; };
-  const text = () => {
-    let t = `RAPORT TERMINÓW WAŻNOŚCI – ${plDate(today)}\n`;
-    for (const g of groups) {
-      t += `\n${EXPIRY_STATUS[g.k].label.toUpperCase()} (${groupInfo(g.rows)})\n`;
-      for (const b of g.rows) t += `- ${b.name} (EAN ${b.ean}) – ${plDate(b.expDate)} – ${daysText(b.days)}${b.qty != null ? ` – ${fmt(b.qty)} szt.` : ""}${b.note ? ` – ${b.note}` : ""}\n`;
-    }
-    return groups.length ? t : `${t}\nBrak partii w wybranym zakresie.\n`;
-  };
-  const csv = () => ["EAN;Produkt;Data ważności;Dni do końca;Status;Ilość;Uwagi;Ostatnia kontrola;Kto sprawdził",
-    ...groups.flatMap(g => g.rows.map(b => [b.ean, `"${b.name.replace(/"/g, '""')}"`, plDate(b.expDate), b.days, EXPIRY_STATUS[b.status].label, b.qty ?? "", `"${(b.note ?? "").replace(/"/g, '""')}"`, b.checkedDay ? plDate(b.checkedDay) : "", b.checkedBy ?? ""].join(";")))].join("\n");
-  const copy = async (value: string, what: string) => {
-    setFallback(null);
-    try { await navigator.clipboard.writeText(value); toast.success(`${what} skopiowany – wklej do maila albo arkusza`); }
-    catch { setFallback(value); toast.message("Zaznaczyłem tekst poniżej – skopiuj go Ctrl+C"); }
-  };
   return <>
     <div className="sales-filters">
       <select value={horizon} onChange={e => setHorizon(Number(e.target.value))}>
         <option value={30}>Terminy do 30 dni</option><option value={60}>Terminy do 60 dni</option><option value={90}>Terminy do 90 dni</option><option value={100000}>Wszystkie partie</option>
       </select>
-      <button className="button primary small" onClick={() => copy(text(), "Raport")}><Copy size={14} />Kopiuj raport (do maila)</button>
-      <button className="sc-chip" onClick={() => copy(csv(), "Raport")}><FileSpreadsheet size={14} />Kopiuj do arkusza</button>
       <span className="sc-muted small">Produkty po terminie są zawsze w raporcie.</span>
     </div>
-    {fallback && <textarea className="exp-fallback" readOnly value={fallback} ref={el => { el?.focus(); el?.select(); }} />}
     {groups.length ? groups.map(g => <section key={g.k} className="sc-widget exp-group">
       <header><h3><ExpiryPill status={g.k} /></h3><span className="sc-muted small">{groupInfo(g.rows)}</span></header>
-      <div className="table-scroll"><table className="sc-table">
+      <div className="table-scroll"><table className="sc-table exp-report stack-sm">
         <thead><tr><th>Produkt</th><th>EAN</th><th>Data ważności</th><th>Ile dni</th><th className="num">Ilość</th><th>Uwagi</th><th>Ostatnia kontrola</th></tr></thead>
         <tbody>{g.rows.map(b => <tr key={b.id}><td><b>{b.name}</b></td><td className="muted">{b.ean}</td><td className="nowrap">{plDate(b.expDate)}</td><td className="nowrap">{daysText(b.days)}</td><td className="num">{fmtQty(b.qty)}</td><td className="small exp-note-col">{b.note ?? ""}</td><td className="small nowrap">{b.checkedDay ? `${plDate(b.checkedDay)}${b.checkedBy ? ` · ${b.checkedBy}` : ""}` : "—"}</td></tr>)}</tbody>
       </table></div>

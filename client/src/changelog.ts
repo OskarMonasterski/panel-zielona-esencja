@@ -7,7 +7,7 @@ export const CHANGELOG: ChangeEntry[] = [
     "Terminy ważności: przyjęcie skanerem – kod EAN, nazwa uzupełnia się sama, data ważności (kropki dopisują się same), Enter. Produkt spoza Menedżera (nowy albo ze zmienionym EAN) zapiszesz z własną nazwą.",
     "Terminy ważności: uwagi przy partii (np. „promka do 31.12 – potem RW”) – przy przyjęciu albo kliknięciem w kolumnę Uwagi.",
     "Terminy ważności: kontrola miesięczna – „OK” albo Enter, pasek „sprawdzone w tym miesiącu”, „Zeszło” z możliwością cofnięcia.",
-    "Terminy ważności: raport (po terminie, do 7, 8–30, 31–60 dni) do skopiowania do maila albo arkusza.",
+    "Terminy ważności: raport – po terminie, do 7, 8–30, 31–60 dni, z uwagami.",
     "Terminy ważności: zmienia Magazyn i Biuro, Produkcja i Zakupy mają podgląd.",
     "Pulpit: widżet „Terminy ważności” i pozycje w „Do zrobienia”, gdy coś jest po terminie albo kończy się w 7 dni.",
     "Panel: górny pasek – plakietka „Sheets” nie nachodzi już na wyszukiwarkę.",
