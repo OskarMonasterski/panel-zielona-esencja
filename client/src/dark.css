@@ -847,3 +847,4 @@ html.dark .crash-card { background: #12221a; border-color: #4b1c16; color: #e6ef
 html.dark .errlog li { background: #1a1512; border-color: #3d2a25; } html.dark .errlog-head b { color: #e6efe7; } html.dark .errlog pre { background: #0d1812; color: #c9d8cd; }
 html.dark .errlog-src { background: #1f2c24; color: #9db3a3; } html.dark .errlog-src.s-serwer { background: #4b1c16; color: #f0a49c; } html.dark .errlog-src.s-zadanie { background: #4a2c0c; color: #f2b56b; }
 html.dark .errlog-count { background: #3d2a25; color: #f0a49c; } html.dark .ok-line { color: #8fd94a !important; }
+html.dark .help-dropdown { background: #12221a; border-color: #26392d; } html.dark .help-dropdown button { color: #e6efe7; } html.dark .help-dropdown button:hover { background: rgba(123,207,33,.14); } html.dark .help-dropdown small { color: #9db3a3; } html.dark .help-dropdown svg { color: #8fd94a; }

@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Pin, PinOff, Plus, Search, ShieldAlert, Sun, X, ClipboardList, Truck, CalendarClock } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
-import { BugReport, WhatsNew } from "@/components/TopbarExtras";
+import { HelpMenu } from "@/components/TopbarExtras";
 import { MusicPlayer } from "@/components/MusicPlayer";
 import { SettingsButton } from "@/components/SettingsPanel";
 import { ROLES, useRole } from "@/hooks/useRole";
@@ -163,8 +163,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <GlobalSearch />
       <div className="topbar-right">
-        <WhatsNew />
-        <BugReport />
+        <HelpMenu />
         <MusicPlayer />
         <AlertsBell />
         <SettingsButton autoHide={autoHide} setAutoHide={v => { setAutoHide(v); try { localStorage.setItem("barsAutoHide", v ? "1" : "0"); } catch { /* */ } }} />

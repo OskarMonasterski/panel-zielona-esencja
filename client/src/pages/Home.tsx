@@ -226,7 +226,9 @@ export function TicketModule({ recordType = "reklamacja" }: { recordType?: "rekl
 
   useEffect(() => {
     if (!needsSheetRefresh || !ticketsQuery.data) return;
-    if (ticketsQuery.data.refreshError) toast.error(`Nie udało się odświeżyć z Google Sheets: ${ticketsQuery.data.refreshError}`);
+    // Ten sam błąd arkusza pokazujemy raz na sesję – nie przy każdym wejściu w Rejestr.
+    const err = ticketsQuery.data.refreshError;
+    if (err) { let shown = false; try { shown = sessionStorage.getItem("sheetErrShown") === err; sessionStorage.setItem("sheetErrShown", err); } catch { /* */ } if (!shown) toast.error(`Nie udało się odświeżyć z Google Sheets: ${err}`); }
     setNeedsSheetRefresh(false);
   }, [ticketsQuery.data, needsSheetRefresh]);
 
