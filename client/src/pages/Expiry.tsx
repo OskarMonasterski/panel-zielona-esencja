@@ -8,7 +8,7 @@ import { useRole } from "@/hooks/useRole";
 import { Skeleton } from "@/components/Skeleton";
 import { SignedAs, useRequireName } from "@/pages/orders/shared";
 import { CalendarClock, Check, ClipboardCheck, Copy, FileSpreadsheet, Info, ScanBarcode, Search, Undo2, Upload } from "lucide-react";
-import { EXPIRY_ORDER, EXPIRY_STATUS, daysLeft, daysText, expiryStatus, parseExpiry, plDate, type ExpiryStatus } from "@shared/expiry";
+import { EXPIRY_ORDER, EXPIRY_STATUS, daysLeft, daysText, expiryStatus, formatDateTyping, parseExpiry, plDate, type ExpiryStatus } from "@shared/expiry";
 
 type Out = inferRouterOutputs<AppRouter>["batches"];
 type Batch = Out["list"]["batches"][number];
@@ -114,7 +114,7 @@ function Intake({ batches, catalog, today }: { batches: Batch[]; catalog: Produc
   const save = () => {
     const who = requireName(); if (!who) return;
     if (!product) { toast.error("Najpierw zeskanuj produkt"); setFocusTo("ean"); return; }
-    if (!parsed) { toast.error("Nie rozpoznaję terminu – wpisz np. 311226 albo 1226"); dateRef.current?.focus(); return; }
+    if (!parsed) { toast.error("Wpisz pełną datę ważności, np. 31.12.2026"); setFocusTo("date"); return; }
     const n = Number(qty);
     if (!Number.isInteger(n) || n <= 0) { toast.error("Podaj ilość sztuk"); qtyRef.current?.focus(); return; }
     add.mutate({ productId: product.id, expDate: parsed, qty: n, who }, {
@@ -144,7 +144,7 @@ function Intake({ batches, catalog, today }: { batches: Batch[]; catalog: Produc
             : <div className="exp-prod empty">Nazwa uzupełni się po skanie</div>}
         </div>
         <label className="exp-field date"><span>Termin ważności</span>
-          <input ref={dateRef} value={date} placeholder="np. 311226 lub 1226" onChange={e => setDate(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (parsed) setFocusTo("qty"); else toast.error("Nie rozpoznaję daty – wpisz np. 311226, 31.12.26 albo 1226"); } }} />
+          <input ref={dateRef} value={date} inputMode="numeric" placeholder="DD.MM.RRRR" onChange={e => setDate(formatDateTyping(e.target.value))} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (parsed) setFocusTo("qty"); else toast.error("Wpisz pełną datę, np. 31.12.2026"); } }} />
         </label>
         <label className="exp-field qty"><span>Ilość szt.</span>
           <input ref={qtyRef} value={qty} inputMode="numeric" placeholder="0" onChange={e => setQty(e.target.value.replace(/\D/g, ""))} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); save(); } }} />
@@ -153,8 +153,8 @@ function Intake({ batches, catalog, today }: { batches: Batch[]; catalog: Produc
       </div>
       <div className="exp-hint">
         {parsed && preview != null ? <><ExpiryPill status={expiryStatus(preview)} days={preview} /><span>{longDate(parsed)}</span></>
-          : date ? <span className="warn-txt">Nie rozpoznaję daty. Wpisz np. <b>311226</b>, <b>31.12.26</b> albo <b>1226</b> (= koniec grudnia 2026).</span>
-          : <span className="exp-note">Skaner wpisze kod i Enter → termin → Enter → ilość → Enter. Sam miesiąc i rok (<b>1226</b>) = ostatni dzień miesiąca.</span>}
+          : date ? <span className="exp-note">Wpisz pełną datę z opakowania, np. <b>31.12.2026</b> – kropki dopiszą się same.</span>
+          : <span className="exp-note">Skaner wpisze kod i Enter → data ważności (DD.MM.RRRR) → Enter → ilość → Enter.</span>}
       </div>
       {stock.length > 0 && <div className="exp-stock"><span>Na stanie tego produktu:</span>{stock.map(b => <span key={b.id} className="exp-chip"><ExpiryPill status={b.status} />{plDate(b.expDate)} · <b>{fmt(b.qty)} szt.</b></span>)}</div>}
     </section>
@@ -217,7 +217,7 @@ function ControlRow({ b, canEdit, onNext }: { b: Batch; canEdit: boolean; onNext
   const saveDate = () => {
     if (dateEdit === null) return;
     const iso = parseExpiry(dateEdit);
-    if (!iso) { toast.error("Nie rozpoznaję daty – wpisz np. 311226"); return; }
+    if (!iso) { toast.error("Wpisz pełną datę, np. 31.12.2026"); return; }
     const who = requireName(); if (!who) return;
     if (iso === b.expDate) { setDateEdit(null); return; }
     setDate.mutate({ id: b.id, expDate: iso, who });
@@ -227,7 +227,7 @@ function ControlRow({ b, canEdit, onNext }: { b: Batch; canEdit: boolean; onNext
     <td><ExpiryPill status={b.status} days={b.days} /></td>
     <td><b>{b.name}</b><small className="prod-ean">EAN {b.ean}{b.archived ? " · produkt zarchiwizowany" : ""}</small></td>
     <td className="nowrap">{canEdit && dateEdit !== null
-      ? <input className="exp-date-input" autoFocus value={dateEdit} onChange={e => setDateEdit(e.target.value)} onBlur={saveDate} onKeyDown={e => { if (e.key === "Enter") saveDate(); if (e.key === "Escape") setDateEdit(null); }} />
+      ? <input className="exp-date-input" autoFocus inputMode="numeric" placeholder="DD.MM.RRRR" value={dateEdit} onChange={e => setDateEdit(formatDateTyping(e.target.value))} onBlur={saveDate} onKeyDown={e => { if (e.key === "Enter") saveDate(); if (e.key === "Escape") setDateEdit(null); }} />
       : canEdit ? <button className="exp-date-btn" title="Popraw datę (np. pomyłka przy wpisywaniu)" onClick={() => setDateEdit(plDate(b.expDate))}>{plDate(b.expDate)}</button> : plDate(b.expDate)}</td>
     <td className="num">{canEdit
       ? <input className={`qty-input ${dirty ? "dirty" : ""}`} inputMode="numeric" value={val ?? String(b.qty)} onFocus={e => e.target.select()} onChange={e => setVal(e.target.value.replace(/\D/g, ""))} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); confirm(); onNext(); } if (e.key === "Escape") setVal(null); }} aria-label={`Ilość: ${b.name}`} />

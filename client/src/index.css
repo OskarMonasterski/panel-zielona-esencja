@@ -1515,3 +1515,6 @@ html.dark .sc-empty { background: #121d15; border-color: #2f4a33; color: #b2c1b6
 .exp-ready { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 5px 10px; border-radius: 8px; background: #dff1d8; color: #155e19; font-size: 12.5px; font-weight: 700; }
 .exp-table td.small { white-space: nowrap; }
 .exp-who { color: #8a9e8f; }
+
+/* Górny pasek: lewa część (logo, podgląd, Sheets) nie może nachodzić na wyszukiwarkę */
+@media (min-width: 981px) { .topbar { grid-template-columns: max-content minmax(220px, 560px) minmax(max-content, 1fr); } }

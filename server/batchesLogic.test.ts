@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysLeft, daysText, expiryStatus, parseExpiry, checkedThisMonth } from "../shared/expiry";
+import { daysLeft, daysText, expiryStatus, parseExpiry, checkedThisMonth, formatDateTyping } from "../shared/expiry";
 import { parseImportText } from "./batchesLogic";
 
 describe("terminy – wpisywanie daty", () => {
@@ -22,6 +22,22 @@ describe("terminy – wpisywanie daty", () => {
     expect(parseExpiry("abc")).toBeNull();
     expect(parseExpiry("")).toBeNull();
     expect(parseExpiry("12345")).toBeNull();
+  });
+});
+
+describe("terminy – pole daty", () => {
+  it("dokłada kropki przy pisaniu", () => {
+    const typing = (keys: string) => { let v = ""; for (const k of keys) v = formatDateTyping(v + k); return v; };
+    expect(typing("31122026")).toBe("31.12.2026");
+    expect(typing("31.12.2026")).toBe("31.12.2026");
+    expect(typing("1.2.2027")).toBe("01.02.2027");
+    expect(typing("311220269")).toBe("31.12.2026");
+    expect(typing("31")).toBe("31");
+    expect(typing("311")).toBe("31.1");
+    expect(formatDateTyping("31.")).toBe("31.");
+    expect(formatDateTyping("31-12-2026")).toBe("31.12.2026");
+    expect(parseExpiry(typing("31122026"))).toBe("2026-12-31");
+    expect(parseExpiry("09.2029")).toBe("2029-09-30");
   });
 });
 

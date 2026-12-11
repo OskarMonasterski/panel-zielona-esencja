@@ -3,12 +3,13 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   { date: "2026-12-11", title: "Nowy moduł: Terminy ważności", items: [
     "Terminy ważności: nowa zakładka – partia to produkt + termin + ilość, lista od najkrótszego terminu.",
-    "Terminy ważności: przyjęcie skanerem – kod EAN, nazwa uzupełnia się sama, termin skrótem (311226, 31.12.26 albo 1226 = koniec miesiąca), ilość, Enter.",
+    "Terminy ważności: przyjęcie skanerem – kod EAN, nazwa uzupełnia się sama, data ważności (kropki dopisują się same), ilość, Enter.",
     "Terminy ważności: kontrola miesięczna – poprawiasz tylko ilość i Enter, pasek „sprawdzone w tym miesiącu”, „Zeszło” z możliwością cofnięcia.",
     "Terminy ważności: raport (przeterminowane, do 7, do 30, do 60 dni) do skopiowania do maila albo Excela.",
     "Terminy ważności: import obecnej listy z Excela (EAN, nazwa, termin, ilość) ze sprawdzeniem przed zapisem.",
     "Terminy ważności: zmienia Magazyn i Biuro, Produkcja i Zakupy mają podgląd.",
     "Pulpit: widżet „Terminy ważności” i pozycja w „Do zrobienia”, gdy coś jest po terminie albo kończy się w 7 dni.",
+    "Panel: górny pasek – plakietka „Sheets” nie nachodzi już na wyszukiwarkę.",
   ] },
   { date: "2026-12-02", title: "Czytelniejszy wygląd całego panelu", items: [
     "Panel: większy i ciemniejszy drobny tekst w tabelach, kartach i podpisach.",

@@ -43,6 +43,25 @@ export function parseExpiry(input: string | null | undefined): string | null {
   return null;
 }
 
+/**
+ * Pisanie daty DD.MM.RRRR: kropki dopisują się same (31122026 → 31.12.2026),
+ * a kropka po jednej cyfrze dopisuje zero (1.2.2027 → 01.02.2027).
+ */
+export function formatDateTyping(raw: string): string {
+  const seg = ["", "", ""];
+  let i = 0;
+  for (const ch of raw) {
+    if (/\d/.test(ch)) {
+      if (i < 2 && seg[i].length === 2) i++;
+      if (seg[i].length < (i === 2 ? 4 : 2)) seg[i] += ch;
+    } else if (/[.,\-\/ ]/.test(ch) && i < 2 && seg[i]) {
+      seg[i] = seg[i].padStart(2, "0");
+      i++;
+    }
+  }
+  return seg[0] + (i >= 1 ? `.${seg[1]}` : "") + (i >= 2 ? `.${seg[2]}` : "");
+}
+
 /** Ile dni zostało do terminu (ujemne = po terminie). */
 export function daysLeft(expDate: string, today: string): number {
   const [y1, m1, d1] = expDate.split("-").map(Number);
