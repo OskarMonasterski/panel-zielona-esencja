@@ -1,6 +1,12 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-11", title: "Pulpit: widżety bez dziur i ze zmianą rozmiaru", items: [
+    "Pulpit: widżety układają się jeden pod drugim bez pustych przerw – krótszy widżet wskakuje w wolne miejsce.",
+    "Pulpit: w „Dostosuj pulpit” szerokość każdego widżetu – ¼, ⅓, ½, ⅔ albo cała – albo uchwyt w prawym dolnym rogu (szerokość i wysokość). Dwuklik na uchwycie – wysokość automatyczna.",
+    "Pulpit: „Wielkość” 85% / 100% / 115% / 130% – powiększa albo zmniejsza wszystkie widżety naraz.",
+    "Pulpit: na węższym ekranie widżety same rosną do połowy albo całej szerokości.",
+  ] },
   { date: "2026-12-11", title: "Menu Pomoc, dziennik błędów i porządki", items: [
     "Panel: menu „Pomoc” na górnym pasku – w jednym miejscu „Co nowego”, „Zgłoś błąd lub pomysł” i „Dziennik błędów”.",
     "Ustawienia → System: „Dziennik błędów” – panel sam zapisuje awarie (serwer, ekran, który przestał działać, pobieranie sprzedaży, kopie). Ten sam błąd w ciągu dnia to jeden wpis z licznikiem.",

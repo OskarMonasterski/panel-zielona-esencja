@@ -178,9 +178,10 @@ export const alertsRouter = router({
 });
 
 const layoutSchema = z.object({
-  widgets: z.array(z.object({ id: z.string(), visible: z.boolean(), wide: z.boolean(), config: z.record(z.string(), z.string()).optional() })).max(40),
+  widgets: z.array(z.object({ id: z.string(), visible: z.boolean(), wide: z.boolean(), cols: z.number().int().min(1).max(12).optional(), h: z.number().int().min(100).max(3000).nullable().optional(), config: z.record(z.string(), z.string()).optional() })).max(40),
   kpis: z.array(z.string()).max(12),
   actions: z.object({ open: z.boolean(), sales: z.boolean(), claims: z.boolean(), todos: z.boolean().optional() }),
+  scale: z.number().int().min(70).max(150).optional(),
 });
 
 /** Układ pulpitu – zapisywany osobno dla każdego użytkownika. */

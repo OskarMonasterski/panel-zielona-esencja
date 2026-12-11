@@ -8,7 +8,7 @@ import { trpc } from "@/lib/trpc";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { CatBadge, Coverage, Delta, pct, CatPair, SalesDrawerByEan } from "@/pages/Sales";
 import { ExtraWidget, TodoList } from "./DashboardWidgets";
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, Eye, EyeOff, GripVertical, Hourglass, LayoutGrid, Loader2, Maximize2, Minimize2, PackageSearch, Plus, RefreshCw, RotateCcw, Search, ShieldAlert, TrendingUp, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, Eye, EyeOff, GripVertical, Hourglass, LayoutGrid, Loader2, Minimize2, PackageSearch, Plus, RefreshCw, RotateCcw, Search, ShieldAlert, TrendingUp, X } from "lucide-react";
 
 const fmt = (n: number | null | undefined) => n == null ? "—" : n.toLocaleString("pl-PL");
 const fmtDay = (day?: string | null) => day ? new Date(`${day}T00:00:00`).toLocaleDateString("pl-PL", { day: "numeric", month: "long" }) : "—";
@@ -43,7 +43,13 @@ const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> 
 type KpiId = "total" | "fba" | "fbm" | "catA" | "toShip" | "toOrder" | "claims";
 const KPIS: Record<KpiId, string> = { total: "Sprzedaż 30 dni", fba: "Sprzedaż FBA", fbm: "Sprzedaż FBM", catA: "Kategoria A", toShip: "Wysłać na FBA", toOrder: "Zamówić do magazynu", claims: "Reklamacje" };
 
-type Layout = { widgets: Array<{ id: string; visible: boolean; wide: boolean; config?: Record<string, string> }>; kpis: string[]; actions: { open: boolean; sales: boolean; claims: boolean; todos: boolean } };
+type WidgetCfg = { id: string; visible: boolean; wide: boolean; cols?: number; h?: number | null; config?: Record<string, string> };
+type Layout = { widgets: WidgetCfg[]; kpis: string[]; actions: { open: boolean; sales: boolean; claims: boolean; todos: boolean }; scale?: number };
+/** Szerokość widżetu w kolumnach siatki 12 (3 = ¼, 4 = ⅓, 6 = ½, 8 = ⅔, 12 = cała szerokość). */
+const colsOf = (w: WidgetCfg) => w.cols ?? (w.wide ? 8 : 4);
+const WIDTHS: Array<[number, string]> = [[3, "¼"], [4, "⅓"], [6, "½"], [8, "⅔"], [12, "1"]];
+const SCALES = [85, 100, 115, 130];
+const GAP = 14;
 const DEFAULT_LAYOUT: Layout = {
   widgets: [
     { id: "trend", visible: true, wide: true }, { id: "risk", visible: true, wide: false },
@@ -63,7 +69,7 @@ function normalizeLayout(saved: Layout | null | undefined): Layout {
   if (!saved) return DEFAULT_LAYOUT;
   const known = new Set(saved.widgets.map(w => w.id));
   const widgets = [...saved.widgets.filter(w => w.id in WIDGETS), ...DEFAULT_LAYOUT.widgets.filter(w => !known.has(w.id)).map(w => ({ ...w, visible: SHOW_WHEN_NEW.includes(w.id) }))];
-  return { widgets, kpis: saved.kpis.filter(k => k in KPIS), actions: { ...DEFAULT_LAYOUT.actions, ...saved.actions } };
+  return { widgets, kpis: saved.kpis.filter(k => k in KPIS), actions: { ...DEFAULT_LAYOUT.actions, ...saved.actions }, scale: saved.scale };
 }
 
 const DELTA_HELP = "Zmiana = sprzedaż z ostatnich 30 dni (dziś) minus sprzedaż z 30 dni liczona tydzień temu. ▲ rośnie, ▼ spada.";
@@ -121,6 +127,48 @@ function TrendWidget({ config, onConfig, catATrend, daysCount, firstDay }: { con
   </>;
 }
 
+/* ---------- Kafelek widżetu: sam liczy swoją wysokość (bez dziur między widżetami), w trybie „Dostosuj” – uchwyt do zmiany rozmiaru ---------- */
+function WidgetTile({ cfg, span, editing, scale, gridRef, onResize, onDragStart, onDrop, header, children }: {
+  cfg: WidgetCfg; span: number; editing: boolean; scale: number; gridRef: React.RefObject<HTMLDivElement | null>;
+  onResize: (cols: number, h: number | null) => void; onDragStart: () => void; onDrop: () => void; header: React.ReactNode; children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const [rows, setRows] = useState(20);
+  const [live, setLive] = useState<{ cols: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const measure = () => setRows(Math.ceil((el.getBoundingClientRect().height + GAP) / 2));
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const cols = live?.cols ?? span;
+  const h = live ? live.h : cfg.h ?? null;
+  const startResize = (e: React.PointerEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    const grid = gridRef.current, el = ref.current; if (!grid || !el) return;
+    const colW = (grid.clientWidth - 11 * GAP) / 12;
+    const r = el.getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY;
+    let cur = { cols: span, h: Math.round(r.height / (scale / 100)) };
+    const move = (ev: PointerEvent) => {
+      const w = r.width + ev.clientX - sx;
+      cur = { cols: Math.max(3, Math.min(12, Math.round((w + GAP) / (colW + GAP)))), h: Math.max(140, Math.round((r.height + ev.clientY - sy) / (scale / 100) / 10) * 10) };
+      setLive(cur);
+    };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); setLive(null); onResize(cur.cols, cur.h); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  };
+  return <section ref={ref} className={`sc-widget ${editing ? "editable" : ""} ${h ? "fixed-h" : ""} ${live ? "resizing" : ""}`}
+    style={{ gridColumn: `span ${cols}`, gridRowEnd: `span ${rows}`, height: h ? h * scale / 100 : undefined, zoom: scale !== 100 ? scale / 100 : undefined } as React.CSSProperties}
+    draggable={editing && !live} onDragStart={onDragStart} onDragOver={e => { if (editing) e.preventDefault(); }} onDrop={onDrop}>
+    {header}
+    <div className="sc-widget-body">{children}</div>
+    {editing && <button className="widget-resize" onPointerDown={startResize} onDoubleClick={() => onResize(span, null)} title="Przeciągnij, żeby zmienić szerokość i wysokość. Dwuklik – wysokość automatyczna." aria-label="Zmień rozmiar widżetu" />}
+    {live && <span className="widget-size-hint">{WIDTHS.find(x => x[0] === live.cols)?.[1] ?? `${live.cols}/12`} szerokości · {live.h} px</span>}
+  </section>;
+}
+
 /* ---------- Pulpit ---------- */
 export default function Dashboard() {
   const { loading, isAuthenticated } = useAuth();
@@ -141,6 +189,13 @@ export default function Dashboard() {
   const [drawerEan, setDrawerEan] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const dragId = useRef<string | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [gridW, setGridW] = useState(1200);
+  useEffect(() => {
+    const el = gridRef.current; if (!el) return;
+    const ro = new ResizeObserver(() => setGridW(el.clientWidth)); ro.observe(el); setGridW(el.clientWidth);
+    return () => ro.disconnect();
+  });
   useEffect(() => {
     if (!layoutQuery.isFetched) return;
     let l = normalizeLayout(layoutQuery.data as Layout | null);
@@ -159,6 +214,7 @@ export default function Dashboard() {
   const update = (next: Layout) => { setLayout(next); saveLayout.mutate(next); };
 
   const s = salesQuery.data;
+  const scale = layout.scale ?? 100;
   const k = s?.kpis;
   const c = claimsQuery.data;
 
@@ -287,11 +343,12 @@ export default function Dashboard() {
 
     <main className="sc-main">
       {editing && <div className="edit-banner">
-        <LayoutGrid size={16} /><span><b>Tryb dostosowywania.</b> Przeciągnij widżety, zmień ich szerokość albo ukryj. Zmiany zapisują się od razu – tylko dla Ciebie.</span>
+        <LayoutGrid size={16} /><span><b>Tryb dostosowywania.</b> Przeciągnij widżet, żeby zmienić kolejność. Szerokość: ¼ ⅓ ½ ⅔ 1 albo uchwyt w prawym dolnym rogu (także wysokość). Zmiany zapisują się od razu – tylko dla Ciebie.</span>
         <div className="edit-banner-actions">
           <div className="add-widget-wrap"><button className="sc-chip" onClick={() => setAddOpen(v => !v)} disabled={!hidden.length}><Plus size={14} />Dodaj widżet{hidden.length ? ` (${hidden.length})` : ""}</button>
             {addOpen && <div className="add-widget-menu">{hidden.map(w => <button key={w.id} onClick={() => { patch(w.id, { visible: true }); setAddOpen(false); }}><strong>{WIDGETS[w.id as WidgetId].title}</strong><small>{WIDGETS[w.id as WidgetId].desc}</small></button>)}</div>}
           </div>
+          <span className="scale-pick" role="group" aria-label="Wielkość widżetów"><small>Wielkość:</small>{SCALES.map(n => <button key={n} className={scale === n ? "on" : ""} onClick={() => update({ ...layout, scale: n })}>{n}%</button>)}</span>
           <button className="sc-chip" onClick={() => { resetLayout.mutate(); setLayout(DEFAULT_LAYOUT); }}><RotateCcw size={14} />Przywróć domyślny</button>
           <button className="button primary small" onClick={() => { setEditing(false); setAddOpen(false); }}><Check size={14} />Gotowe</button>
         </div>
@@ -307,25 +364,29 @@ export default function Dashboard() {
         <span className="sc-data-note">{hasSales ? <>Dane sprzedaży: stan na <b>{fmtDay(s?.latestDay)}</b>{statusQuery.data?.lastSync ? ` · pobrano ${new Date(statusQuery.data.lastSync.at).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}` : ""}</> : "Brak danych sprzedaży"}<button className="sc-link-btn" onClick={() => { sync.mutate(); claimsQuery.refetch(); }} disabled={sync.isPending} title="Pobierz najnowsze dane z arkusza „Braki”"><RefreshCw size={14} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz teraz"}</button></span>
       </div>
 
-      <div className="sc-widgets">
+      <div className="sc-widgets" ref={gridRef}>
         {layout.widgets.filter(w => w.visible).map(w => {
           const meta = WIDGETS[w.id as WidgetId];
           const link = widgetLink[w.id as WidgetId];
-          return <section key={w.id} className={`sc-widget ${w.wide ? "sc-widget-wide" : ""} ${editing ? "editable" : ""}`}
-            draggable={editing} onDragStart={() => { dragId.current = w.id; }} onDragOver={e => { if (editing) e.preventDefault(); }} onDrop={() => drop(w.id)}>
-            <header>
+          const want = colsOf(w);
+          // Węższy ekran: małe widżety rosną do połowy, większe do całej szerokości; telefon – zawsze cała szerokość.
+          const span = gridW < 640 ? 12 : gridW < 1000 ? (want <= 6 ? 6 : 12) : want;
+          return <WidgetTile key={w.id} cfg={w} span={span} editing={editing} scale={scale} gridRef={gridRef}
+            onResize={(cols, h) => patch(w.id, { cols, wide: cols >= 8, h })} onDragStart={() => { dragId.current = w.id; }} onDrop={() => drop(w.id)}
+            header={<header>
               <h3>{editing && <GripVertical size={15} className="grip" />}{meta.title}</h3>
               {editing ? <div className="widget-tools">
                 <button onClick={() => move(w.id, -1)} title="W górę / w lewo" aria-label="Przesuń wcześniej"><ArrowUp size={14} /></button>
                 <button onClick={() => move(w.id, 1)} title="W dół / w prawo" aria-label="Przesuń dalej"><ArrowDown size={14} /></button>
-                <button onClick={() => patch(w.id, { wide: !w.wide })} title={w.wide ? "Węższy" : "Szerszy"} aria-label="Zmień szerokość">{w.wide ? <Minimize2 size={14} /> : <Maximize2 size={14} />}</button>
+                <span className="w-width" role="group" aria-label="Szerokość">{WIDTHS.map(([n, l]) => <button key={n} className={want === n ? "on" : ""} onClick={() => patch(w.id, { cols: n, wide: n >= 8 })} title={`Szerokość: ${l === "1" ? "cała" : l}`}>{l}</button>)}</span>
+                {w.h ? <button onClick={() => patch(w.id, { h: null })} title="Wysokość automatyczna (dopasuj do treści)" aria-label="Wysokość automatyczna"><Minimize2 size={14} /></button> : null}
                 <button onClick={() => patch(w.id, { visible: false })} title="Ukryj" aria-label="Ukryj widżet"><EyeOff size={14} /></button>
               </div> : link && <Link href={link[0]} className="sc-widget-link">{link[1]} <ArrowRight size={13} /></Link>}
-            </header>
+            </header>}>
             {widgetBody(w.id as WidgetId, w.config)}
-          </section>;
+          </WidgetTile>;
         })}
-        {editing && hidden.length > 0 && <button className="sc-widget add-tile" onClick={() => setAddOpen(true)}><Eye size={18} /><span>Ukryte widżety: {hidden.map(w => WIDGETS[w.id as WidgetId].title).join(", ")}</span><small>Kliknij „Dodaj widżet”, żeby przywrócić</small></button>}
+        {editing && hidden.length > 0 && <button className="sc-widget add-tile" style={{ gridColumn: "span 4", gridRowEnd: "span 50" }} onClick={() => setAddOpen(true)}><Eye size={18} /><span>Ukryte widżety: {hidden.map(w => WIDGETS[w.id as WidgetId].title).join(", ")}</span><small>Kliknij „Dodaj widżet”, żeby przywrócić</small></button>}
       </div>
     {drawerEan && <SalesDrawerByEan ean={drawerEan} onClose={() => setDrawerEan(null)} />}
     </main>
