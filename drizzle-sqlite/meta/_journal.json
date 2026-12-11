@@ -92,6 +92,13 @@
       "when": 1796976484675,
       "tag": "0012_terminy",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1796980297800,
+      "tag": "0013_kontrole_terminow",
+      "breakpoints": true
     }
   ]
 }

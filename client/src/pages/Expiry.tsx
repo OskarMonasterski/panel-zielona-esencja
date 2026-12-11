@@ -7,13 +7,14 @@ import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { Skeleton } from "@/components/Skeleton";
 import { SignedAs, useRequireName } from "@/pages/orders/shared";
-import { CalendarClock, Check, ClipboardCheck, ExternalLink, Info, MessageSquareText, PackagePlus, RefreshCw, ScanBarcode, Search, Settings2, Undo2, Upload } from "lucide-react";
+import { ChecksTab } from "@/pages/ExpiryCheck";
+import { CalendarClock, Check, ClipboardCheck, ExternalLink, Info, ListChecks, MessageSquareText, PackagePlus, RefreshCw, ScanBarcode, Search, Settings2, Undo2, Upload } from "lucide-react";
 import { EXPIRY_ORDER, EXPIRY_STATUS, daysLeft, daysText, expiryStatus, formatDateTyping, parseExpiry, plDate, type ExpiryStatus } from "@shared/expiry";
 
 type Out = inferRouterOutputs<AppRouter>["batches"];
 type Batch = Out["list"]["batches"][number];
 type Product = { ean: string; namePl: string; outside?: boolean };
-type Tab = "przyjecie" | "kontrola" | "raport" | "import";
+type Tab = "przyjecie" | "lista" | "kontrole" | "raport" | "import";
 
 const fmt = (n: number) => n.toLocaleString("pl-PL");
 const fmtQty = (n: number | null) => (n == null ? "—" : `${fmt(n)} szt.`);
@@ -37,13 +38,14 @@ export default function Expiry() {
 
   useEffect(() => {
     const s = new URLSearchParams(search);
-    const t = s.get("tab") as Tab | null; if (t && ["przyjecie", "kontrola", "raport", "import"].includes(t)) setTab(t);
-    const f = s.get("status") as ExpiryStatus | null; if (f && f in EXPIRY_STATUS) { setStatusFilter(f); setTab("kontrola"); }
+    const t = (s.get("tab") === "kontrola" ? "kontrole" : s.get("tab")) as Tab | null; if (t && ["przyjecie", "lista", "kontrole", "raport", "import"].includes(t)) setTab(t);
+    const f = s.get("status") as ExpiryStatus | null; if (f && f in EXPIRY_STATUS) { setStatusFilter(f); setTab("lista"); }
   }, [search]);
-  useEffect(() => { if (!canEdit && (tab === "przyjecie" || tab === "import")) setTab("kontrola"); }, [canEdit, tab]);
+  useEffect(() => { if (!canEdit && (tab === "przyjecie" || tab === "import")) setTab("lista"); }, [canEdit, tab]);
 
   const sum = list.data?.summary;
-  const ctl = list.data?.control;
+  const overview = trpc.expiryChecks.overview.useQuery(undefined, { staleTime: 20_000 });
+  const openCheck = overview.data?.open;
   return <main className="sales-page expiry-page">
     <header className="sales-head">
       <div><h1>Terminy ważności</h1><SheetLine /></div>
@@ -53,7 +55,7 @@ export default function Expiry() {
     {!canEdit && <div className="exp-readonly"><Info size={15} />Podgląd: terminy wpisuje i poprawia Magazyn albo Biuro. Twoja rola („{role}”) widzi listę i raport.</div>}
 
     <div className="exp-tiles">
-      {EXPIRY_ORDER.map(k => <button key={k} className={`exp-tile s-${k} ${statusFilter === k && tab === "kontrola" ? "on" : ""}`} onClick={() => { setStatusFilter(k); setTab("kontrola"); }}>
+      {EXPIRY_ORDER.map(k => <button key={k} className={`exp-tile s-${k} ${statusFilter === k && tab === "lista" ? "on" : ""}`} onClick={() => { setStatusFilter(k); setTab("lista"); }}>
         <i />
         <span>{EXPIRY_STATUS[k].label}</span>
         <b>{sum ? sum[k].batches : "–"}</b>
@@ -63,14 +65,16 @@ export default function Expiry() {
 
     <div className="seg pm-tabs" role="tablist">
       {canEdit && <button className={tab === "przyjecie" ? "on" : ""} onClick={() => setTab("przyjecie")}><ScanBarcode size={14} />Przyjęcie</button>}
-      <button className={tab === "kontrola" ? "on" : ""} onClick={() => setTab("kontrola")}><ClipboardCheck size={14} />Kontrola miesięczna{ctl && ctl.total > 0 && <em className="exp-tab-count">{ctl.checked}/{ctl.total}</em>}</button>
+      <button className={tab === "lista" ? "on" : ""} onClick={() => setTab("lista")}><ListChecks size={14} />Lista partii{list.data && <em className="exp-tab-count">{list.data.batches.length}</em>}</button>
+      <button className={tab === "kontrole" ? "on" : ""} onClick={() => setTab("kontrole")}><ClipboardCheck size={14} />Kontrole{openCheck && <em className="exp-tab-count open">w toku {openCheck.summary.checked}/{openCheck.summary.total}</em>}</button>
       <button className={tab === "raport" ? "on" : ""} onClick={() => setTab("raport")}><CalendarClock size={14} />Raport</button>
       {canEdit && <button className={tab === "import" ? "on" : ""} onClick={() => setTab("import")}><Upload size={14} />Wklej listę</button>}
     </div>
 
     {list.isLoading || !list.data ? <Skeleton /> : <>
       {tab === "przyjecie" && canEdit && <Intake batches={list.data.batches} catalog={catalog.data ?? []} today={list.data.today} />}
-      {tab === "kontrola" && <Control batches={list.data.batches} control={list.data.control} canEdit={canEdit} status={statusFilter} setStatus={setStatusFilter} />}
+      {tab === "lista" && <Control batches={list.data.batches} canEdit={canEdit} status={statusFilter} setStatus={setStatusFilter} />}
+      {tab === "kontrole" && <ChecksTab canEdit={canEdit} />}
       {tab === "raport" && <Report batches={list.data.batches} today={list.data.today} />}
       {tab === "import" && canEdit && <Import />}
     </>}
@@ -183,15 +187,14 @@ function Intake({ batches, catalog, today }: { batches: Batch[]; catalog: Produc
   </>;
 }
 
-/* ---------- Kontrola miesięczna ---------- */
-function Control({ batches, control, canEdit, status, setStatus }: { batches: Batch[]; control: Out["list"]["control"]; canEdit: boolean; status: ExpiryStatus | ""; setStatus: (s: ExpiryStatus | "") => void }) {
+/* ---------- Lista partii (przegląd i poprawki na bieżąco; comiesięczne sprawdzenie robi się w „Kontrole”) ---------- */
+function Control({ batches, canEdit, status, setStatus }: { batches: Batch[]; canEdit: boolean; status: ExpiryStatus | ""; setStatus: (s: ExpiryStatus | "") => void }) {
   const [q, setQ] = useState("");
   const [onlyUnchecked, setOnlyUnchecked] = useState(false);
   const rows = useMemo(() => {
     const s = q.trim().toLocaleLowerCase("pl-PL");
     return batches.filter(b => (!s || b.ean.includes(s) || b.name.toLocaleLowerCase("pl-PL").includes(s) || (b.note ?? "").toLocaleLowerCase("pl-PL").includes(s)) && (!status || b.status === status) && (!onlyUnchecked || !b.checkedNow));
   }, [batches, q, status, onlyUnchecked]);
-  const pct = control.total ? Math.round((control.checked / control.total) * 100) : 0;
   const tableRef = useRef<HTMLTableSectionElement>(null);
   const focusQty = (id?: number) => setTimeout(() => { const el = id ? tableRef.current?.querySelector<HTMLInputElement>(`tr[data-id="${id}"] .qty-input`) : tableRef.current?.querySelector<HTMLInputElement>(".qty-input"); el?.focus(); el?.select(); }, 30);
 
@@ -199,10 +202,10 @@ function Control({ batches, control, canEdit, status, setStatus }: { batches: Ba
     <div className="sales-filters">
       <div className="sales-search"><Search size={15} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Zeskanuj EAN, wpisz nazwę albo słowo z uwag…" onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); focusQty(); } }} /></div>
       <select value={status} onChange={e => setStatus(e.target.value as ExpiryStatus | "")}><option value="">Wszystkie terminy</option>{EXPIRY_ORDER.map(k => <option key={k} value={k}>{EXPIRY_STATUS[k].label}</option>)}</select>
-      <label className="exp-check"><input type="checkbox" checked={onlyUnchecked} onChange={e => setOnlyUnchecked(e.target.checked)} />tylko niesprawdzone w tym miesiącu</label>
+      <label className="exp-check"><input type="checkbox" checked={onlyUnchecked} onChange={e => setOnlyUnchecked(e.target.checked)} />niesprawdzane w tym miesiącu</label>
     </div>
     <section className="sc-widget">
-      <div className="exp-progress"><div><b>Sprawdzone w tym miesiącu: {control.checked} z {control.total}</b><span className="sc-muted small">{canEdit ? "„OK” albo Enter w ilości = sprawdzone dziś. Ilość 0 albo „Zeszło” usuwa partię z listy. Kliknij datę lub uwagę, żeby poprawić." : "Postęp comiesięcznej kontroli magazynu."}</span></div><span className="exp-bar"><i style={{ width: `${pct}%` }} /></span></div>
+      <p className="exp-note small exp-list-help">{canEdit ? <>Wszystkie partie z terminami. Poprawiasz na bieżąco: ilość (Enter), datę i uwagę – kliknięciem. „Zeszło” albo ilość 0 usuwa partię. Comiesięczne sprawdzenie całej listy robisz w zakładce <b>Kontrole</b>.</> : "Wszystkie partie z terminami, od najkrótszego."}</p>
       {rows.length ? <div className="table-scroll"><table className="sales-table exp-table">
         <thead><tr><th>Termin</th><th>Produkt</th><th>Data ważności</th><th className="num">Ilość szt.</th><th>Uwagi</th><th>Ostatnia kontrola</th>{canEdit && <th />}</tr></thead>
         <tbody ref={tableRef}>{rows.map((b, i) => <ControlRow key={b.id} b={b} canEdit={canEdit} onNext={() => focusQty(rows[i + 1]?.id)} />)}</tbody>
@@ -261,7 +264,7 @@ function ControlRow({ b, canEdit, onNext }: { b: Batch; canEdit: boolean; onNext
       : <span className="small">{b.note ?? ""}</span>}</td>
     <td className="small nowrap">{b.checkedDay ? <>{b.checkedNow && <Check size={12} className="ok-ico" />}{plDate(b.checkedDay)}{b.checkedBy && <span className="exp-who"> · {b.checkedBy}</span>}</> : <span className="sc-muted">—</span>}</td>
     {canEdit && <td><div className="exp-actions">
-      <button className="sc-chip" disabled={setQty.isPending} onClick={confirm} title="Sprawdzone dziś"><Check size={13} />{dirty ? "Zapisz" : "OK"}</button>
+      {dirty && <button className="sc-chip" disabled={setQty.isPending} onClick={confirm} title="Zapisz ilość"><Check size={13} />Zapisz</button>}
       <button className="sc-chip danger" disabled={remove.isPending} onClick={() => { const who = requireName(); if (who) remove.mutate({ id: b.id, who }); }} title="Partia zeszła – usuń z listy">Zeszło</button>
     </div></td>}
   </tr>;
@@ -359,7 +362,7 @@ function Import() {
       <div className="exp-ready"><Check size={13} /><span>Nowe partie: <b>{check.added}</b>{check.notes ? <> · uwagi do uzupełnienia: <b>{check.notes}</b></> : null}</span></div>
       {(check.existing > 0 || check.noDate > 0 || check.skippedDismissed > 0) && <div className="exp-note small">Pominięte: {[check.existing && `${check.existing} już w panelu`, check.noDate && `${check.noDate} bez daty („-”)`, check.skippedDismissed && `${check.skippedDismissed} oznaczonych wcześniej „Zeszło”`].filter(Boolean).join(", ")}.</div>}
       {check.outside.length > 0 && <div className="exp-note small"><b>{check.outside.length}</b> z EAN spoza Menedżera produktów – zapiszą się z samym EAN{check.outside.some(o => o.name) ? " i nazwą z arkusza" : ""}: {check.outside.slice(0, 8).map(o => o.ean).join(", ")}{check.outside.length > 8 ? "…" : ""}</div>}
-      {check.past > 0 && <div className="warn-box">W tym <b>{check.past}</b> {check.past === 1 ? "partia jest" : "partii jest"} już po terminie – po wczytaniu sprawdź je w „Kontrola miesięczna” (np. jeśli RW jest zrobione, kliknij „Zeszło”).</div>}
+      {check.past > 0 && <div className="warn-box">W tym <b>{check.past}</b> {check.past === 1 ? "partia jest" : "partii jest"} już po terminie – po wczytaniu sprawdź je w „Lista partii” (np. jeśli RW jest zrobione, kliknij „Zeszło”).</div>}
       {check.problems.length > 0 && <div className="warn-box"><b>Wiersze do poprawy ({check.problems.length})</b><ul>{check.problems.slice(0, 15).map(p => <li key={p.line}>wiersz {p.line}: {p.reason} <small>({p.text})</small></li>)}</ul></div>}
     </div>}
     <p className="exp-note small"><Undo2 size={12} className="ok-ico" />Wczytane partie nie liczą się jako kontrola – pierwszą kontrolę robi magazyn w panelu. Partię dodaną przez pomyłkę usuniesz przyciskiem „Zeszło”.</p>

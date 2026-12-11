@@ -15,8 +15,8 @@ const fmtDay = (day?: string | null) => day ? new Date(`${day}T00:00:00`).toLoca
 const daysTxt = (d: number | null) => d == null ? "—" : d === 1 ? "1 dzień" : `${d} dni`;
 
 /* ---------- Katalog widżetów i kafelków (nowe elementy dopisujemy tutaj) ---------- */
-type WidgetId = "trend" | "risk" | "topA" | "toShip" | "toOrder" | "movers" | "claims" | "orders" | "deadlines" | "rawShortage" | "supply" | "warehouse" | "problems" | "blockedRem" | "myTodos" | "recent" | "zeroFba" | "months" | "expiry";
-const EXTRA_WIDGETS = ["orders", "deadlines", "rawShortage", "supply", "warehouse", "problems", "blockedRem", "recent", "zeroFba", "months", "expiry"];
+type WidgetId = "trend" | "risk" | "topA" | "toShip" | "toOrder" | "movers" | "claims" | "orders" | "deadlines" | "rawShortage" | "supply" | "warehouse" | "problems" | "blockedRem" | "myTodos" | "recent" | "zeroFba" | "months" | "expiry" | "expiryChecks" | "expiryNotes";
+const EXTRA_WIDGETS = ["orders", "deadlines", "rawShortage", "supply", "warehouse", "problems", "blockedRem", "recent", "zeroFba", "months", "expiry", "expiryChecks", "expiryNotes"];
 const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> = {
   trend: { title: "Trend sprzedaży", desc: "Kategoria A łącznie albo wybrany produkt", wide: true },
   risk: { title: "Ryzyko braków – kat. A", desc: "Produkty A z kończącym się zapasem", wide: false },
@@ -36,7 +36,9 @@ const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> 
   recent: { title: "Ostatnie zmiany", desc: "Kto co zmienił w produktach i zamówieniach", wide: false },
   zeroFba: { title: "Zero na FBA", desc: "Sprzedające się produkty bez stanu na Amazonie", wide: false },
   months: { title: "Porównanie miesięcy", desc: "Sprzedaż miesięczna FBA/FBM i zmiana m/m", wide: true },
-  expiry: { title: "Terminy ważności", desc: "Po terminie i kończące się w 30 dni + postęp kontroli", wide: false },
+  expiry: { title: "Terminy ważności", desc: "Po terminie i kończące się w 30 dni", wide: false },
+  expiryChecks: { title: "Kontrola terminów", desc: "Kontrola w toku albo ostatnia zakończona", wide: false },
+  expiryNotes: { title: "Terminy z uwagami", desc: "Partie z uwagą (promocja, RW…) od najkrótszego terminu", wide: false },
 };
 type KpiId = "total" | "fba" | "fbm" | "catA" | "toShip" | "toOrder" | "claims";
 const KPIS: Record<KpiId, string> = { total: "Sprzedaż 30 dni", fba: "Sprzedaż FBA", fbm: "Sprzedaż FBM", catA: "Kategoria A", toShip: "Wysłać na FBA", toOrder: "Zamówić do magazynu", claims: "Reklamacje" };
@@ -48,15 +50,14 @@ const DEFAULT_LAYOUT: Layout = {
     { id: "topA", visible: true, wide: true }, { id: "toShip", visible: true, wide: false },
     { id: "orders", visible: true, wide: true }, { id: "toOrder", visible: true, wide: false },
     { id: "problems", visible: true, wide: false }, { id: "warehouse", visible: true, wide: false },
-    { id: "expiry", visible: true, wide: false },
     { id: "movers", visible: false, wide: false }, { id: "claims", visible: false, wide: false },
-    ...["deadlines", "rawShortage", "supply", "blockedRem", "myTodos", "recent", "zeroFba", "months"].map(id => ({ id, visible: false, wide: id === "months" })),
+    ...["deadlines", "rawShortage", "supply", "blockedRem", "myTodos", "recent", "zeroFba", "months", "expiry", "expiryChecks", "expiryNotes"].map(id => ({ id, visible: false, wide: id === "months" })),
   ],
   kpis: ["total", "fba", "fbm", "catA", "toShip", "toOrder"],
   actions: { open: true, sales: true, claims: false, todos: true },
 };
 /** Nowe widżety, które mają się pokazać od razu także w zapisanych układach. */
-const SHOW_WHEN_NEW = ["expiry"];
+const SHOW_WHEN_NEW: string[] = [];
 /** Uzupełnia zapisany układ o widżety dodane w nowszych wersjach (pojawiają się ukryte, do włączenia). */
 function normalizeLayout(saved: Layout | null | undefined): Layout {
   if (!saved) return DEFAULT_LAYOUT;
@@ -277,6 +278,7 @@ export default function Dashboard() {
           { title: "Przypomnienia o produktach", count: x.reminders.filter(r => r.overdue).length, note: "na dziś lub zaległe", level: x.reminders.some(r => r.overdue) ? "medium" : "", href: "/produkty" },
           { title: "Towar po terminie ważności", count: x.expiry.summary.exp.batches, note: "partii – do decyzji", level: "high", href: "/terminy?status=exp" },
           { title: "Termin ważności w 7 dni", count: x.expiry.summary.d7.batches, note: "partii", level: "medium", href: "/terminy?status=d7" },
+          { title: x.expiry.checks.open ? "Kontrola terminów w toku" : `Kontrola terminów za ${new Date(`${x.expiry.checks.month}-01T00:00:00`).toLocaleDateString("pl-PL", { month: "long" })}`, count: x.expiry.checks.open ? x.expiry.checks.open.total - x.expiry.checks.open.checked : x.expiry.checks.reminder ? 1 : 0, note: x.expiry.checks.open ? `do sprawdzenia z ${x.expiry.checks.open.total}` : "kontrola do zrobienia", level: x.expiry.checks.reminder ? "medium" : "", href: x.expiry.checks.open ? `/terminy/kontrola/${x.expiry.checks.open.id}` : "/terminy?tab=kontrole" },
         ].filter(a => a.count > 0) : [];
           return auto.length ? <div className="sc-action-group"><div className="sc-action-group-title">Zamówienia i produkty</div><ul className="sc-action-list">{auto.map(a => <li key={a.title}><Link href={a.href} className="sc-action"><span className="sc-action-title">{a.title}{a.level === "high" && <em className="sc-level high">PILNE</em>}{a.level === "medium" && <em className="sc-level medium">ŚREDNIE</em>}</span><span className="sc-action-note"><b>{a.count}</b> {a.note}</span></Link></li>)}</ul></div> : null; })()}
         {!actionGroups.length && !layout.actions.todos && <div className="sc-muted small">Wszystkie sekcje są wyłączone – włącz je w trybie „Dostosuj”.</div>}

@@ -392,3 +392,39 @@ export const batchEvents = sqliteTable("batchEvents", {
   at: ts("at").$defaultFn(() => new Date()),
 });
 export type BatchRow = typeof batches.$inferSelect;
+
+/** Kontrola terminów (np. „Kontrola – grudzień 2026”): lista partii do sprawdzenia, zakończona zostaje w historii. */
+export const expiryChecks = sqliteTable("expiryChecks", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  /** Miesiąc kontroli, RRRR-MM. */
+  month: text("month").notNull(),
+  title: text("title").notNull(),
+  status: text("status", { enum: ["w_toku", "zakonczona"] }).notNull().default("w_toku"),
+  createdBy: text("createdBy"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+  finishedBy: text("finishedBy"),
+  finishedAt: ts("finishedAt"),
+  /** Podsumowanie zapisane przy zakończeniu (JSON). */
+  summary: text("summary"),
+});
+/** Pozycja kontroli = partia w chwili utworzenia listy (+ partie dopisane w trakcie). */
+export const expiryCheckItems = sqliteTable("expiryCheckItems", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  checkId: integer("checkId").notNull(),
+  batchId: integer("batchId"),
+  ean: text("ean").notNull(),
+  name: text("name"),
+  expDate: text("expDate").notNull(),
+  qtyBefore: integer("qtyBefore"),
+  /** Wynik: ok / korekta / zeszlo / nowa_data / dodano; pusty = jeszcze nie sprawdzone. */
+  result: text("result"),
+  qtyAfter: integer("qtyAfter"),
+  newDate: text("newDate"),
+  /** Uwaga partii z chwili sprawdzenia (żeby „Cofnij” przy „Zeszło” przywróciło ją razem z uwagą). */
+  note: text("note"),
+  who: text("who"),
+  at: ts("at"),
+  position: integer("position").notNull().default(0),
+});
+export type ExpiryCheckRow = typeof expiryChecks.$inferSelect;
+export type ExpiryCheckItemRow = typeof expiryCheckItems.$inferSelect;

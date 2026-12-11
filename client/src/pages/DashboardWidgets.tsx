@@ -40,12 +40,23 @@ export function ExtraWidget({ id, x }: { id: string; x: Extra | undefined }) {
       <MonthlySalesChart rows={x.months.map(m => ({ month: m.month, fba: m.fba, fbm: m.fbm }))} height={170} />
       {x.months.every(m => m.lastYear == null) && <p className="sc-muted small">Porównanie z tym samym miesiącem rok temu pojawi się po imporcie danych z Sellasist.</p>}
     </>;
-    case "expiry": { const e = x.expiry; const pct = e.control.total ? Math.round((e.control.checked / e.control.total) * 100) : 0;
+    case "expiry": { const e = x.expiry;
       return !e.control.total ? <Empty><Link href="/terminy" className="sc-table-link plain">Nie ma jeszcze partii – dodaj w „Terminy ważności”</Link></Empty> : <>
         <div className="w-exp-sum">{(["exp", "d7", "d30"] as const).map(k => <Link key={k} href={`/terminy?status=${k}`} className={`w-exp-box s-${k}`}><b>{e.summary[k].batches}</b><span>{k === "exp" ? "po terminie" : k === "d7" ? "do 7 dni" : "8–30 dni"}</span></Link>)}</div>
-        {e.soon.length > 0 ? <table className="sc-table compact"><thead><tr><th>Produkt</th><th>Termin</th><th className="num">Szt.</th></tr></thead><tbody>{e.soon.map(b => <tr key={b.id}><td><Link href={`/terminy?status=${b.status}`} className="sc-table-link plain">{b.name}</Link></td><td className="nowrap"><ExpiryPill status={b.status} days={b.days} /> <small className="prod-ean">{plDate(b.expDate)}</small></td><td className="num">{b.qty == null ? "—" : fmt(b.qty)}</td></tr>)}</tbody></table> : <Empty>Nic nie kończy się w 30 dni</Empty>}
-        <div className="w-exp-ctl"><span>Kontrola w tym miesiącu: <b>{e.control.checked} / {e.control.total}</b></span><span className="exp-bar"><i style={{ width: `${pct}%` }} /></span></div>
+        {e.soon.length > 0 ? <table className="sc-table compact w-exp-table"><thead><tr><th>Produkt</th><th>Termin</th><th className="num">Szt.</th></tr></thead><tbody>{e.soon.map(b => <tr key={b.id}><td><Link href={`/terminy?status=${b.status}`} className="sc-table-link plain">{b.name}</Link></td><td className="nowrap"><ExpiryPill status={b.status} days={b.days} /> <small className="prod-ean">{plDate(b.expDate)}</small></td><td className="num">{b.qty == null ? "—" : fmt(b.qty)}</td></tr>)}</tbody></table> : <Empty>Nic nie kończy się w 30 dni</Empty>}
       </>; }
+    case "expiryChecks": { const c = x.expiry.checks;
+      return c.open ? <div className="w-chk">
+        <div className="w-chk-title"><span className="ship-status st-prog">W toku</span><Link href={`/terminy/kontrola/${c.open.id}`} className="sc-table-link plain"><b>{c.open.title}</b></Link></div>
+        <div className="chk-progress"><span className="exp-bar"><i style={{ width: `${c.open.total ? Math.round(c.open.checked / c.open.total * 100) : 0}%` }} /></span><b>{c.open.checked} / {c.open.total}</b></div>
+        <small className="prod-ean">założył(a) {c.open.createdBy ?? "—"}</small>
+      </div> : <div className="w-chk">
+        {c.lastDone ? <><div className="w-chk-title"><span className="ship-status st-done">Zakończona</span><Link href={`/terminy/kontrola/${c.lastDone.id}`} className="sc-table-link plain"><b>{c.lastDone.title}</b></Link></div>
+          <small className="prod-ean">{c.lastDone.finishedBy ?? "—"} · {c.lastDone.finishedAt ? new Date(c.lastDone.finishedAt).toLocaleDateString("pl-PL") : ""} · sprawdzone {c.lastDone.summary.checked}/{c.lastDone.summary.total}{c.lastDone.summary.zeszlo ? ` · zeszło ${c.lastDone.summary.zeszlo}` : ""}</small></> : <Empty>Jeszcze nie było kontroli</Empty>}
+        {c.reminder && <Link href="/terminy?tab=kontrole" className="w-chk-remind"><AlarmClock size={13} />Kontrola za ten miesiąc jeszcze niezrobiona</Link>}
+      </div>; }
+    case "expiryNotes": { const n = x.expiry.withNotes;
+      return !n.length ? <Empty>Żadna partia nie ma uwag</Empty> : <ul className="w-list w-exp-notes">{n.map(b => <li key={b.id}><ExpiryPill status={b.status} days={b.days} /><div><Link href={`/terminy?status=${b.status}`} className="sc-table-link plain">{b.name}</Link><small>{plDate(b.expDate)} · {b.note}</small></div></li>)}</ul>; }
     default: return null;
   }
 }

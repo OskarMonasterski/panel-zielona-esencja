@@ -836,3 +836,9 @@ html.dark .exp-note-btn { color: #c9d8cd; } html.dark .exp-note-btn:hover { back
 html.dark .exp-action, html.dark .exp-note-col { color: #9db3a3; }
 html.dark .exp-prod.outside { background: #2a2310; } html.dark .exp-outside { background: #45390c; color: #ecd27a; } html.dark .exp-hits .exp-hit-new { background: #1a2b1f; }
 @media (max-width: 700px) { html.dark .exp-table tbody tr { border-bottom-color: #26392d; } html.dark .sc-kpi:nth-child(even), html.dark .sc-kpi:nth-child(n+3) { border-color: #26392d; } }
+html.dark .chk-head h2 { color: #e4f3e0; } html.dark .chk-progress { color: #c9d8cd; }
+html.dark .r-ok { background: #26471a; color: #99e09d; } html.dark .r-fix { background: #162e4b; color: #9ab6e0; } html.dark .r-gone { background: #4b1c16; color: #f0a49c; }
+html.dark .r-new { background: #2f2445; color: #c3a8ec; } html.dark .r-none { background: #1f2c24; color: #9db3a3; }
+html.dark .chk-bulk { background: #132017; border-color: #26392d; } html.dark .chk-bulk .exp-check { background: #142019; }
+html.dark .chk-dialog p { color: #c9d8cd; } html.dark .exp-tab-count.open { background: #45390c; color: #ecd27a; }
+html.dark .w-chk-remind { background: #4a2c0c; color: #f2b56b; } html.dark .w-exp-notes small { color: #9db3a3; }

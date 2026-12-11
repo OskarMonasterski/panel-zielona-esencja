@@ -7,6 +7,8 @@ import { getDb } from "./db";
 import { roleFrom, type Role } from "./products";
 import { computeOrders, orderSummaryFor } from "./orders";
 import { listBatches } from "./batches";
+import { checksOverview } from "./expiryChecks";
+import { needsReminder } from "./expiryChecksLogic";
 
 async function db() {
   const d = await getDb();
@@ -180,8 +182,14 @@ export const dashboardExtraRouter = router({
 
     // Terminy ważności: co po terminie i co kończy się w 30 dni + postęp kontroli miesięcznej
     const bl = await listBatches();
+    const ov = await checksOverview();
     const expiry = {
       summary: bl.summary, control: bl.control,
+      checks: { open: ov.open ? { id: ov.open.id, title: ov.open.title, checked: ov.open.summary.checked, total: ov.open.summary.total, createdBy: ov.open.createdBy } : null,
+        lastDone: ov.lastDone ? { id: ov.lastDone.id, title: ov.lastDone.title, finishedAt: ov.lastDone.finishedAt, finishedBy: ov.lastDone.finishedBy, summary: ov.lastDone.summary } : null,
+        reminder: needsReminder(ov.dayOfMonth, !!ov.doneThisMonth), month: ov.month },
+      outside: bl.batches.filter(b => !b.inCatalog).length,
+      withNotes: bl.batches.filter(b => b.note).slice(0, 10).map(b => ({ id: b.id, name: b.name, expDate: b.expDate, days: b.days, status: b.status, note: b.note })),
       soon: bl.batches.filter(b => b.days <= 30).slice(0, 8).map(b => ({ id: b.id, name: b.name, expDate: b.expDate, qty: b.qty, note: b.note, days: b.days, status: b.status })),
     };
 

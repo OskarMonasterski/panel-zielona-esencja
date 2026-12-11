@@ -10,12 +10,12 @@ import { NOTE_MAX, joinNotes, parseImportText, sheetValuesToText, spreadsheetIdF
 import { checkedThisMonth, daysLeft, expiryStatus, isoLocal, type ExpiryStatus } from "../shared/expiry";
 
 /** Terminy ważności (partie: EAN + data, ilość i uwagi nieobowiązkowe). Zmienia Magazyn i Biuro, reszta tylko podgląd. */
-const EDITORS: Role[] = ["biuro", "magazyn"];
+export const EDITORS: Role[] = ["biuro", "magazyn"];
 /** Arkusz „Daty ważności” (Oskar) – domyślne źródło do odświeżania. */
 export const DEFAULT_EXPIRY_SHEET = "1lwlSxnVHNEeFAuscofbxjFf1kcHmxrj_QfQjdH18HwA";
 const K = { sheet: "expiry.spreadsheetId", last: "expiry.lastSync", error: "expiry.lastError", dismissed: "expiry.dismissed" } as const;
 
-async function db() {
+export async function db() {
   const d = await getDb();
   if (!d) throw new Error("Baza danych jest niedostępna");
   return d;
@@ -28,7 +28,7 @@ async function setSetting(key: string, value: string) {
   const d = await db();
   await d.insert(appSettings).values({ key, value }).onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } });
 }
-function requireEditor(role: Role) {
+export function requireEditor(role: Role) {
   if (!EDITORS.includes(role)) throw new TRPCError({ code: "FORBIDDEN", message: `Terminy zmienia Magazyn albo Biuro – rola „${role}” ma tylko podgląd.` });
 }
 const whoReq = z.string().trim().min(1, "Wpisz swoje imię w „Podpisujesz się jako”").max(80);
@@ -37,21 +37,21 @@ const eanZ = z.string().trim().regex(/^\d{6,14}$/, "EAN to 6–14 cyfr");
 const qty = z.number().int().min(0).max(1_000_000);
 const qtyOpt = qty.nullable().optional();
 const note = z.string().trim().max(NOTE_MAX).nullable().optional();
-const addN = (a: number | null, b: number | null | undefined) => (a == null && b == null ? null : (a ?? 0) + (b ?? 0));
-const today = () => isoLocal(new Date());
-const keyOf = (ean: string, expDate: string) => `${ean}|${expDate}`;
+export const addN = (a: number | null, b: number | null | undefined) => (a == null && b == null ? null : (a ?? 0) + (b ?? 0));
+export const today = () => isoLocal(new Date());
+export const keyOf = (ean: string, expDate: string) => `${ean}|${expDate}`;
 
-async function logEvent(b: Pick<BatchRow, "id" | "ean" | "expDate">, kind: string, qtyBefore: number | null, qtyAfter: number | null, who: string, role: Role | "arkusz") {
+export async function logEvent(b: Pick<BatchRow, "id" | "ean" | "expDate">, kind: string, qtyBefore: number | null, qtyAfter: number | null, who: string, role: Role | "arkusz") {
   const d = await db();
   await d.insert(batchEvents).values({ batchId: b.id, ean: b.ean, expDate: b.expDate, kind, qtyBefore, qtyAfter, who, role });
 }
-async function getBatch(id: number) {
+export async function getBatch(id: number) {
   const d = await db();
   const b = (await d.select().from(batches).where(eq(batches.id, id)).limit(1))[0];
   if (!b) throw new TRPCError({ code: "NOT_FOUND", message: "Tej partii już nie ma – ktoś ją zmienił albo usunął. Odśwież listę." });
   return b;
 }
-async function findBatch(ean: string, expDate: string) {
+export async function findBatch(ean: string, expDate: string) {
   const d = await db();
   return (await d.select().from(batches).where(and(eq(batches.ean, ean), eq(batches.expDate, expDate))).limit(1))[0];
 }
@@ -60,7 +60,7 @@ async function findBatch(ean: string, expDate: string) {
 async function getDismissed(): Promise<Set<string>> {
   try { return new Set(JSON.parse((await getSetting(K.dismissed)) ?? "[]") as string[]); } catch { return new Set(); }
 }
-async function setDismissed(key: string, on: boolean) {
+export async function setDismissed(key: string, on: boolean) {
   const s = await getDismissed();
   if (on) s.add(key); else s.delete(key);
   await setSetting(K.dismissed, JSON.stringify(Array.from(s).slice(-2000)));
@@ -68,7 +68,7 @@ async function setDismissed(key: string, on: boolean) {
 
 type AddOpts = { name?: string | null; note?: string | null; kind?: string; source?: "panel" | "arkusz"; markChecked?: boolean };
 /** Dodaje partię albo dopisuje do istniejącej (ten sam EAN + data = jedna partia). */
-async function addBatch(ean: string, expDate: string, n: number | null, who: string, role: Role | "arkusz", o: AddOpts = {}) {
+export async function addBatch(ean: string, expDate: string, n: number | null, who: string, role: Role | "arkusz", o: AddOpts = {}) {
   const d = await db();
   const checked = o.markChecked === false ? {} : { checkedAt: new Date(), checkedBy: who };
   const ex = await findBatch(ean, expDate);
@@ -81,6 +81,25 @@ async function addBatch(ean: string, expDate: string, n: number | null, who: str
   const [row] = await d.insert(batches).values({ ean, expDate, qty: n, name: o.name || null, note: o.note || null, source: o.source ?? "panel", ...checked, createdBy: who }).returning();
   await logEvent(row, o.kind ?? "dodano", null, n, who, role);
   return { id: row.id, merged: false, qty: n };
+}
+
+/** Zmiana daty partii; gdy partia z nową datą już jest – sztuki i uwagi się łączą. Zwraca id partii z nową datą. */
+export async function changeBatchDate(b: BatchRow, expDate: string, who: string, role: Role) {
+  const d = await db();
+  if (b.expDate === expDate) return { merged: false, id: b.id };
+  await setDismissed(keyOf(b.ean, b.expDate), true);
+  await setDismissed(keyOf(b.ean, expDate), false);
+  const other = await findBatch(b.ean, expDate);
+  if (other) {
+    const q = addN(other.qty, b.qty);
+    await d.update(batches).set({ qty: q, note: joinNotes([other.note, b.note]), checkedAt: new Date(), checkedBy: who }).where(eq(batches.id, other.id));
+    await d.delete(batches).where(eq(batches.id, b.id));
+    await logEvent(other, `połączono z ${b.expDate}`, other.qty, q, who, role);
+    return { merged: true, id: other.id };
+  }
+  await d.update(batches).set({ expDate, checkedAt: new Date(), checkedBy: who }).where(eq(batches.id, b.id));
+  await logEvent({ ...b, expDate }, `zmiana daty z ${b.expDate}`, b.qty, b.qty, who, role);
+  return { merged: false, id: b.id };
 }
 
 export type BatchView = Awaited<ReturnType<typeof listBatches>>["batches"][number];
@@ -208,21 +227,8 @@ export const batchesRouter = router({
   /** Poprawka pomyłki w dacie. Gdy taka partia już jest – łączą się. */
   setDate: protectedProcedure.input(z.object({ id: z.number().int().positive(), expDate: day, who: whoReq })).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireEditor(role);
-    const d = await db();
-    const b = await getBatch(input.id);
-    if (b.expDate === input.expDate) return { merged: false };
-    await setDismissed(keyOf(b.ean, b.expDate), true);
-    const other = await findBatch(b.ean, input.expDate);
-    if (other) {
-      const q = addN(other.qty, b.qty);
-      await d.update(batches).set({ qty: q, note: joinNotes([other.note, b.note]), checkedAt: new Date(), checkedBy: input.who }).where(eq(batches.id, other.id));
-      await d.delete(batches).where(eq(batches.id, b.id));
-      await logEvent(other, `połączono z ${b.expDate}`, other.qty, q, input.who, role);
-      return { merged: true };
-    }
-    await d.update(batches).set({ expDate: input.expDate, checkedAt: new Date(), checkedBy: input.who }).where(eq(batches.id, b.id));
-    await logEvent({ ...b, expDate: input.expDate }, `zmiana daty z ${b.expDate}`, b.qty, b.qty, input.who, role);
-    return { merged: false };
+    const r = await changeBatchDate(await getBatch(input.id), input.expDate, input.who, role);
+    return { merged: r.merged };
   }),
 
   remove: protectedProcedure.input(z.object({ id: z.number().int().positive(), who: whoReq })).mutation(async ({ ctx, input }) => {

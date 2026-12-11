@@ -1565,3 +1565,64 @@ html.dark .sc-empty { background: #121d15; border-color: #2f4a33; color: #b2c1b6
   .exp-actions { justify-content: flex-start; }
   .exp-actions .sc-chip { flex: 1; justify-content: center; min-height: 40px; }
 }
+
+/* Kontrole terminów */
+.exp-tab-count.open { background: #fff3d6; color: #8a5b0a; }
+.exp-list-help { margin: 0 0 10px; }
+.chk-current { margin-bottom: 14px; }
+.chk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.chk-head h2 { margin: 4px 0 2px; color: #003420; font: 700 19px 'Sora', sans-serif; letter-spacing: -.03em; }
+.chk-head p { margin: 0; }
+.chk-head .button { text-decoration: none; }
+.chk-progress { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: #3c5443; }
+.chk-progress .exp-bar { flex: 0 1 320px; }
+.chk-progress.big { margin-top: 0; font-size: 14px; } .chk-progress.big .exp-bar { flex-basis: 420px; height: 11px; }
+.chk-top { display: grid; gap: 10px; margin-bottom: 12px; }
+.chk-sum { display: flex; flex-wrap: wrap; gap: 6px; }
+.chk-sum span, .chk-result { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.r-ok { background: #dff1d8; color: #155e19; } .r-fix { background: #e2ebf7; color: #234f8a; } .r-gone { background: #fde4e1; color: #a1251b; }
+.r-new { background: #ece4f7; color: #5b3a8f; } .r-none { background: #eef2ec; color: #5d7564; }
+.chk-filters .seg { flex-wrap: wrap; }
+.chk-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid #cfe5c8; border-radius: 12px; background: #f4faf1; }
+.chk-bulk .exp-check { background: #fff; }
+.chk-table { min-width: 1120px; }
+.chk-table td.chk-sel { width: 36px; }
+.chk-table td.chk-sel input, .exp-check input { width: 18px; height: 18px; accent-color: #1A791F; }
+.chk-table tr.chk-gone td { opacity: .55; }
+.chk-table .exp-actions .sc-icon-btn { width: 34px; height: 34px; }
+.chk-list tbody tr { cursor: pointer; }
+.chk-dialog p { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: #3c5443; }
+.chk-dialog .chk-sum { margin-bottom: 12px; }
+.chk-add { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chk-add .exp-field.ean, .chk-add .exp-field.note, .chk-add .exp-field:nth-child(2) { grid-column: 1 / -1; }
+.danger-link { display: inline-flex; align-items: center; gap: 4px; color: #a1251b; }
+.chk-page .back-link { text-decoration: none; }
+@media (max-width: 700px) {
+  .chk-table { min-width: 0; }
+  .chk-table tbody tr { grid-template-columns: auto 1fr auto; }
+  .chk-table td.chk-sel { grid-column: 1; grid-row: 1; align-self: center; }
+  .chk-table td:nth-child(3) { grid-column: 2 / -1; order: -1; }
+  .chk-table td:nth-child(6), .chk-table td:nth-child(8) { grid-column: 1 / -1; }
+  .chk-bulk { position: sticky; bottom: 0; z-index: 5; box-shadow: 0 -6px 18px rgba(0,40,20,.08); }
+  .chk-bulk .button { flex: 1; justify-content: center; }
+  .chk-add { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .chk-table td:nth-child(2) { grid-column: auto; order: 0; }
+  .chk-table td:nth-child(5), .chk-table td:nth-child(7) { grid-column: auto; }
+}
+.w-chk { display: grid; gap: 8px; }
+.w-chk-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.w-chk .chk-progress { margin: 0; }
+.w-chk-remind { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 5px 10px; border-radius: 8px; background: #fff1d6; color: #9a5a00; font-size: 12px; font-weight: 700; text-decoration: none; }
+.w-exp-notes li { display: flex; align-items: flex-start; gap: 8px; }
+.w-exp-notes li > div { display: grid; gap: 2px; min-width: 0; }
+.w-exp-notes small { color: #5d7564; font-size: 11.5px; line-height: 1.35; }
+.chk-progress { flex-wrap: wrap; }
+.chk-progress-txt { white-space: nowrap; }
+.chk-lock { display: inline-flex; vertical-align: -1px; }
+@media (max-width: 700px) {
+  .chk-progress .exp-bar, .chk-progress.big .exp-bar { flex: 1 1 100%; }
+  .chk-bulk-hint { display: none; }
+  .chk-page .sales-head-actions { justify-content: flex-start; }
+}

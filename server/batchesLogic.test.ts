@@ -116,3 +116,17 @@ describe("terminy – odczyt z Google Sheets API", () => {
     expect(spreadsheetIdFrom(" abc123456789 ")).toBe("abc123456789");
   });
 });
+
+import { checkSummary, checkTitle, needsReminder } from "./expiryChecksLogic";
+describe("kontrole terminów", () => {
+  it("tytuł i podsumowanie", () => {
+    expect(checkTitle("2026-12")).toBe("Kontrola – grudzień 2026");
+    expect(checkTitle("2027-01", 2)).toBe("Kontrola – styczeń 2027 (2)");
+    expect(checkSummary(["ok", "ok", "zeszlo", null, "dodano", "korekta", "nowa_data"])).toEqual({ total: 7, checked: 6, ok: 2, korekta: 1, zeszlo: 1, nowa_data: 1, dodano: 1, niesprawdzone: 1 });
+  });
+  it("przypomnienie od 20. dnia, gdy nie ma zakończonej kontroli", () => {
+    expect(needsReminder(19, false)).toBe(false);
+    expect(needsReminder(20, false)).toBe(true);
+    expect(needsReminder(28, true)).toBe(false);
+  });
+});
