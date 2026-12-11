@@ -1,5 +1,5 @@
 PANEL OPERACYJNY ZIELONA ESENCJA – KOD ŹRÓDŁOWY
-Autor: Oskar · © Zielona Esencja – wszelkie prawa zastrzeżone.
+Autor: Oskar Monasterski · © Zielona Esencja – wszelkie prawa zastrzeżone.
 
 Zawartość: pełny kod panelu razem z historią zmian (folder .git).
 Bez: node_modules, bazy danych (data), plików zbudowanych (dist) – te odtwarza się poleceniami niżej.

@@ -198,12 +198,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       })}</nav>
       <div className="menu-section">ZESPÓŁ ONLINE · {online.length}</div>
       <div className="menu-team">{online.length ? online.map(m => <div key={m.id}><span className="presence-dot active" />{m.name || "Bez nazwy"}</div>) : <span>Nikt nie jest teraz zalogowany.</span>}</div>
-      <div className="menu-foot">© 2026 Zielona Esencja · autor: Oskar</div>
+      <div className="menu-foot">© 2026 Zielona Esencja · autor: Oskar Monasterski</div>
     </aside>
 
     <div className="app-content">{children}</div>
-    <footer className="app-footer" data-autor="Oskar">
-      <span>© {new Date().getFullYear()} Zielona Esencja</span><span className="dot">·</span><span>Panel stworzony przez <b>Oskara</b></span><span className="dot">·</span><span>Wszelkie prawa zastrzeżone – kopiowanie bez zgody zabronione</span>
+    <footer className="app-footer" data-autor="Oskar Monasterski">
+      <span>© {new Date().getFullYear()} Zielona Esencja</span><span className="dot">·</span><span>Panel stworzony przez <b>Oskara Monasterskiego</b></span><span className="dot">·</span><span>Wszelkie prawa zastrzeżone – kopiowanie bez zgody zabronione</span>
       <span className="sig" aria-hidden="true">{"\u200bZE-panel/OM\u200b"}</span>
     </footer>
     <div className="app-watermark" aria-hidden="true">Zielona Esencja</div>
