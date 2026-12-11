@@ -60,7 +60,7 @@ export function ChecksTab({ canEdit }: { canEdit: boolean }) {
     </section>
     <section className="sc-widget">
       <header><h3>Zakończone kontrole</h3><span className="sc-muted small">{done.length ? `${done.length}` : ""}</span></header>
-      {done.length ? <div className="table-scroll"><table className="sales-table chk-list">
+      {done.length ? <div className="table-scroll"><table className="sales-table chk-list m-cards">
         <thead><tr><th>Kontrola</th><th>Zakończył(a)</th><th>Kiedy</th><th className="num">Partie</th><th>Wynik</th></tr></thead>
         <tbody>{done.map(c => <tr key={c.id} tabIndex={0} onClick={() => navigate(`/terminy/kontrola/${c.id}`)} onKeyDown={e => { if (e.key === "Enter") navigate(`/terminy/kontrola/${c.id}`); }}>
           <td><b className="ord-link">{c.title}</b></td><td>{c.finishedBy ?? "—"}</td><td className="nowrap small">{when(c.finishedAt)}</td><td className="num">{c.summary.total}</td><td><SummaryChips s={c.summary} /></td>
@@ -147,7 +147,7 @@ export default function ExpiryCheckPage() {
       {rows.length ? <div className="table-scroll"><table className="sales-table exp-table chk-table">
         <thead><tr>{editable && <th />}<th>Termin</th><th>Produkt</th><th>Data ważności</th><th className="num">Ilość szt.</th><th>Uwagi</th><th>Wynik</th>{editable && <th />}</tr></thead>
         <tbody ref={tableRef}>{rows.map((it, i) => <CheckRow key={it.id} it={it} editable={editable} selected={sel.has(it.id)} onToggle={() => toggle(it.id)} onNext={() => focusNext(rows[i + 1]?.id)} onChanged={inv} />)}</tbody>
-      </table></div> : <div className="sc-empty"><ClipboardCheck size={20} /><span>{filter === "todo" ? (isOpen ? "Wszystko sprawdzone – możesz zakończyć kontrolę." : "Brak niesprawdzonych pozycji.") : "Brak pozycji dla tych filtrów."}</span>{filter === "todo" && editable && <button className="button primary small" onClick={() => setFinishOpen(true)}><Flag size={14} />Zakończ kontrolę</button>}</div>}
+      </table></div> : <div className="sc-empty"><ClipboardCheck size={20} /><span>{s.total === 0 ? "Ta kontrola nie ma pozycji – na liście terminów nie było partii. Dopisz partie z półki albo usuń kontrolę." : filter === "todo" ? (isOpen ? "Wszystko sprawdzone – możesz zakończyć kontrolę." : "Brak niesprawdzonych pozycji.") : "Brak pozycji dla tych filtrów."}</span>{filter === "todo" && editable && s.total > 0 && <button className="button primary small" onClick={() => setFinishOpen(true)}><Flag size={14} />Zakończ kontrolę</button>}</div>}
     </section>
     {editable && s.checked === 0 && <p className="exp-note small">Kontrola założona przez pomyłkę? <button className="link-btn danger-link" disabled={remove.isPending} onClick={() => remove.mutate({ id: checkId })}><Trash2 size={12} />Usuń tę pustą kontrolę</button></p>}
 

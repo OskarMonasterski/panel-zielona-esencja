@@ -109,7 +109,7 @@ function DayPanel({ day, ships, isBiuro, onNew, busy }: { day: Out["week"]["days
 
 function ShipTable({ ships, showDate }: { ships: ShipSum[]; showDate?: boolean }) {
   const [, navigate] = useLocation();
-  return <table className="sales-table ship-list">
+  return <table className="sales-table ship-list m-cards">
     <thead><tr>{showDate && <th>Wyjazd</th>}<th>Wysyłka</th><th className="num">Produkty</th><th>Kartony spakowane</th><th className="num">≈ Palety</th><th>MM</th><th>Etykiety</th><th>Status</th></tr></thead>
     <tbody>{ships.map(s => { const st = SHIP_STATUS[s.status]; const pct = s.cartons ? Math.round((s.packed / s.cartons) * 100) : 0; return <tr key={s.id} onClick={() => navigate(`/wysylki/${s.id}`)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") navigate(`/wysylki/${s.id}`); }}>
       {showDate && <td>{dayLabel(s.departureDate)}</td>}

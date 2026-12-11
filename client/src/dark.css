@@ -842,3 +842,4 @@ html.dark .r-new { background: #2f2445; color: #c3a8ec; } html.dark .r-none { ba
 html.dark .chk-bulk { background: #132017; border-color: #26392d; } html.dark .chk-bulk .exp-check { background: #142019; }
 html.dark .chk-dialog p { color: #c9d8cd; } html.dark .exp-tab-count.open { background: #45390c; color: #ecd27a; }
 html.dark .w-chk-remind { background: #4a2c0c; color: #f2b56b; } html.dark .w-exp-notes small { color: #9db3a3; }
+@media (max-width: 700px) { html.dark .m-cards tbody tr { border-bottom-color: #26392d; } html.dark .m-cards td[data-l]:not([data-l=""])::before { color: #9db3a3; } }

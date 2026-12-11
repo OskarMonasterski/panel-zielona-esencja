@@ -318,7 +318,7 @@ export default function OrderDetail() {
     {selected.length > 0 && stagesForRole.length > 0 && <div className="bulk-bar">Zaznaczono {selected.length} poz. · ustaw etap:{stagesForRole.map(s => <button key={s} className="sc-chip" onClick={() => { const who = requireName(); if (who) setStage.mutate({ lineIds: selected, stage: s, who }); }}>{STAGE_LABEL[s]}</button>)}<button className="sc-chip" onClick={() => setSelected([])}>Anuluj</button></div>}
 
     <section className="sc-widget sales-table-wrap">
-      <div className="table-scroll"><table className="sales-table ord-lines">
+      <div className="table-scroll"><table className="sales-table ord-lines m-cards">
         <thead><tr>
           {stagesForRole.length > 0 && sent && <th className="sel-col"><input type="checkbox" checked={lines.length > 0 && selected.length === lines.length} onChange={e => setSelected(e.target.checked ? lines.map(l => l.id) : [])} aria-label="Zaznacz wszystkie" /></th>}
           <th>Produkt</th><th className="num">Na FBA</th><th className="num">Na FBM</th><th className="num">Razem<small className="th-sub">kartony</small></th><th>Surowiec<small className="th-sub">tylko informacja</small></th><th>Etap</th><th>Termin produkcji</th><th>Wykonano<small className="th-sub">kto wykonał</small></th><th>Magazyn<small className="th-sub">kto przyjął / spakował</small></th>

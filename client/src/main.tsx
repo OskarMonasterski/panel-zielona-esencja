@@ -3,6 +3,7 @@ import { COOKIE_NAME, UNAUTHED_ERR_MSG } from '@shared/const';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
+import { startMobileCards } from "./lib/mobileCards";
 import superjson from "superjson";
 import App from "./App";
 import { startLogin } from "./const";
@@ -91,6 +92,7 @@ console.info("%cZielona Esencja – panel operacyjny%c\n© 2026 Zielona Esencja 
   setTimeout(hide, Math.max(300, minMs - elapsed));
 })();
 
+startMobileCards();
 createRoot(document.getElementById("root")!).render(
   <trpc.Provider client={trpcClient} queryClient={queryClient}>
     <QueryClientProvider client={queryClient}>

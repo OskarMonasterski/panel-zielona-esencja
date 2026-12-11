@@ -260,7 +260,7 @@ export default function Products() {
         </select>
       </div>
       <section className="sc-widget sales-table-wrap">
-        {listQuery.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table pm-table">
+        {listQuery.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table pm-table m-cards">
           <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt · nazwa DE · EAN")}<th>Kanały sprzedaży</th><th className="num">Waga 1 szt.</th><th className="num">Szt. w kartonie</th><th className="num">Kartonów na palecie</th><th>Surowiec</th>{th("sales", "Sprzedaż 30 dni (szt.)", "num")}{th("trend", "Trend 6 mies. · zmiana m/m")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.id} className={p.orderBlocked ? "blocked" : ""} onClick={() => setOpenId(p.id)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setOpenId(p.id); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>

@@ -12,6 +12,15 @@ export const CHANGELOG: ChangeEntry[] = [
     "Pulpit: widżet „Terminy ważności” i pozycje w „Do zrobienia”, gdy coś jest po terminie albo kończy się w 7 dni.",
     "Panel: górny pasek – plakietka „Sheets” nie nachodzi już na wyszukiwarkę.",
   ] },
+  { date: "2026-12-11", title: "Kontrole terminów i panel na telefonie", items: [
+    "Terminy ważności: zakładka „Kontrole” – jak zamówienia: nowa lista co miesiąc (wszystkie partie), sprawdzanie, „Zakończ kontrolę” zapisuje kto i kiedy, historia zakończonych kontroli.",
+    "Terminy ważności: w kontroli „Zaznacz wszystkie → OK zaznaczone” – odznaczasz tylko to, co się nie zgadza, i to poprawiasz (ilość, data, zeszło, cofnij).",
+    "Terminy ważności: w kontroli „Dopisz partię z półki” – partia, której nie było na liście.",
+    "Terminy ważności: zakładka „Lista partii” do poprawek na bieżąco; raport bez kopiowania do maila i Excela.",
+    "Pulpit: nowe widżety do włączenia w „Dostosuj pulpit” – Terminy ważności, Kontrola terminów, Terminy z uwagami; w „Do zrobienia” przypomnienie o kontroli od 20. dnia miesiąca.",
+    "Pulpit: „Dostosuj pulpit” nie nachodzi na pasek liczb, czerwona kropka nie wchodzi na tytuł.",
+    "Panel: wersja na telefon – tabele jako karty z podpisami, wybór działu (Biuro/Magazyn…) także na wąskim pasku, okna od dołu ekranu.",
+  ] },
   { date: "2026-12-02", title: "Czytelniejszy wygląd całego panelu", items: [
     "Panel: większy i ciemniejszy drobny tekst w tabelach, kartach i podpisach.",
     "Panel: jednolite przyciski (zielony – główna akcja, biały – zwykła, czerwony – usuwanie) i jeden wygląd zakładek.",

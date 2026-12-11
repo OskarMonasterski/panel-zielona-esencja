@@ -63,7 +63,7 @@ function OrdersList() {
     </div>
     <ProgressLegend />
     <section className="sc-widget sales-table-wrap">
-      {q.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table ord-table">
+      {q.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table ord-table m-cards">
         <thead><tr><th>Zamówienie</th><th>Etap</th><th className="num">Pozycji</th><th className="num">Na FBA<small className="th-sub">szt.</small></th><th className="num">Na FBM<small className="th-sub">szt.</small></th><th className="num">Razem<small className="th-sub">szt.</small></th><th>Postęp<small className="th-sub">gotowe · możliwe z surowca · brak</small></th><th>Uwagi</th></tr></thead>
         <tbody>{list.map(o => <tr key={o.id} onClick={() => navigate(`/zamowienia/${o.id}`)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") navigate(`/zamowienia/${o.id}`); }}>
           <td><Link href={`/zamowienia/${o.id}`} className="prod-name ord-link" onClick={e => e.stopPropagation()}>{o.title}</Link><small className="prod-ean">{o.createdBy ? `${o.createdBy} · ` : ""}utworzono {fmtDate(o.createdAt)}{o.sentAt ? ` · do produkcji ${fmtDate(o.sentAt)}` : ""}</small></td>
@@ -103,7 +103,7 @@ function ProductionLines() {
       <button className="sc-chip print-btn" disabled={!rows.length} onClick={() => printProductionSheet({ title: "Do produkcji – wszystkie pozycje", subtitle: `${rows.length} pozycji z ${new Set(rows.map(r => r.orderId)).size} zamówień${onlyOpen ? " · tylko niewyprodukowane" : ""}`, lines: rows.map(r => ({ ...r, orderTitle: r.order.title })), showOrder: true, who: (() => { try { return localStorage.getItem("panelName"); } catch { return null; } })() })}><Printer size={14} />Drukuj listę</button>
     </div>
     <section className="sc-widget sales-table-wrap">
-      {q.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table ord-lines">
+      {q.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table ord-lines m-cards">
         <thead><tr><th>Produkt</th><th>Zamówienie</th><th className="num">Do zrobienia<small className="th-sub">FBA + FBM</small></th><th>Surowiec</th><th>Etap</th><th>Termin</th><th>Wykonano</th></tr></thead>
         <tbody>{rows.map(l => <tr key={l.id} className={`no-click ${l.priority ? "urgent" : ""} ${l.problemReason ? "has-problem" : ""}`}>
           <td>{l.priority && <span className="urgent-chip"><Zap size={10} />PILNE</span>}{l.product ? <ProductHover productId={l.product.id} ean={l.product.ean} info={info}><ProductName pl={l.product.namePl} de={l.product.nameDe} ean={l.product.ean} /></ProductHover> : null}{l.problemReason && <div className="problem-inline small"><AlertOctagon size={12} />Brak: {l.problemReason}</div>}</td>
@@ -134,7 +134,7 @@ function RawNeeds() {
       <div className="raw-kpi static"><b>{rows.filter(r => r.stockKg == null).length}</b><span>bez wpisanego stanu – nie wiadomo, czy wystarczy</span></div>
     </div>
     <section className="sc-widget sales-table-wrap">
-      {q.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table raw-needs">
+      {q.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table raw-needs m-cards">
         <thead><tr><th>Surowiec</th><th className="num">Sprzedaż 30 dni<small className="th-sub">produkty z surowca</small></th><th className="num">Potrzeba<small className="th-sub">na wszystkie otwarte zamówienia</small></th><th className="num">w tym u produkcji<small className="th-sub">bez szkiców</small></th><th className="num">Na stanie</th><th className="num">Brakuje</th><th>Dostępność (zakupy)</th><th>Na co potrzebne</th><th /></tr></thead>
         <tbody>{rows.map(r => <tr key={r.rawId} className="no-click">
           <td><span className="raw-name">{r.name}</span>{r.problems.length > 0 && <div className="prod-problem-box">{r.problems.map((pp, i) => <div key={i}><AlertOctagon size={12} /><span><b>Brak zgłoszony przez produkcję:</b> {pp.reason}{pp.qty ? ` – ${fmt(pp.qty)} szt.` : ""}<small>{pp.productName} · {pp.orderTitle}{pp.by ? ` · ${pp.by}` : ""}</small></span></div>)}</div>}</td>

@@ -1626,3 +1626,36 @@ html.dark .sc-empty { background: #121d15; border-color: #2f4a33; color: #b2c1b6
   .chk-bulk-hint { display: none; }
   .chk-page .sales-head-actions { justify-content: flex-start; }
 }
+
+/* Telefon: cały panel */
+@media (max-width: 700px) {
+  .sc-widgets { grid-template-columns: minmax(0, 1fr) !important; }
+  .sc-widget-wide { grid-column: auto !important; }
+  .sc-widgets > *, .sc-main > * { min-width: 0; }
+  .seg { flex-wrap: wrap; max-width: 100%; }
+  .sales-head h1 { font-size: 21px; }
+  .sales-head-actions { flex-wrap: wrap; }
+  .sales-page { padding: 12px 10px 30px; }
+  /* Tabele jako karty */
+  table.m-cards { min-width: 0 !important; width: 100%; }
+  .m-cards thead { display: none; }
+  .m-cards tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 6px; border-bottom: 1px solid #e4ebe1; }
+  .m-cards td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; min-width: 0; white-space: normal; }
+  .m-cards td[data-l]:not([data-l=""])::before { content: attr(data-l); display: block; margin-bottom: 1px; color: #6f8675; font-size: 10.5px; font-weight: 700; }
+  .m-cards td[data-full], .m-cards td.prod-cell { grid-column: 1 / -1; }
+  .m-cards td[data-full]::before, .m-cards td.prod-cell::before { display: none !important; }
+  .m-cards td.sel-col, .m-cards td.chk-sel { grid-column: 1 / -1; }
+  .m-cards td:empty { display: none; }
+  .m-cards td .qty-input, .m-cards td input:not([type=checkbox]) { max-width: 100%; }
+  .table-scroll { -webkit-overflow-scrolling: touch; }
+  .modal-card { padding: 16px; border-radius: 14px; }
+  .modal-backdrop { padding: 8px; align-items: end; }
+}
+@media (max-width: 700px) { .m-cards td[data-full], .m-cards td.prod-cell { order: -1; } .m-cards td.sel-col, .m-cards td.chk-sel { order: -2; } }
+/* Telefon: rola (Biuro/Magazyn…) dostępna także na wąskim pasku */
+@media (max-width: 980px) {
+  .topbar .role-switch .topbar-account { display: inline-flex !important; padding: 0 8px; }
+  .topbar .tb-lbl { display: none; }
+  .role-menu { position: fixed; left: 10px; right: 10px; top: 58px; width: auto !important; }
+}
+@media (max-width: 560px) { .topbar-right .music { display: none; } .topbar-right { gap: 2px; } }

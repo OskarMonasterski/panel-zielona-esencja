@@ -191,7 +191,7 @@ export function RawMaterialsTab({ raws, products, statuses, initialQ = "", initi
       {canSupply && <button className="sc-chip" onClick={() => setStatusesOpen(true)}><Settings2 size={14} />Statusy dostępności</button>}
       {!canStock && <span className="role-note"><Lock size={13} />Stany wpisują: zakupy, produkcja i biuro</span>}
     </div>
-    <section className="sc-widget sales-table-wrap"><div className="table-scroll sticky-head"><table className="sales-table raw-table">
+    <section className="sc-widget sales-table-wrap"><div className="table-scroll sticky-head"><table className="sales-table raw-table m-cards">
       <thead><tr><th>Surowiec</th><th className="num">Stan (kg)</th><th className="num">Sprzedaż 30 dni<small className="th-sub">produkty z surowca</small></th><th>Wystarczy na (szt.)</th><th>Dostępność (zakupy)</th><th>Stan wpisany</th></tr></thead>
       <tbody>{list.map(r => { const ps = byRaw.get(r.id) ?? []; return <tr key={r.id} className="no-click">
         <td><span className="raw-name">{r.name}</span>
@@ -337,7 +337,7 @@ export function RawConfigTab({ raws, products, statuses }: { raws: Raw[]; produc
       <button className="button primary small" disabled={merge.isPending} onClick={() => merge.mutate({ targetId: target.id, sourceIds: sel.filter(r => r.id !== target.id).map(r => r.id), name: mergeName.trim() || undefined })}><Merge size={13} />Połącz</button>
     </div>}
     {canEdit && sel.length === 1 && <div className="merge-hint">Zaznacz jeszcze jeden surowiec, aby je połączyć.</div>}
-    <section className="sc-widget sales-table-wrap"><div className="table-scroll sticky-head"><table className="sales-table raw-table">
+    <section className="sc-widget sales-table-wrap"><div className="table-scroll sticky-head"><table className="sales-table raw-table m-cards">
       <thead><tr>{canEdit && <th className="sel-col" aria-label="Zaznacz" />}<th>Surowiec</th><th>Produkty z tego surowca</th><th className="num">Stan (kg)</th></tr></thead>
       <tbody>{list.map(r => { const ps = byRaw.get(r.id) ?? []; const dupe = dupeKeys.has(normName(r.name)); return <tr key={r.id} className={`no-click ${selected.includes(r.id) ? "selected" : ""}`}>
         {canEdit && <td className="sel-col"><input type="checkbox" checked={selected.includes(r.id)} onChange={() => toggle(r.id)} aria-label={`Zaznacz ${r.name}`} /></td>}

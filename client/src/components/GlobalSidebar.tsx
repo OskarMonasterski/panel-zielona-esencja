@@ -100,7 +100,7 @@ function RoleSwitcher() {
   const [open, setOpen] = useState(false);
   const current = ROLES.find(r => r.id === role)!;
   return <div className="role-switch" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
-    <button className="topbar-account" onClick={() => setOpen(v => !v)} aria-expanded={open} title="Podgląd jako dział"><span className="topbar-account-dot" />Podgląd: <b>{current.label}</b><ChevronDown size={14} /></button>
+    <button className="topbar-account" onClick={() => setOpen(v => !v)} aria-expanded={open} title="Podgląd jako dział"><span className="topbar-account-dot" /><span className="tb-lbl">Podgląd: </span><b>{current.label}</b><ChevronDown size={14} /></button>
     {open && <div className="role-menu" role="menu">
       <div className="role-menu-title">Podgląd jako (do czasu kont użytkowników)</div>
       {ROLES.map(r => <button key={r.id} role="menuitemradio" aria-checked={r.id === role} className={r.id === role ? "on" : ""} onClick={() => { setRole(r.id); setOpen(false); qc.invalidateQueries(); }}><strong>{r.label}</strong><small>{r.desc}</small>{r.id === role && <Check size={14} />}</button>)}
