@@ -812,10 +812,10 @@ html.dark .skel i { background: linear-gradient(90deg, #1d2617 0%, #1d2617 50%, 
 html.dark .sc-empty { border: 1.5px dashed #2e4026; background: #172b21; color: #b4c4b9; }
 
 /* Terminy ważności */
-html.dark .exp-pill.s-exp, html.dark .w-exp-box.s-exp { background: #4b1c16; color: #f0a49c; }
-html.dark .exp-pill.s-d7, html.dark .w-exp-box.s-d7 { background: #4a2c0c; color: #f2b56b; }
-html.dark .exp-pill.s-d30, html.dark .w-exp-box.s-d30 { background: #45390c; color: #ecd27a; }
-html.dark .exp-pill.s-d60 { background: #162e4b; color: #9ab6e0; }
+html.dark .exp-pill.s-exp, html.dark .w-exp-box.s-exp { background: #a1251b; color: #fff; }
+html.dark .exp-pill.s-m1, html.dark .w-exp-box.s-m1 { background: #4b1c16; color: #f0a49c; }
+html.dark .exp-pill.s-m2, html.dark .w-exp-box.s-m2 { background: #4a2c0c; color: #f2b56b; }
+html.dark .exp-pill.s-m3 { background: #45390c; color: #ecd27a; }
 html.dark .exp-pill.s-ok { background: #26471a; color: #99e09d; }
 html.dark .exp-tile, html.dark .exp-check, html.dark .exp-chip, html.dark .exp-hits { background: #142019; border-color: #2a3d2e; color: #e6efe7; }
 html.dark .exp-tile b { color: #e6efe7; } html.dark .exp-tile span, html.dark .exp-field > span { color: #9db3a3; }
@@ -832,3 +832,5 @@ html.dark .warn-box { background: #2a2310; border-color: #5a4512; color: #ecd27a
 html.dark .cl-chip.m-exp { background: #4a2c0c; color: #f2b56b; }
 html.dark .exp-note { color: #9db3a3; } html.dark .exp-note b { color: #e6efe7; }
 html.dark .exp-ready { background: #26471a; color: #99e09d; }
+html.dark .exp-note-btn { color: #c9d8cd; } html.dark .exp-note-btn:hover { background: #1a2b1f; } html.dark .exp-note-input { background: #101a13; color: #e6efe7; }
+html.dark .exp-action, html.dark .exp-note-col { color: #9db3a3; }

@@ -47,12 +47,13 @@ describe("terminy – statusy", () => {
     expect(daysLeft("2026-12-10", "2026-12-11")).toBe(-1);
     expect(daysLeft("2027-03-29", "2026-12-11")).toBe(108);
     expect(expiryStatus(-1)).toBe("exp");
-    expect(expiryStatus(0)).toBe("d7");
-    expect(expiryStatus(7)).toBe("d7");
-    expect(expiryStatus(8)).toBe("d30");
-    expect(expiryStatus(30)).toBe("d30");
-    expect(expiryStatus(60)).toBe("d60");
-    expect(expiryStatus(61)).toBe("ok");
+    expect(expiryStatus(0)).toBe("m1");
+    expect(expiryStatus(30)).toBe("m1");
+    expect(expiryStatus(31)).toBe("m2");
+    expect(expiryStatus(60)).toBe("m2");
+    expect(expiryStatus(61)).toBe("m3");
+    expect(expiryStatus(90)).toBe("m3");
+    expect(expiryStatus(91)).toBe("ok");
     expect(daysText(-3)).toBe("3 dni po terminie");
     expect(daysText(0)).toBe("dziś");
   });
@@ -63,22 +64,42 @@ describe("terminy – statusy", () => {
   });
 });
 
-describe("terminy – import z Excela", () => {
-  it("czyta kolumny z tabulatorem, pomija nagłówek i sumuje duplikaty", () => {
-    const r = parseImportText("EAN\tNazwa\tTermin\tIlość\n4255751101438\tBabka 500g\t31.12.2026\t24\n4255751101438\tBabka 500g\t311226\t6\n\n4255751101186\tGluten\t1227\t10");
+describe("terminy – import z arkusza", () => {
+  it("bez nagłówka: EAN, nazwa, termin, ilość, uwagi; sumuje duplikaty", () => {
+    const r = parseImportText("4255751101438\tBabka 500g\t31.12.2026\t24\n4255751101438\tBabka 500g\t31.12.2026\t6\tpromka\n\n4255751101186\tGluten\t12.2027\t");
     expect(r.problems).toEqual([]);
     expect(r.rows).toEqual([
-      { line: 2, ean: "4255751101438", name: "Babka 500g", expDate: "2026-12-31", qty: 30 },
-      { line: 5, ean: "4255751101186", name: "Gluten", expDate: "2027-12-31", qty: 10 },
+      { line: 1, ean: "4255751101438", name: "Babka 500g", expDate: "2026-12-31", qty: 30, note: "promka" },
+      { line: 4, ean: "4255751101186", name: "Gluten", expDate: "2027-12-31", qty: null, note: null },
+    ]);
+  });
+  it("arkusz „Daty ważności”: kolumny po nagłówku, uwagi z kilku kolumn, wiersze bez daty pominięte", () => {
+    const sheet = [
+      "Lista produktów wg terminów ważności — rosnąco ",
+      "Lp.\tKod (EAN)\tData ważności\tIlość zrobionmych RW  \tInformacja czy ściągnięte ze stanu \tUwagi\tE.K",
+      "28\t4255751105566\t17.01.2027\t\t\t30 szt. z krótkim terminem reszta z 24.05.2027\tpromka do 31.12 - potem RW\t\tpilnować dluższych terminów",
+      "33\t4255751103982\t16.03.2027",
+      "2\t4255751107102\t31.08.2026\t5\tzrobione RW",
+      "36\t4255751106075\t-\t\t\tByło robione RW",
+      "",
+      "Legenda – kontrola terminów ważności",
+      "Czerwony — ok. 1 miesiąc do końca terminu: produkt od razu ściągam ze stanu.",
+    ].join("\n");
+    const r = parseImportText(sheet);
+    expect(r.problems).toEqual([]);
+    expect(r.noDate).toBe(1);
+    expect(r.rows).toEqual([
+      { line: 3, ean: "4255751105566", name: null, expDate: "2027-01-17", qty: null, note: "30 szt. z krótkim terminem reszta z 24.05.2027 · promka do 31.12 - potem RW · pilnować dluższych terminów" },
+      { line: 4, ean: "4255751103982", name: null, expDate: "2027-03-16", qty: null, note: null },
+      { line: 5, ean: "4255751107102", name: null, expDate: "2026-08-31", qty: null, note: "Ilość zrobionmych RW: 5 · zrobione RW" },
     ]);
   });
   it("zgłasza złe wiersze ze średnikiem", () => {
-    const r = parseImportText("4255751101438;Babka;32.12.2026;5\nxyz;a;b;c\n4255751101186;Gluten;31.12.2026;pięć");
+    const r = parseImportText("4255751101438;Babka;32.12.2026;5\n4255751101186;Gluten;31.12.2026;pięć");
     expect(r.rows).toEqual([]);
     expect(r.problems.map(p => [p.line, p.reason])).toEqual([
-      [1, "nie rozpoznaję terminu ważności"],
-      [2, "brak poprawnego kodu EAN w pierwszej kolumnie"],
-      [3, "ilość musi być liczbą całkowitą"],
+      [1, "nie rozpoznaję daty „32.12.2026”"],
+      [2, "ilość musi być liczbą całkowitą"],
     ]);
   });
 });

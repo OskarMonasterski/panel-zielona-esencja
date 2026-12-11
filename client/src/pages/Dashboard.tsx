@@ -36,7 +36,7 @@ const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> 
   recent: { title: "Ostatnie zmiany", desc: "Kto co zmienił w produktach i zamówieniach", wide: false },
   zeroFba: { title: "Zero na FBA", desc: "Sprzedające się produkty bez stanu na Amazonie", wide: false },
   months: { title: "Porównanie miesięcy", desc: "Sprzedaż miesięczna FBA/FBM i zmiana m/m", wide: true },
-  expiry: { title: "Terminy ważności", desc: "Po terminie i kończące się w 30 dni + postęp kontroli", wide: false },
+  expiry: { title: "Terminy ważności", desc: "Po terminie i kończące się w 2 miesiące + postęp kontroli", wide: false },
 };
 type KpiId = "total" | "fba" | "fbm" | "catA" | "toShip" | "toOrder" | "claims";
 const KPIS: Record<KpiId, string> = { total: "Sprzedaż 30 dni", fba: "Sprzedaż FBA", fbm: "Sprzedaż FBM", catA: "Kategoria A", toShip: "Wysłać na FBA", toOrder: "Zamówić do magazynu", claims: "Reklamacje" };
@@ -275,8 +275,8 @@ export default function Dashboard() {
             ? { title: "Brak surowca zgłoszony przez produkcję", count: x.problems.length, note: "surowców – sprawdź i ustaw dostępność", level: x.problems.length ? "high" : "", href: "/sprzedaz?tab=surowce&filtr=produkcja" }
             : { title: "Braki zgłoszone przez produkcję", count: x.problems.length, note: "pozycji – zdecyduj, co dalej", level: x.problems.length ? "high" : "", href: "/zamowienia" }; })(),
           { title: "Przypomnienia o produktach", count: x.reminders.filter(r => r.overdue).length, note: "na dziś lub zaległe", level: x.reminders.some(r => r.overdue) ? "medium" : "", href: "/produkty" },
-          { title: "Towar po terminie ważności", count: x.expiry.summary.exp.batches, note: `partii · ${x.expiry.summary.exp.qty.toLocaleString("pl-PL")} szt.`, level: "high", href: "/terminy?status=exp" },
-          { title: "Termin ważności w 7 dni", count: x.expiry.summary.d7.batches, note: `partii · ${x.expiry.summary.d7.qty.toLocaleString("pl-PL")} szt.`, level: "medium", href: "/terminy?status=d7" },
+          { title: "Towar po terminie ważności", count: x.expiry.summary.exp.batches, note: "partii – ściągnąć ze stanu", level: "high", href: "/terminy?status=exp" },
+          { title: "Termin ważności do 1 miesiąca", count: x.expiry.summary.m1.batches, note: "partii – ściągnąć ze stanu", level: "medium", href: "/terminy?status=m1" },
         ].filter(a => a.count > 0) : [];
           return auto.length ? <div className="sc-action-group"><div className="sc-action-group-title">Zamówienia i produkty</div><ul className="sc-action-list">{auto.map(a => <li key={a.title}><Link href={a.href} className="sc-action"><span className="sc-action-title">{a.title}{a.level === "high" && <em className="sc-level high">PILNE</em>}{a.level === "medium" && <em className="sc-level medium">ŚREDNIE</em>}</span><span className="sc-action-note"><b>{a.count}</b> {a.note}</span></Link></li>)}</ul></div> : null; })()}
         {!actionGroups.length && !layout.actions.todos && <div className="sc-muted small">Wszystkie sekcje są wyłączone – włącz je w trybie „Dostosuj”.</div>}

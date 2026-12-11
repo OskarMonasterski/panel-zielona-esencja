@@ -360,7 +360,10 @@ export const batches = sqliteTable("batches", {
   productId: integer("productId").notNull(),
   /** Termin ważności, RRRR-MM-DD. */
   expDate: text("expDate").notNull(),
-  qty: integer("qty").notNull().default(0),
+  /** Ilość szt. – nieobowiązkowa (ważna głównie, gdy produkt ma kilka terminów). */
+  qty: integer("qty"),
+  /** Krótka uwaga, np. „promka do 31.12 – potem RW”. */
+  note: text("note"),
   /** Ostatnia kontrola (kto i kiedy potwierdził ilość). */
   checkedAt: ts("checkedAt"),
   checkedBy: text("checkedBy"),

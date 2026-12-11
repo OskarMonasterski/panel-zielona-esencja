@@ -5,7 +5,7 @@ import { batchEvents, batches, products, type BatchRow } from "../drizzle/schema
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import { roleFrom, type Role } from "./products";
-import { parseImportText } from "./batchesLogic";
+import { NOTE_MAX, joinNotes, parseImportText } from "./batchesLogic";
 import { checkedThisMonth, daysLeft, expiryStatus, isoLocal, type ExpiryStatus } from "../shared/expiry";
 
 /** Terminy ważności (partie: produkt + termin + ilość). Zmienia Magazyn i Biuro, reszta tylko podgląd. */
@@ -22,6 +22,9 @@ function requireEditor(role: Role) {
 const whoReq = z.string().trim().min(1, "Wpisz swoje imię w „Podpisujesz się jako”").max(80);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Termin w formacie RRRR-MM-DD");
 const qty = z.number().int().min(0).max(1_000_000);
+const qtyOpt = qty.nullable().optional();
+const note = z.string().trim().max(NOTE_MAX).nullable().optional();
+const addN = (a: number | null, b: number | null | undefined) => (a == null && b == null ? null : (a ?? 0) + (b ?? 0));
 const today = () => isoLocal(new Date());
 
 async function logEvent(b: Pick<BatchRow, "id" | "productId" | "expDate">, kind: string, qtyBefore: number | null, qtyAfter: number | null, who: string, role: Role) {
@@ -39,18 +42,19 @@ async function findBatch(productId: number, expDate: string) {
   return (await d.select().from(batches).where(and(eq(batches.productId, productId), eq(batches.expDate, expDate))).limit(1))[0];
 }
 
-/** Dodaje sztuki do partii (albo zakłada nową). Ta sama data przy tym samym produkcie = jedna partia. */
-async function addQty(productId: number, expDate: string, n: number, who: string, role: Role, kind = "dodano") {
+/** Dodaje partię (albo dopisuje do istniejącej). Ta sama data przy tym samym produkcie = jedna partia. Ilość nieobowiązkowa. */
+async function addQty(productId: number, expDate: string, n: number | null, who: string, role: Role, kind = "dodano", noteText: string | null = null) {
   const d = await db();
   // Import z Excela nie liczy się jako kontrola – dane mogą być starsze niż dzisiejszy stan na półce.
   const checked = kind === "import" ? {} : { checkedAt: new Date(), checkedBy: who };
   const ex = await findBatch(productId, expDate);
   if (ex) {
-    await d.update(batches).set({ qty: ex.qty + n, ...checked }).where(eq(batches.id, ex.id));
-    await logEvent(ex, kind, ex.qty, ex.qty + n, who, role);
-    return { id: ex.id, merged: true, qty: ex.qty + n };
+    const q = addN(ex.qty, n);
+    await d.update(batches).set({ qty: q, note: joinNotes([ex.note, noteText]), ...checked }).where(eq(batches.id, ex.id));
+    await logEvent(ex, kind, ex.qty, q, who, role);
+    return { id: ex.id, merged: true, qty: q };
   }
-  const [row] = await d.insert(batches).values({ productId, expDate, qty: n, ...checked, createdBy: who }).returning();
+  const [row] = await d.insert(batches).values({ productId, expDate, qty: n, note: noteText || null, ...checked, createdBy: who }).returning();
   await logEvent(row, kind, null, n, who, role);
   return { id: row.id, merged: false, qty: n };
 }
@@ -71,15 +75,15 @@ export async function listBatches() {
     const p = pm.get(r.productId);
     return {
       id: r.id, productId: r.productId, name: p?.namePl ?? "(produkt usunięty)", ean: p?.ean ?? "", archived: p?.status === "archived",
-      expDate: r.expDate, qty: r.qty, days, status: expiryStatus(days) as ExpiryStatus,
+      expDate: r.expDate, qty: r.qty, note: r.note, days, status: expiryStatus(days) as ExpiryStatus,
       checkedDay, checkedBy: r.checkedBy, checkedNow: checkedThisMonth(checkedDay, t),
     };
   }).sort((a, b) => a.expDate.localeCompare(b.expDate) || a.name.localeCompare(b.name, "pl"));
-  const sum = (s: ExpiryStatus) => { const x = list.filter(b => b.status === s); return { batches: x.length, qty: x.reduce((a, b) => a + b.qty, 0) }; };
+  const sum = (s: ExpiryStatus) => { const x = list.filter(b => b.status === s); return { batches: x.length, qty: x.reduce((a, b) => a + (b.qty ?? 0), 0) }; };
   return {
     today: t,
     batches: list,
-    summary: { exp: sum("exp"), d7: sum("d7"), d30: sum("d30"), d60: sum("d60"), ok: sum("ok") },
+    summary: { exp: sum("exp"), m1: sum("m1"), m2: sum("m2"), m3: sum("m3"), ok: sum("ok") },
     control: { checked: list.filter(b => b.checkedNow).length, total: list.length },
   };
 }
@@ -93,16 +97,16 @@ export const batchesRouter = router({
     return d.select({ id: products.id, namePl: products.namePl, ean: products.ean }).from(products).where(eq(products.status, "active"));
   }),
 
-  add: protectedProcedure.input(z.object({ productId: z.number().int().positive(), expDate: day, qty: qty.min(1, "Podaj ilość sztuk"), who: whoReq })).mutation(async ({ ctx, input }) => {
+  add: protectedProcedure.input(z.object({ productId: z.number().int().positive(), expDate: day, qty: qtyOpt, note, who: whoReq })).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireEditor(role);
     const d = await db();
     const p = (await d.select({ id: products.id }).from(products).where(eq(products.id, input.productId)).limit(1))[0];
     if (!p) throw new TRPCError({ code: "NOT_FOUND", message: "Nie ma takiego produktu w kartotece" });
-    return addQty(input.productId, input.expDate, input.qty, input.who, role);
+    return addQty(input.productId, input.expDate, input.qty ?? null, input.who, role, "dodano", input.note || null);
   }),
 
-  /** Kontrola: wpisana ilość (ta sama = potwierdzenie). 0 = partia zeszła i znika z listy. */
-  setQty: protectedProcedure.input(z.object({ id: z.number().int().positive(), qty, who: whoReq })).mutation(async ({ ctx, input }) => {
+  /** Kontrola: wpisana ilość (ta sama albo pusta = potwierdzenie). 0 = partia zeszła i znika z listy. */
+  setQty: protectedProcedure.input(z.object({ id: z.number().int().positive(), qty: qty.nullable(), who: whoReq })).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireEditor(role);
     const d = await db();
     const b = await getBatch(input.id);
@@ -116,6 +120,17 @@ export const batchesRouter = router({
     return { removed: false };
   }),
 
+  /** Krótka uwaga przy partii (promocja, RW, nie zamawiamy…). Pusta = usuń uwagę. */
+  setNote: protectedProcedure.input(z.object({ id: z.number().int().positive(), note: z.string().trim().max(NOTE_MAX), who: whoReq })).mutation(async ({ ctx, input }) => {
+    const role = roleFrom(ctx.req); requireEditor(role);
+    const d = await db();
+    const b = await getBatch(input.id);
+    if ((b.note ?? "") === input.note) return { ok: true };
+    await d.update(batches).set({ note: input.note || null }).where(eq(batches.id, b.id));
+    await logEvent(b, input.note ? `uwaga: ${input.note}` : "usunięto uwagę", b.qty, b.qty, input.who, role);
+    return { ok: true };
+  }),
+
   /** Poprawka pomyłki w dacie. Gdy taka partia już jest – sztuki się łączą. */
   setDate: protectedProcedure.input(z.object({ id: z.number().int().positive(), expDate: day, who: whoReq })).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireEditor(role);
@@ -124,9 +139,10 @@ export const batchesRouter = router({
     if (b.expDate === input.expDate) return { merged: false };
     const other = await findBatch(b.productId, input.expDate);
     if (other) {
-      await d.update(batches).set({ qty: other.qty + b.qty, checkedAt: new Date(), checkedBy: input.who }).where(eq(batches.id, other.id));
+      const q = addN(other.qty, b.qty);
+      await d.update(batches).set({ qty: q, note: joinNotes([other.note, b.note]), checkedAt: new Date(), checkedBy: input.who }).where(eq(batches.id, other.id));
       await d.delete(batches).where(eq(batches.id, b.id));
-      await logEvent(other, `połączono z ${b.expDate}`, other.qty, other.qty + b.qty, input.who, role);
+      await logEvent(other, `połączono z ${b.expDate}`, other.qty, q, input.who, role);
       return { merged: true };
     }
     await d.update(batches).set({ expDate: input.expDate, checkedAt: new Date(), checkedBy: input.who }).where(eq(batches.id, b.id));
@@ -140,27 +156,28 @@ export const batchesRouter = router({
     const b = await getBatch(input.id);
     await d.delete(batches).where(eq(batches.id, b.id));
     await logEvent(b, "zeszło", b.qty, 0, input.who, role);
-    return { productId: b.productId, expDate: b.expDate, qty: b.qty };
+    return { productId: b.productId, expDate: b.expDate, qty: b.qty, note: b.note };
   }),
 
-  /** Cofnięcie „Zeszło” – przywraca partię z tą samą ilością. */
-  restore: protectedProcedure.input(z.object({ productId: z.number().int().positive(), expDate: day, qty: qty.min(1), who: whoReq })).mutation(async ({ ctx, input }) => {
+  /** Cofnięcie „Zeszło” – przywraca partię z tą samą ilością i uwagą. */
+  restore: protectedProcedure.input(z.object({ productId: z.number().int().positive(), expDate: day, qty: qtyOpt, note, who: whoReq })).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireEditor(role);
-    return addQty(input.productId, input.expDate, input.qty, input.who, role, "cofnięto");
+    return addQty(input.productId, input.expDate, input.qty ?? null, input.who, role, "cofnięto", input.note || null);
   }),
 
-  /** Import listy z Excela. Nieznane EAN-y nie zakładają produktów – wracają do sprawdzenia. */
+  /** Import listy wklejonej z Google Sheets / Excela. Nieznane EAN-y nie zakładają produktów – wracają do sprawdzenia. */
   import: protectedProcedure.input(z.object({ text: z.string().max(2_000_000), dryRun: z.boolean().default(false), who: whoReq })).mutation(async ({ ctx, input }) => {
     const role = roleFrom(ctx.req); requireEditor(role);
     const d = await db();
-    const { rows, problems } = parseImportText(input.text);
+    const { rows, problems, noDate } = parseImportText(input.text);
     const cat = await d.select({ id: products.id, ean: products.ean, namePl: products.namePl }).from(products);
     const byEan = new Map(cat.map(p => [p.ean, p]));
     const unknown = rows.filter(r => !byEan.has(r.ean)).map(r => ({ line: r.line, ean: r.ean, name: r.name }));
-    const ok = rows.filter(r => byEan.has(r.ean) && r.qty > 0);
+    const ok = rows.filter(r => byEan.has(r.ean) && r.qty !== 0);
     let added = 0, merged = 0;
-    if (!input.dryRun) for (const r of ok) { const res = await addQty(byEan.get(r.ean)!.id, r.expDate, r.qty, input.who, role, "import"); res.merged ? merged++ : added++; }
-    return { ready: ok.length, added, merged, unknown, problems, skippedZero: rows.filter(r => byEan.has(r.ean) && r.qty === 0).length };
+    if (!input.dryRun) for (const r of ok) { const res = await addQty(byEan.get(r.ean)!.id, r.expDate, r.qty, input.who, role, "import", r.note); res.merged ? merged++ : added++; }
+    const past = ok.filter(r => r.expDate < today()).length;
+    return { ready: ok.length, added, merged, unknown, problems, noDate, past, skippedZero: rows.filter(r => byEan.has(r.ean) && r.qty === 0).length };
   }),
 
   /** Historia jednego produktu (kto, kiedy, co zmienił). */

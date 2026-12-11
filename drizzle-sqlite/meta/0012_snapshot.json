@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "72a183ec-83c7-4f83-998c-762d3d5087da",
+  "id": "45e68b99-10c8-48e6-8d0e-b423619c1609",
   "prevId": "0edc78e8-a717-4ac4-b8c2-fb0e2d7b7e13",
   "tables": {
     "alerts": {
@@ -238,9 +238,15 @@
           "name": "qty",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
+          "notNull": false,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "checkedAt": {
           "name": "checkedAt",

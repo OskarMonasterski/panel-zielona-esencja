@@ -2,13 +2,14 @@
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   { date: "2026-12-11", title: "Nowy moduł: Terminy ważności", items: [
-    "Terminy ważności: nowa zakładka – partia to produkt + termin + ilość, lista od najkrótszego terminu.",
-    "Terminy ważności: przyjęcie skanerem – kod EAN, nazwa uzupełnia się sama, data ważności (kropki dopisują się same), ilość, Enter.",
-    "Terminy ważności: kontrola miesięczna – poprawiasz tylko ilość i Enter, pasek „sprawdzone w tym miesiącu”, „Zeszło” z możliwością cofnięcia.",
-    "Terminy ważności: raport (przeterminowane, do 7, do 30, do 60 dni) do skopiowania do maila albo Excela.",
-    "Terminy ważności: import obecnej listy z Excela (EAN, nazwa, termin, ilość) ze sprawdzeniem przed zapisem.",
+    "Terminy ważności: nowa zakładka – partia to produkt + data ważności, lista od najkrótszego terminu. Ilość i uwagi są nieobowiązkowe.",
+    "Terminy ważności: progi jak w arkuszu „Daty ważności” – do 1 miesiąca: ściągnąć ze stanu, do 2 miesięcy: przeanalizować sprzedaż, do 3 miesięcy: krótka data – info na stronie.",
+    "Terminy ważności: przyjęcie skanerem – kod EAN, nazwa uzupełnia się sama, data ważności (kropki dopisują się same), Enter.",
+    "Terminy ważności: uwagi przy partii (np. „promka do 31.12 – potem RW”) – wpisujesz przy przyjęciu albo klikasz w kolumnę Uwagi.",
+    "Terminy ważności: kontrola miesięczna – „OK” albo Enter, pasek „sprawdzone w tym miesiącu”, „Zeszło” z możliwością cofnięcia.",
+    "Terminy ważności: raport do skopiowania do maila albo arkusza; wczytanie listy wklejonej z Google Sheets (np. „Daty ważności”).",
     "Terminy ważności: zmienia Magazyn i Biuro, Produkcja i Zakupy mają podgląd.",
-    "Pulpit: widżet „Terminy ważności” i pozycja w „Do zrobienia”, gdy coś jest po terminie albo kończy się w 7 dni.",
+    "Pulpit: widżet „Terminy ważności” i pozycje w „Do zrobienia”, gdy coś jest po terminie albo do 1 miesiąca.",
     "Panel: górny pasek – plakietka „Sheets” nie nachodzi już na wyszukiwarkę.",
   ] },
   { date: "2026-12-02", title: "Czytelniejszy wygląd całego panelu", items: [

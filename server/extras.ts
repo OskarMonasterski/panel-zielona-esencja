@@ -178,11 +178,11 @@ export const dashboardExtraRouter = router({
       return { month: m, ...byMonth.get(m)!, lastYear: ly ? ly.fba + ly.fbm : null };
     });
 
-    // Terminy ważności: co po terminie i co kończy się w 30 dni + postęp kontroli miesięcznej
+    // Terminy ważności: co po terminie i co kończy się w 2 miesiące + postęp kontroli miesięcznej
     const bl = await listBatches();
     const expiry = {
       summary: bl.summary, control: bl.control,
-      soon: bl.batches.filter(b => b.days <= 30).slice(0, 8).map(b => ({ id: b.id, name: b.name, expDate: b.expDate, qty: b.qty, days: b.days, status: b.status })),
+      soon: bl.batches.filter(b => b.days <= 60).slice(0, 8).map(b => ({ id: b.id, name: b.name, expDate: b.expDate, qty: b.qty, note: b.note, days: b.days, status: b.status })),
     };
 
     return {
