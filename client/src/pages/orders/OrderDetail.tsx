@@ -38,7 +38,7 @@ function ProducedDialog({ line, onClose }: { line: Pick<OrderLine, "id" | "total
   const [who, setWho] = useState(name);
   const [note, setNote] = useState("");
   const [done, setDone] = useState<{ qty: number; who: string; produced: number; total: number } | null>(null);
-  const m = trpc.orders.addProduced.useMutation({ onSuccess: (r, v) => { setDone({ qty: v.qty, who: v.who, produced: r.produced, total: r.total }); utils.orders.invalidate(); }, onError: e => toast.error(e.message) });
+  const m = trpc.orders.addProduced.useMutation({ onSuccess: (r, v) => { setDone({ qty: v.qty, who: v.who, produced: r.produced, total: r.total }); if (r.produced >= r.total) toast.success(`Zapisano wykonanie – pozycja gotowa (${fmt(r.produced)} z ${fmt(r.total)} szt.)`); utils.orders.invalidate(); }, onError: e => toast.error(e.message) });
   const n = Math.round(Number(qty.replace(",", ".")) || 0);
   const submit = () => { if (!n) { toast.error("Podaj ilość"); return; } if (!who.trim()) { toast.error("Wpisz, kto wykonał"); return; } m.mutate({ lineId: line.id, qty: n, who: who.trim(), note: note.trim() || null }); };
   if (done) return <Modal title="Zapisano wykonanie" icon={<CheckCircle2 size={18} className="ok-ico" />} onClose={onClose}>

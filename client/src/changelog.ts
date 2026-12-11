@@ -1,6 +1,15 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-11", title: "Menu Pomoc, dziennik błędów i porządki", items: [
+    "Panel: menu „Pomoc” na górnym pasku – w jednym miejscu „Co nowego”, „Zgłoś błąd lub pomysł” i „Dziennik błędów”.",
+    "Ustawienia → System: „Dziennik błędów” – panel sam zapisuje awarie (serwer, ekran, który przestał działać, pobieranie sprzedaży, kopie). Ten sam błąd w ciągu dnia to jeden wpis z licznikiem.",
+    "Panel: gdy ekran się wysypie, zamiast białej strony jest komunikat po polsku z przyciskiem „Odśwież” – błąd od razu trafia do dziennika.",
+    "Panel: dymki z komunikatami (zapisano, błąd) w trybie ciemnym są ciemne.",
+    "Rejestr zgłoszeń: komunikat o problemie z arkuszem pokazuje się raz, nie przy każdym wejściu.",
+    "Zamówienia: po wpisaniu wykonania, które kończy pozycję, pojawia się potwierdzenie.",
+    "Panel: porządki w kodzie – usunięte resztki po Manusie (logowanie, AI, mapy, zbędne biblioteki). Strona ładuje się szybciej.",
+  ] },
   { date: "2026-12-11", title: "Nowy moduł: Terminy ważności", items: [
     "Terminy ważności: nowa zakładka – partia to EAN + data ważności, lista od najkrótszego terminu. Ilość i uwagi są nieobowiązkowe.",
     "Terminy ważności: arkusz „Daty ważności” połączony z panelem – przycisk „Odśwież z arkusza” dopisuje nowe partie bez kopiowania.",
