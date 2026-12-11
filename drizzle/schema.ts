@@ -353,3 +353,32 @@ export const shipmentEvents = sqliteTable("shipmentEvents", {
 });
 export type ShipmentRow = typeof shipments.$inferSelect;
 export type ShipmentItemRow = typeof shipmentItems.$inferSelect;
+
+/** Terminy ważności: partia = produkt + termin + ilość (szt.). Jedna partia na parę produkt–termin. */
+export const batches = sqliteTable("batches", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  productId: integer("productId").notNull(),
+  /** Termin ważności, RRRR-MM-DD. */
+  expDate: text("expDate").notNull(),
+  qty: integer("qty").notNull().default(0),
+  /** Ostatnia kontrola (kto i kiedy potwierdził ilość). */
+  checkedAt: ts("checkedAt"),
+  checkedBy: text("checkedBy"),
+  createdBy: text("createdBy"),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()),
+  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+}, t => [uniqueIndex("batches_product_exp").on(t.productId, t.expDate)]);
+/** Historia partii: dodano / korekta / sprawdzono / zeszło / import. */
+export const batchEvents = sqliteTable("batchEvents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  batchId: integer("batchId").notNull(),
+  productId: integer("productId").notNull(),
+  expDate: text("expDate").notNull(),
+  kind: text("kind").notNull(),
+  qtyBefore: integer("qtyBefore"),
+  qtyAfter: integer("qtyAfter"),
+  who: text("who"),
+  role: text("role"),
+  at: ts("at").$defaultFn(() => new Date()),
+});
+export type BatchRow = typeof batches.$inferSelect;

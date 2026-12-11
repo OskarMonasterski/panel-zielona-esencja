@@ -1,0 +1,69 @@
+/** Terminy ważności – wspólna logika strony i serwera (daty, statusy). */
+
+export type ExpiryStatus = "exp" | "d7" | "d30" | "d60" | "ok";
+
+export const EXPIRY_STATUS: Record<ExpiryStatus, { label: string; short: string }> = {
+  exp: { label: "Przeterminowane", short: "po terminie" },
+  d7: { label: "Do 7 dni", short: "do 7 dni" },
+  d30: { label: "8–30 dni", short: "do 30 dni" },
+  d60: { label: "31–60 dni", short: "do 60 dni" },
+  ok: { label: "Powyżej 60 dni", short: "OK" },
+};
+export const EXPIRY_ORDER: ExpiryStatus[] = ["exp", "d7", "d30", "d60", "ok"];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Data lokalna jako RRRR-MM-DD (bez przesunięcia strefy, które daje toISOString). */
+export const isoLocal = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+function make(y: number, m: number, d: number): string | null {
+  const x = new Date(y, m - 1, d);
+  if (x.getFullYear() !== y || x.getMonth() !== m - 1 || x.getDate() !== d) return null;
+  if (y < 2000 || y > 2099) return null;
+  return isoLocal(x);
+}
+const year = (s: string) => (s.length === 2 ? 2000 + Number(s) : Number(s));
+const endOfMonth = (y: number, m: number) => (m >= 1 && m <= 12 ? make(y, m, new Date(y, m, 0).getDate()) : null);
+
+/**
+ * Termin wpisany skrótem → RRRR-MM-DD albo null.
+ * 311226, 31122026, 31.12.26, 31.12.2026, 31-12-2026, 2026-12-31;
+ * sam miesiąc i rok (1226, 12.26, 12/2026) = ostatni dzień miesiąca (jak „najlepiej spożyć przed końcem”).
+ */
+export function parseExpiry(input: string | null | undefined): string | null {
+  const s = String(input ?? "").trim();
+  if (!s) return null;
+  let m: RegExpMatchArray | null;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return make(+m[1], +m[2], +m[3]);
+  if ((m = s.match(/^(\d{1,2})[.\/\- ](\d{1,2})[.\/\- ](\d{2}|\d{4})$/))) return make(year(m[3]), +m[2], +m[1]);
+  if ((m = s.match(/^(\d{1,2})[.\/\- ](\d{2}|\d{4})$/))) return endOfMonth(year(m[2]), +m[1]);
+  if (!/^\d+$/.test(s)) return null;
+  if (s.length === 8) return make(+s.slice(4), +s.slice(2, 4), +s.slice(0, 2));
+  if (s.length === 6) return make(2000 + +s.slice(4), +s.slice(2, 4), +s.slice(0, 2));
+  if (s.length === 4) return endOfMonth(2000 + +s.slice(2), +s.slice(0, 2));
+  return null;
+}
+
+/** Ile dni zostało do terminu (ujemne = po terminie). */
+export function daysLeft(expDate: string, today: string): number {
+  const [y1, m1, d1] = expDate.split("-").map(Number);
+  const [y2, m2, d2] = today.split("-").map(Number);
+  return Math.round((Date.UTC(y1, m1 - 1, d1) - Date.UTC(y2, m2 - 1, d2)) / 86_400_000);
+}
+
+export function expiryStatus(days: number): ExpiryStatus {
+  return days < 0 ? "exp" : days <= 7 ? "d7" : days <= 30 ? "d30" : days <= 60 ? "d60" : "ok";
+}
+
+/** „za 12 dni”, „dziś”, „3 dni po terminie”. */
+export function daysText(days: number): string {
+  if (days === 0) return "dziś";
+  if (days === 1) return "jutro";
+  if (days === -1) return "1 dzień po terminie";
+  return days < 0 ? `${-days} dni po terminie` : `za ${days} dni`;
+}
+
+/** RRRR-MM-DD → DD.MM.RRRR */
+export const plDate = (iso: string) => { const [y, m, d] = iso.split("-"); return `${d}.${m}.${y}`; };
+
+/** Czy partia była sprawdzana w miesiącu podanego dnia (RRRR-MM-DD). */
+export const checkedThisMonth = (checkedDay: string | null | undefined, today: string) => !!checkedDay && checkedDay.slice(0, 7) === today.slice(0, 7);

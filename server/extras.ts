@@ -6,6 +6,7 @@ import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import { roleFrom, type Role } from "./products";
 import { computeOrders, orderSummaryFor } from "./orders";
+import { listBatches } from "./batches";
 
 async function db() {
   const d = await getDb();
@@ -177,7 +178,15 @@ export const dashboardExtraRouter = router({
       return { month: m, ...byMonth.get(m)!, lastYear: ly ? ly.fba + ly.fbm : null };
     });
 
+    // Terminy ważności: co po terminie i co kończy się w 30 dni + postęp kontroli miesięcznej
+    const bl = await listBatches();
+    const expiry = {
+      summary: bl.summary, control: bl.control,
+      soon: bl.batches.filter(b => b.days <= 30).slice(0, 8).map(b => ({ id: b.id, name: b.name, expDate: b.expDate, qty: b.qty, days: b.days, status: b.status })),
+    };
+
     return {
+      expiry,
       ordersInProgress: open.slice(0, 6).map(o => ({ id: o.id, title: o.title, stage: o.stage, progress: o.progress, problemCount: o.problemCount, lineCount: o.lineCount })),
       openOrdersCount: open.length,
       deadlines, rawShortage, supplyIssues, mmPending, noWaybills, problems, blocked, reminders, recent, zeroFba, months,

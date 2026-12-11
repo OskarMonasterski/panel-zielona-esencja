@@ -8,6 +8,8 @@ import { CatBadge } from "@/pages/Sales";
 import { ProgressBar, StageChip } from "@/pages/orders/shared";
 import { MonthlySalesChart } from "@/components/MonthlySalesChart";
 import { AlarmClock, AlertOctagon, Ban, Check, Plus, Trash2, Truck, X } from "lucide-react";
+import { ExpiryPill } from "@/pages/Expiry";
+import { plDate } from "@shared/expiry";
 
 export type Extra = inferRouterOutputs<AppRouter>["dashboardExtra"]["get"];
 const fmt = (n: number | null | undefined, d = 0) => n == null ? "—" : n.toLocaleString("pl-PL", { maximumFractionDigits: d });
@@ -38,6 +40,12 @@ export function ExtraWidget({ id, x }: { id: string; x: Extra | undefined }) {
       <MonthlySalesChart rows={x.months.map(m => ({ month: m.month, fba: m.fba, fbm: m.fbm }))} height={170} />
       {x.months.every(m => m.lastYear == null) && <p className="sc-muted small">Porównanie z tym samym miesiącem rok temu pojawi się po imporcie danych z Sellasist.</p>}
     </>;
+    case "expiry": { const e = x.expiry; const pct = e.control.total ? Math.round((e.control.checked / e.control.total) * 100) : 0;
+      return !e.control.total ? <Empty><Link href="/terminy" className="sc-table-link plain">Nie ma jeszcze partii – dodaj w „Terminy ważności”</Link></Empty> : <>
+        <div className="w-exp-sum">{(["exp", "d7", "d30"] as const).map(k => <Link key={k} href={`/terminy?status=${k}`} className={`w-exp-box s-${k}`}><b>{e.summary[k].batches}</b><span>{k === "exp" ? "po terminie" : k === "d7" ? "do 7 dni" : "8–30 dni"}</span></Link>)}</div>
+        {e.soon.length > 0 ? <table className="sc-table compact"><thead><tr><th>Produkt</th><th>Termin</th><th className="num">Szt.</th></tr></thead><tbody>{e.soon.map(b => <tr key={b.id}><td><Link href={`/terminy?status=${b.status}`} className="sc-table-link plain">{b.name}</Link></td><td className="nowrap"><ExpiryPill status={b.status} days={b.days} /> <small className="prod-ean">{plDate(b.expDate)}</small></td><td className="num">{fmt(b.qty)}</td></tr>)}</tbody></table> : <Empty>Nic nie kończy się w 30 dni</Empty>}
+        <div className="w-exp-ctl"><span>Kontrola w tym miesiącu: <b>{e.control.checked} / {e.control.total}</b></span><span className="exp-bar"><i style={{ width: `${pct}%` }} /></span></div>
+      </>; }
     default: return null;
   }
 }

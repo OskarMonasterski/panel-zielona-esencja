@@ -15,8 +15,8 @@ const fmtDay = (day?: string | null) => day ? new Date(`${day}T00:00:00`).toLoca
 const daysTxt = (d: number | null) => d == null ? "—" : d === 1 ? "1 dzień" : `${d} dni`;
 
 /* ---------- Katalog widżetów i kafelków (nowe elementy dopisujemy tutaj) ---------- */
-type WidgetId = "trend" | "risk" | "topA" | "toShip" | "toOrder" | "movers" | "claims" | "orders" | "deadlines" | "rawShortage" | "supply" | "warehouse" | "problems" | "blockedRem" | "myTodos" | "recent" | "zeroFba" | "months";
-const EXTRA_WIDGETS = ["orders", "deadlines", "rawShortage", "supply", "warehouse", "problems", "blockedRem", "recent", "zeroFba", "months"];
+type WidgetId = "trend" | "risk" | "topA" | "toShip" | "toOrder" | "movers" | "claims" | "orders" | "deadlines" | "rawShortage" | "supply" | "warehouse" | "problems" | "blockedRem" | "myTodos" | "recent" | "zeroFba" | "months" | "expiry";
+const EXTRA_WIDGETS = ["orders", "deadlines", "rawShortage", "supply", "warehouse", "problems", "blockedRem", "recent", "zeroFba", "months", "expiry"];
 const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> = {
   trend: { title: "Trend sprzedaży", desc: "Kategoria A łącznie albo wybrany produkt", wide: true },
   risk: { title: "Ryzyko braków – kat. A", desc: "Produkty A z kończącym się zapasem", wide: false },
@@ -36,6 +36,7 @@ const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> 
   recent: { title: "Ostatnie zmiany", desc: "Kto co zmienił w produktach i zamówieniach", wide: false },
   zeroFba: { title: "Zero na FBA", desc: "Sprzedające się produkty bez stanu na Amazonie", wide: false },
   months: { title: "Porównanie miesięcy", desc: "Sprzedaż miesięczna FBA/FBM i zmiana m/m", wide: true },
+  expiry: { title: "Terminy ważności", desc: "Po terminie i kończące się w 30 dni + postęp kontroli", wide: false },
 };
 type KpiId = "total" | "fba" | "fbm" | "catA" | "toShip" | "toOrder" | "claims";
 const KPIS: Record<KpiId, string> = { total: "Sprzedaż 30 dni", fba: "Sprzedaż FBA", fbm: "Sprzedaż FBM", catA: "Kategoria A", toShip: "Wysłać na FBA", toOrder: "Zamówić do magazynu", claims: "Reklamacje" };
@@ -47,17 +48,20 @@ const DEFAULT_LAYOUT: Layout = {
     { id: "topA", visible: true, wide: true }, { id: "toShip", visible: true, wide: false },
     { id: "orders", visible: true, wide: true }, { id: "toOrder", visible: true, wide: false },
     { id: "problems", visible: true, wide: false }, { id: "warehouse", visible: true, wide: false },
+    { id: "expiry", visible: true, wide: false },
     { id: "movers", visible: false, wide: false }, { id: "claims", visible: false, wide: false },
     ...["deadlines", "rawShortage", "supply", "blockedRem", "myTodos", "recent", "zeroFba", "months"].map(id => ({ id, visible: false, wide: id === "months" })),
   ],
   kpis: ["total", "fba", "fbm", "catA", "toShip", "toOrder"],
   actions: { open: true, sales: true, claims: false, todos: true },
 };
+/** Nowe widżety, które mają się pokazać od razu także w zapisanych układach. */
+const SHOW_WHEN_NEW = ["expiry"];
 /** Uzupełnia zapisany układ o widżety dodane w nowszych wersjach (pojawiają się ukryte, do włączenia). */
 function normalizeLayout(saved: Layout | null | undefined): Layout {
   if (!saved) return DEFAULT_LAYOUT;
   const known = new Set(saved.widgets.map(w => w.id));
-  const widgets = [...saved.widgets.filter(w => w.id in WIDGETS), ...DEFAULT_LAYOUT.widgets.filter(w => !known.has(w.id)).map(w => ({ ...w, visible: false }))];
+  const widgets = [...saved.widgets.filter(w => w.id in WIDGETS), ...DEFAULT_LAYOUT.widgets.filter(w => !known.has(w.id)).map(w => ({ ...w, visible: SHOW_WHEN_NEW.includes(w.id) }))];
   return { widgets, kpis: saved.kpis.filter(k => k in KPIS), actions: { ...DEFAULT_LAYOUT.actions, ...saved.actions } };
 }
 
@@ -271,8 +275,10 @@ export default function Dashboard() {
             ? { title: "Brak surowca zgłoszony przez produkcję", count: x.problems.length, note: "surowców – sprawdź i ustaw dostępność", level: x.problems.length ? "high" : "", href: "/sprzedaz?tab=surowce&filtr=produkcja" }
             : { title: "Braki zgłoszone przez produkcję", count: x.problems.length, note: "pozycji – zdecyduj, co dalej", level: x.problems.length ? "high" : "", href: "/zamowienia" }; })(),
           { title: "Przypomnienia o produktach", count: x.reminders.filter(r => r.overdue).length, note: "na dziś lub zaległe", level: x.reminders.some(r => r.overdue) ? "medium" : "", href: "/produkty" },
+          { title: "Towar po terminie ważności", count: x.expiry.summary.exp.batches, note: `partii · ${x.expiry.summary.exp.qty.toLocaleString("pl-PL")} szt.`, level: "high", href: "/terminy?status=exp" },
+          { title: "Termin ważności w 7 dni", count: x.expiry.summary.d7.batches, note: `partii · ${x.expiry.summary.d7.qty.toLocaleString("pl-PL")} szt.`, level: "medium", href: "/terminy?status=d7" },
         ].filter(a => a.count > 0) : [];
-          return auto.length ? <div className="sc-action-group"><div className="sc-action-group-title">Zamówienia i produkty</div><ul className="sc-action-list">{auto.map(a => <li key={a.title}><Link href={a.href} className="sc-action"><span className="sc-action-title">{a.title}{a.level === "high" && <em className="sc-level high">PILNE</em>}</span><span className="sc-action-note"><b>{a.count}</b> {a.note}</span></Link></li>)}</ul></div> : null; })()}
+          return auto.length ? <div className="sc-action-group"><div className="sc-action-group-title">Zamówienia i produkty</div><ul className="sc-action-list">{auto.map(a => <li key={a.title}><Link href={a.href} className="sc-action"><span className="sc-action-title">{a.title}{a.level === "high" && <em className="sc-level high">PILNE</em>}{a.level === "medium" && <em className="sc-level medium">ŚREDNIE</em>}</span><span className="sc-action-note"><b>{a.count}</b> {a.note}</span></Link></li>)}</ul></div> : null; })()}
         {!actionGroups.length && !layout.actions.todos && <div className="sc-muted small">Wszystkie sekcje są wyłączone – włącz je w trybie „Dostosuj”.</div>}
       </> : <button className="sc-actions-rail" onClick={() => update({ ...layout, actions: { ...layout.actions, open: true } })} aria-label="Rozwiń panel Do zrobienia"><ChevronRight size={16} /><span>Do zrobienia</span>{actionCount > 0 && <span className="sc-pill-count">{actionCount}</span>}</button>}
     </aside>

@@ -23,6 +23,7 @@ export function WhatsNew() {
 
 /** Lista zmian pogrupowana po modułach (prefiks „Sprzedaż: …” → kategoria). Najnowsze rozwinięte, starsze zwinięte. */
 const MODULES: Array<[RegExp, string, string]> = [
+  [/Termin(y|ów) ważności|^Terminy/i, "Terminy ważności", "m-exp"],
   [/Wysyłk|MM |etykiet|kartonów/i, "Wysyłki", "m-ship"],
   [/Sprzedaż|Sprzedaży|sezon/i, "Sprzedaż", "m-sales"],
   [/Zamówieni|Z braków|produkcj|Kartka/i, "Zamówienia i produkcja", "m-orders"],

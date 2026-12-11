@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Pin, PinOff, Plus, Search, ShieldAlert, Sun, X, ClipboardList, Truck } from "lucide-react";
+import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Pin, PinOff, Plus, Search, ShieldAlert, Sun, X, ClipboardList, Truck, CalendarClock } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
 import { BugReport, WhatsNew } from "@/components/TopbarExtras";
@@ -17,6 +17,7 @@ export const MODULES = [
   { href: "/sprzedaz", label: "Sprzedaż FBA / FBM", icon: ChartLine },
   { href: "/zamowienia", label: "Zamówienia", icon: ClipboardList },
   { href: "/wysylki", label: "Wysyłki FBA", icon: Truck },
+  { href: "/terminy", label: "Terminy ważności", icon: CalendarClock },
   { href: "/produkty", label: "Menedżer produktów", icon: Package },
   { href: "/reklamacje", label: "Rejestr zgłoszeń", icon: ShieldAlert },
 ] as const;
@@ -26,6 +27,7 @@ const SHORTCUTS = [
   { id: "sprzedaz", href: "/sprzedaz", label: "Sprzedaż FBA / FBM" },
   { id: "zamowienia", href: "/zamowienia", label: "Zamówienia" },
   { id: "wysylki", href: "/wysylki", label: "Wysyłki FBA" },
+  { id: "terminy", href: "/terminy", label: "Terminy ważności" },
   { id: "produkty", href: "/produkty", label: "Menedżer produktów" },
   { id: "reklamacje", href: "/reklamacje", label: "Rejestr zgłoszeń" },
   { id: "nowa", href: "/reklamacje?nowe=1", label: "Dodaj reklamację" },

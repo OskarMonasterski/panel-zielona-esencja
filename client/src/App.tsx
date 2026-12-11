@@ -13,6 +13,7 @@ import Orders from "./pages/orders/Orders";
 import OrderDetail from "./pages/orders/OrderDetail";
 import Shipments from "./pages/Shipments";
 import ShipmentDetail from "./pages/ShipmentDetail";
+import Expiry from "./pages/Expiry";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -26,6 +27,7 @@ function Router() {
       <Route path={"/zamowienia/:id"} component={OrderDetail} />
       <Route path={"/wysylki"} component={Shipments} />
       <Route path={"/wysylki/:id"} component={ShipmentDetail} />
+      <Route path={"/terminy"} component={Expiry} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
