@@ -4,6 +4,7 @@ import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, P
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
 import { HelpMenu } from "@/components/TopbarExtras";
+import { HolidayLights, Snowfall, SnowToggle } from "@/components/Holiday";
 import { MusicPlayer } from "@/components/MusicPlayer";
 import { SettingsButton } from "@/components/SettingsPanel";
 import { ROLES, useRole } from "@/hooks/useRole";
@@ -155,6 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const initial = (user?.name || "Z").slice(0, 1).toUpperCase();
 
   return <div className={`app-shell ${barsHidden ? "bars-hidden" : ""} ${!autoHide ? "bars-pinned" : ""}`}>
+    <Snowfall />
     <header className="topbar">
       <div className="topbar-left">
         <button className="topbar-icon" onClick={() => setMenuOpen(true)} aria-label="Otwórz menu" title="Menu"><Menu size={20} /></button>
@@ -165,6 +167,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
       <GlobalSearch />
       <div className="topbar-right">
+        <SnowToggle />
         <HelpMenu />
         <MusicPlayer />
         <AlertsBell />
@@ -174,6 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </header>
 
     <nav className="shortcut-bar" aria-label="Skróty">
+      <HolidayLights />
       {SHORTCUTS.filter(s => shortcuts.includes(s.id)).map(s => <Link key={s.id} href={s.href} className={`shortcut ${isActive(s.href) && !s.href.includes("?") ? "active" : ""}`}>{s.id === "nowa" && <Plus size={13} />}{s.label}{s.href.startsWith("/reklamacje") && s.id === "reklamacje" && <em className="wip-tag">w budowie</em>}</Link>)}
       <span className="shortcut-spacer" />
       <button className={`shortcut-pin ${autoHide ? "" : "on"}`} onClick={() => { const v = !autoHide; setAutoHide(v); try { localStorage.setItem("barsAutoHide", v ? "1" : "0"); } catch { /* */ } }} aria-label={autoHide ? "Przypnij górny pasek" : "Chowaj górny pasek przy przewijaniu"} title={autoHide ? "Pasek chowa się przy przewijaniu w dół – kliknij, aby przypiąć" : "Pasek przypięty – kliknij, aby chował się przy przewijaniu"}>{autoHide ? <PinOff size={14} /> : <Pin size={14} />}<span>{autoHide ? "Przypnij pasek" : "Pasek przypięty"}</span></button>

@@ -875,3 +875,6 @@ html.dark .msg-tpls li { border-color: #26392d; } html.dark .msg-tpls p { color:
 html.dark .w-msg-sum a { border-color: #26392d; color: #b6c9bb; } html.dark .w-msg-sum b { color: #e4f3e0; }
 html.dark .w-msg-sum a.hot { border-color: #23466b; background: rgba(42,125,225,.1); } html.dark .w-msg-sum a.hot b { color: #9cc3f5; }
 html.dark .w-msg-sum a.warn { border-color: #7a3b33; background: rgba(225,80,60,.1); } html.dark .w-msg-sum a.warn b { color: #f3a59b; }
+html.dark .xmas-greeting { border-color: #5c4a22; background: linear-gradient(90deg, rgba(229,72,59,.12), rgba(245,197,66,.06) 60%); }
+html.dark .xmas-greeting b { color: #ffb4a8; } html.dark .xmas-greeting span:not(.xmas-tree) { color: #e4d3b4; }
+html.dark .set-sub { color: #b6c9bb; }

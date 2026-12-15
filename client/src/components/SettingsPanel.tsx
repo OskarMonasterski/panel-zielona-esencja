@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useTheme } from "@/contexts/ThemeContext";
-import { Bell, Database, Download, HardDriveDownload, Info, Moon, Palette, Pin, Power, Save, ScrollText, Settings, Sun, Trash2, UserRound, X } from "lucide-react";
+import { Bell, Database, Download, HardDriveDownload, Info, Moon, Palette, Pin, Power, Save, ScrollText, Settings, Snowflake, Sun, Trash2, UserRound, X } from "lucide-react";
 import { useRole } from "@/hooks/useRole";
+import { inSeason, useHoliday, type SnowLevel } from "@/lib/holiday";
 
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const fmtSize = (b: number) => b > 1024 * 1024 ? `${(b / 1024 / 1024).toLocaleString("pl-PL", { maximumFractionDigits: 1 })} MB` : `${Math.round(b / 1024)} KB`;
@@ -54,6 +55,7 @@ function Appearance({ part, autoHide, setAutoHide }: { part: "wyglad" | "pasek" 
     {part === "wyglad" && <section className="set-sec"><h4>Tryb jasny / ciemny</h4><p className="set-help">Ciemny tryb jest wygodniejszy wieczorem i na słabszym monitorze.</p>
       <div className="seg"><button className={theme !== "dark" ? "on" : ""} onClick={() => theme === "dark" && toggleTheme?.()}><Sun size={13} />Jasny</button><button className={theme === "dark" ? "on" : ""} onClick={() => theme !== "dark" && toggleTheme?.()}><Moon size={13} />Ciemny</button></div>
     </section>}
+    {part === "wyglad" && <HolidaySettings />}
     {part === "pasek" && <section className="set-sec"><h4>Górny pasek</h4>
       <label className="set-row"><input type="radio" checked={autoHide} onChange={() => setAutoHide(true)} /><span><b>Chowaj przy przewijaniu w dół</b><small>Więcej miejsca na tabele; pasek wraca, gdy przewiniesz w górę.</small></span></label>
       <label className="set-row"><input type="radio" checked={!autoHide} onChange={() => setAutoHide(false)} /><span><b>Zawsze widoczny</b><small>To samo ustawisz pinezką po prawej na pasku skrótów.</small></span></label>
@@ -63,6 +65,22 @@ function Appearance({ part, autoHide, setAutoHide }: { part: "wyglad" | "pasek" 
       <p className="set-help">Imię zapisuje się przy wykonaniu, MM, spakowanych kartonach i notatkach. Pamiętane w tej przeglądarce.</p>
     </section>}
   </>;
+}
+
+function HolidaySettings() {
+  const { prefs, active, set } = useHoliday();
+  const snow: Array<[SnowLevel, string]> = [["off", "Wyłączony"], ["light", "Delikatny"], ["normal", "Normalny"], ["storm", "Zamieć"]];
+  return <section className="set-sec"><h4><Snowflake size={14} />Klimat świąteczny</h4>
+    <p className="set-help">Padający śnieg, lampki pod paskiem i życzenia na Pulpicie. Ustawienie tylko dla tej przeglądarki – każdy wybiera dla siebie.</p>
+    <div className="seg"><button className={prefs.mode === "auto" ? "on" : ""} onClick={() => set({ mode: "auto" })}>Sam w sezonie</button><button className={prefs.mode === "on" ? "on" : ""} onClick={() => set({ mode: "on" })}>Zawsze</button><button className={prefs.mode === "off" ? "on" : ""} onClick={() => set({ mode: "off" })}>Wyłączony</button></div>
+    <p className="set-help">{prefs.mode === "auto" ? `Włącza się sam od 1 grudnia do 6 stycznia${inSeason() ? " – teraz jest włączony." : "."}` : prefs.mode === "on" ? "Włączony przez cały rok." : "Wyłączony – bez śniegu i dekoracji."}</p>
+    {active && <>
+      <div className="set-sub">Śnieg</div>
+      <div className="seg">{snow.map(([k, l]) => <button key={k} className={prefs.snow === k ? "on" : ""} onClick={() => set({ snow: k })}>{l}</button>)}</div>
+      <label className="set-row"><input type="checkbox" checked={prefs.lights} onChange={e => set({ lights: e.target.checked })} /><span><b>Lampki choinkowe pod paskiem</b><small>Delikatnie mrugają, niczego nie zasłaniają.</small></span></label>
+      <label className="set-row"><input type="checkbox" checked={prefs.greeting} onChange={e => set({ greeting: e.target.checked })} /><span><b>Życzenia na Pulpicie</b><small>Z odliczaniem do Wigilii; można ukryć krzyżykiem na dany dzień.</small></span></label>
+    </>}
+  </section>;
 }
 
 function Notifications({ part }: { part: "progi" | "dymki" }) {

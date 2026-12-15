@@ -1807,3 +1807,24 @@ html.dark .sc-empty { background: #121d15; border-color: #2f4a33; color: #b2c1b6
   .msg-thread-tools { flex: 1 1 100%; justify-content: flex-end; }
   .msg-connect { font-size: 12px; }
 }
+
+/* ---------- Klimat świąteczny ---------- */
+.snowfall { position: fixed; inset: 0; z-index: 58; pointer-events: none; }
+.xmas-lights { position: absolute; left: 0; right: 0; bottom: -11px; z-index: 1; display: flex; justify-content: space-between; height: 14px; padding: 0 10px; pointer-events: none;
+  background: radial-gradient(ellipse 22px 6px at 11px 0, transparent 70%, rgba(0,52,32,.55) 72%, transparent 78%) repeat-x; background-size: 22px 8px; }
+.xmas-lights i { position: relative; top: 3px; width: 6px; height: 9px; border-radius: 50% 50% 45% 45%; background: #e5483b; box-shadow: 0 0 6px 1px rgba(229,72,59,.75); animation: xmas-blink 2.4s ease-in-out infinite; }
+.xmas-lights i::before { content: ""; position: absolute; top: -3px; left: 1px; width: 4px; height: 3px; border-radius: 1px; background: #2c3b31; }
+.xmas-lights i:nth-child(4n+2) { background: #f5c542; box-shadow: 0 0 6px 1px rgba(245,197,66,.75); }
+.xmas-lights i:nth-child(4n+3) { background: #4ea3f2; box-shadow: 0 0 6px 1px rgba(78,163,242,.75); }
+.xmas-lights i:nth-child(4n+4) { background: #7BCF21; box-shadow: 0 0 6px 1px rgba(123,207,33,.75); }
+.xmas-lights i:nth-child(2n) { top: 5px; }
+@keyframes xmas-blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .xmas-lights i { animation: none; } }
+@media (max-width: 980px) { .xmas-lights { display: none; } }
+.snow-toggle.on svg { color: #bfe8ff; filter: drop-shadow(0 0 4px rgba(191,232,255,.8)); }
+.xmas-greeting { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid #f1d6a8; border-radius: 12px; background: linear-gradient(90deg, #fff6e6, #fffdf7 60%); }
+.xmas-greeting > div { display: grid; flex: 1; }
+.xmas-greeting b { color: #8a1f17; font: 700 15px 'Sora', sans-serif; }
+.xmas-greeting span:not(.xmas-tree) { color: #5b4a2e; font-size: 12.5px; }
+.xmas-tree { display: grid; flex: none; }
+.set-sub { margin: 10px 0 6px; color: #3c5443; font-size: 12px; font-weight: 800; }

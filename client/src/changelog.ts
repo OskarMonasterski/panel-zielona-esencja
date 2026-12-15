@@ -1,6 +1,11 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-15", title: "Klimat świąteczny", items: [
+    "Panel: padający śnieg – płatek na górnym pasku włącza i wyłącza go jednym kliknięciem.",
+    "Panel: lampki choinkowe pod paskiem skrótów i życzenia na Pulpicie z odliczaniem do Wigilii.",
+    "Ustawienia → Wygląd → Klimat świąteczny: sam w sezonie (1 grudnia – 6 stycznia), zawsze albo wyłączony; śnieg delikatny, normalny albo zamieć. Każdy ustawia dla siebie.",
+  ] },
   { date: "2026-12-11", title: "Nowy moduł: Wiadomości", items: [
     "Wiadomości: rozmowy z kupującymi z Amazona i eBaya w jednym miejscu – lista z filtrami (nowe, w toku, odpowiedziane, zamknięte), kanał, wyszukiwanie po kupującym, zamówieniu i temacie.",
     "Wiadomości: odpowiedź pisana w panelu czeka jako „do wysłania” – kopiujesz ją do Seller Central albo eBaya i klikasz „Oznacz jako wysłaną”. Połączenie z Amazonem i eBayem – w przygotowaniu.",

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { NoAccess } from "@/components/NoAccess";
 import { trpc } from "@/lib/trpc";
+import { HolidayGreeting } from "@/components/Holiday";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { CatBadge, Coverage, Delta, pct, CatPair, SalesDrawerByEan } from "@/pages/Sales";
 import { ExtraWidget, TodoList } from "./DashboardWidgets";
@@ -358,6 +359,7 @@ export default function Dashboard() {
       </div>}
 
       {editing && <div className="kpi-picker"><span>Kafelki:</span>{(Object.keys(KPIS) as KpiId[]).map(id => <button key={id} className={`kpi-chip ${layout.kpis.includes(id) ? "on" : ""}`} onClick={() => toggleKpi(id)}>{layout.kpis.includes(id) ? <Check size={12} /> : <Plus size={12} />}{KPIS[id]}</button>)}</div>}
+      <HolidayGreeting />
       <div className="kpi-top">{layout.kpis.length > 0 ? <p className="kpi-help" title={DELTA_HELP}>ⓘ Strzałki pod liczbami: sprzedaż z ostatnich 30 dni dziś w porównaniu z tą samą sumą sprzed tygodnia (▲ więcej, ▼ mniej).</p> : <span />}{!editing && <button className="sc-chip" onClick={() => setEditing(true)}><LayoutGrid size={14} />Dostosuj pulpit</button>}</div>
       {layout.kpis.length > 0 && <section className="sc-kpi-strip" style={{ gridTemplateColumns: `repeat(${Math.min(layout.kpis.length, 7)}, minmax(0, 1fr))` }} aria-label="Najważniejsze liczby">{(layout.kpis as KpiId[]).map(kpiTile)}</section>}
 
