@@ -113,6 +113,13 @@
       "when": 1796988131466,
       "tag": "0015_wiadomosci",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1797341662885,
+      "tag": "0016_konta",
+      "breakpoints": true
     }
   ]
 }

@@ -2,16 +2,21 @@ import { trpc } from "@/lib/trpc";
 import { useMemo } from "react";
 
 /**
- * Zalogowany użytkownik. Lokalnie (laptop) – wspólne konto zespołu;
- * po przeprowadzce za stronę narzędzi – osoba zalogowana tam (serwer przekazuje login).
+ * Kto pracuje w panelu.
+ * - mode „local” (laptop): wspólne konto zespołu, bez logowania;
+ * - mode „login” (serwer): konto z loginem i hasłem, dział (rola) przypisany do konta.
  */
 export function useAuth() {
-  const meQuery = trpc.auth.me.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
-  return useMemo(() => ({
-    user: meQuery.data ?? null,
-    loading: meQuery.isLoading,
-    error: meQuery.error ?? null,
-    isAuthenticated: Boolean(meQuery.data),
-    refresh: () => meQuery.refetch(),
-  }), [meQuery.data, meQuery.error, meQuery.isLoading]);
+  const meQuery = trpc.auth.me.useQuery(undefined, { retry: false, refetchOnWindowFocus: true, staleTime: 60_000 });
+  return useMemo(() => {
+    const user = meQuery.data?.user ?? null;
+    return {
+      mode: meQuery.data?.mode ?? "local",
+      user,
+      loading: meQuery.isLoading,
+      error: meQuery.error ?? null,
+      isAuthenticated: Boolean(user) && !user?.mustChangePassword,
+      refresh: () => meQuery.refetch(),
+    };
+  }, [meQuery.data, meQuery.error, meQuery.isLoading]);
 }

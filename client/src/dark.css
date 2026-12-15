@@ -878,3 +878,10 @@ html.dark .w-msg-sum a.warn { border-color: #7a3b33; background: rgba(225,80,60,
 html.dark .xmas-greeting { border-color: #5c4a22; background: linear-gradient(90deg, rgba(229,72,59,.12), rgba(245,197,66,.06) 60%); }
 html.dark .xmas-greeting b { color: #ffb4a8; } html.dark .xmas-greeting span:not(.xmas-tree) { color: #e4d3b4; }
 html.dark .set-sub { color: #b6c9bb; }
+html.dark .login-card { background: #12221a; } html.dark .login-card h1, html.dark .login-brand b { color: #e4f3e0; }
+html.dark .login-card input, html.dark .pw-form input { border-color: #26392d; background: #0d1a13; color: #e6efe7; }
+html.dark .login-card label, html.dark .pw-form label { color: #b6c9bb; }
+html.dark .user-head { border-color: #26392d; color: #e6efe7; }
+html.dark .acct-row { border-color: #26392d; } html.dark .acct-row select { border-color: #26392d; background: #0d1a13; color: #e6efe7; }
+html.dark .acct-tag { background: rgba(255,255,255,.08); color: #b6c9bb; } html.dark .acct-tag.admin { background: rgba(123,207,33,.16); color: #a6e36a; } html.dark .acct-tag.warn { background: rgba(245,166,35,.16); color: #f5c36b; } html.dark .acct-tag.bad { background: rgba(225,80,60,.18); color: #f3a59b; }
+html.dark .acct-secret { background: rgba(123,207,33,.08); }

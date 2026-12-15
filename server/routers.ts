@@ -10,6 +10,7 @@ import { shipmentsRouter } from "./shipments";
 import { batchesRouter } from "./batches";
 import { expiryChecksRouter } from "./expiryChecks";
 import { messagesRouter } from "./messages";
+import { accountsRouter } from "./accounts";
 import { errorLogRouter } from "./errorLog";
 import { bugsRouter, dashboardExtraRouter, remindersRouter, slackQueueRouter, todosRouter } from "./extras";
 import { alertsRouter, dashboardLayoutRouter, DEFAULT_SALES_SHEET, salesRouter } from "./sales";
@@ -103,11 +104,7 @@ async function refreshTicketsFromSheets(userId: number) {
 
 export const appRouter = router({
   system: systemRouter,
-  auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
-    /** Wylogowanie odbywa się na stronie narzędzi (serwer z logowaniem); tu tylko potwierdzenie. */
-    logout: publicProcedure.mutation(() => ({ success: true } as const)),
-  }),
+  auth: accountsRouter,
   tickets: router({
     list: protectedProcedure.input(z.object({ month: z.number().int().min(1).max(12).optional(), year: z.number().int().min(2020).max(2100).optional(), recordType: z.enum(["reklamacja", "zwrot"]).optional(), refresh: z.boolean().optional() }).optional()).query(async ({ ctx, input }) => {
       const refresh = input?.refresh ? await refreshTicketsFromSheets(ctx.user.id) : { error: null };

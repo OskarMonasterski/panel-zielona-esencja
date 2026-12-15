@@ -1,6 +1,14 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-15", title: "Konta i logowanie (pod serwer)", items: [
+    "Panel na serwerze: logowanie loginem i hasłem. Dział (Biuro, Magazyn, Produkcja, Zakupy) przypisany do konta i sprawdzany na serwerze – nie da się go podmienić w przeglądarce.",
+    "Uprawnienia: pracownik (swój dział), kierownik (wgląd we wszystko, przełącza działy), administrator (do tego konta, hasła, kopie bazy).",
+    "Ustawienia → Konta i działy: dodaj osobę, nowe hasło tymczasowe, zmiana działu, wylogowanie ze wszystkich urządzeń, wyłączenie konta.",
+    "Pierwsze logowanie: obowiązkowa zmiana hasła tymczasowego. Po 5 błędnych hasłach konto blokuje się na chwilę.",
+    "Podpis przy działaniach = imię z konta. Kopie bazy i pliki (listy przewozowe) tylko po zalogowaniu.",
+    "Na laptopie bez zmian – panel działa jak dotąd, bez logowania.",
+  ] },
   { date: "2026-12-15", title: "Klimat świąteczny", items: [
     "Panel: padający śnieg – płatek na górnym pasku włącza i wyłącza go jednym kliknięciem.",
     "Panel: lampki choinkowe pod paskiem skrótów i życzenia na Pulpicie z odliczaniem do Wigilii.",

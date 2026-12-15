@@ -69,6 +69,11 @@ export function NamesDatalist() {
 }
 
 export function SignedAs() {
+  const me = trpc.auth.me.useQuery(undefined, { staleTime: 60_000 });
+  if (me.data?.mode === "login" && me.data.user) return <span className="signed-as ok static" title="Imię z Twojego konta – zapisuje się przy Twoich działaniach"><CheckCircle2 size={14} />Zalogowany: <b>{me.data.user.name}</b></span>;
+  return <SignedAsLocal />;
+}
+function SignedAsLocal() {
   const [name, save] = usePanelName();
   const [val, setVal] = useState(name);
   const [flash, setFlash] = useState(false);

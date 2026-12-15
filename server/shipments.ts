@@ -1,3 +1,4 @@
+import { requireLoginFor } from "./accounts";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
@@ -78,7 +79,7 @@ async function summaries(where?: ReturnType<typeof and>) {
 }
 
 export function registerShipmentFileRoutes(app: Express) {
-  app.get("/api/pliki/wysylka/:itemId/:kind", async (req, res) => {
+  app.get("/api/pliki/wysylka/:itemId/:kind", requireLoginFor(), async (req, res) => {
     try {
       const id = Number(req.params.itemId); const kind = req.params.kind;
       if (!Number.isFinite(id) || (kind !== "fba" && kind !== "dhl")) { res.status(400).end(); return; }

@@ -9,10 +9,29 @@ export const users = sqliteTable("users", {
   name: text("name"),
   email: text("email"),
   loginMethod: text("loginMethod"),
-  role: text("role", { enum: ["user", "admin"] }).default("user").notNull(),
+  role: text("role", { enum: ["user", "manager", "admin"] }).default("user").notNull(),
   createdAt: ts("createdAt").$defaultFn(() => new Date()).notNull(),
   updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull(),
   lastSignedIn: ts("lastSignedIn").$defaultFn(() => new Date()).notNull(),
+  /* Konta z logowaniem (panel na serwerze). Lokalnie (laptop) nieużywane. */
+  login: text("login"),
+  passwordHash: text("passwordHash"),
+  panelRole: text("panelRole", { enum: ["biuro", "magazyn", "produkcja", "zakupy"] }),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  mustChangePassword: integer("mustChangePassword", { mode: "boolean" }).notNull().default(false),
+  failedLogins: integer("failedLogins").notNull().default(0),
+  lockedUntil: ts("lockedUntil"),
+}, t => [uniqueIndex("users_login").on(t.login)]);
+
+/** Sesje logowania: w przeglądarce ciasteczko z losowym kluczem, w bazie tylko jego skrót. */
+export const sessions = sqliteTable("sessions", {
+  id: text("id").primaryKey(),
+  userId: integer("userId").notNull(),
+  createdAt: ts("createdAt").$defaultFn(() => new Date()).notNull(),
+  expiresAt: ts("expiresAt").notNull(),
+  lastSeenAt: ts("lastSeenAt").$defaultFn(() => new Date()).notNull(),
+  userAgent: text("userAgent"),
+  ip: text("ip"),
 });
 
 export const tickets = sqliteTable("tickets", {

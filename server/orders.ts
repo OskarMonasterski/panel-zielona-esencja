@@ -1,3 +1,4 @@
+import { requireLoginFor } from "./accounts";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
@@ -52,7 +53,7 @@ async function requireDraft(orderId: number) {
 
 /** Pobieranie wgranych listów przewozowych (PDF). */
 export function registerOrderFileRoutes(app: Express) {
-  app.get("/api/pliki/zamowienie/:id/:kind", async (req, res) => {
+  app.get("/api/pliki/zamowienie/:id/:kind", requireLoginFor(), async (req, res) => {
     try {
       const id = Number(req.params.id); const kind = req.params.kind;
       if (!Number.isFinite(id) || (kind !== "fba" && kind !== "dhl")) { res.status(400).end(); return; }

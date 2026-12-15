@@ -4,6 +4,7 @@ import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, P
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
 import { HelpMenu } from "@/components/TopbarExtras";
+import { UserMenu } from "@/components/Login";
 import { HolidayLights, Snowfall, SnowToggle } from "@/components/Holiday";
 import { MusicPlayer } from "@/components/MusicPlayer";
 import { SettingsButton } from "@/components/SettingsPanel";
@@ -98,14 +99,17 @@ function GlobalSearch() {
 
 /** „Podgląd jako” – przełącza widok między działami (do czasu kont użytkowników). */
 function RoleSwitcher() {
-  const { role, setRole } = useRole();
+  const { role, setRole, canSwitch, accountRole } = useRole();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const current = ROLES.find(r => r.id === role)!;
+  // Konto bez uprawnień administratora: dział z konta, bez przełączania.
+  if (!canSwitch) return <span className="topbar-account static" title="Twój dział – ustawia administrator"><span className="topbar-account-dot" /><span className="tb-lbl">Dział: </span><b>{current.label}</b></span>;
+  const previewing = accountRole && accountRole !== role;
   return <div className="role-switch" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
-    <button className="topbar-account" onClick={() => setOpen(v => !v)} aria-expanded={open} title="Podgląd jako dział"><span className="topbar-account-dot" /><span className="tb-lbl">Podgląd: </span><b>{current.label}</b><ChevronDown size={14} /></button>
+    <button className="topbar-account" onClick={() => setOpen(v => !v)} aria-expanded={open} title="Podgląd jako dział"><span className="topbar-account-dot" /><span className="tb-lbl">{previewing ? "Podgląd: " : accountRole ? "Dział: " : "Podgląd: "}</span><b>{current.label}</b><ChevronDown size={14} /></button>
     {open && <div className="role-menu" role="menu">
-      <div className="role-menu-title">Podgląd jako (do czasu kont użytkowników)</div>
+      <div className="role-menu-title">{accountRole ? "Podgląd jako (administrator)" : "Podgląd jako"}</div>
       {ROLES.map(r => <button key={r.id} role="menuitemradio" aria-checked={r.id === role} className={r.id === role ? "on" : ""} onClick={() => { setRole(r.id); setOpen(false); qc.invalidateQueries(); }}><strong>{r.label}</strong><small>{r.desc}</small>{r.id === role && <Check size={14} />}</button>)}
     </div>}
   </div>;
@@ -130,7 +134,7 @@ function useAutoHideBars(enabled: boolean) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [autoHide, setAutoHide] = useState(() => { try { return localStorage.getItem("barsAutoHide") !== "0"; } catch { return true; } });
   const barsHidden = useAutoHideBars(autoHide);
-  const { loading, isAuthenticated, user } = useAuth();
+  const { loading, isAuthenticated, user, mode } = useAuth();
   const [location] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editShortcuts, setEditShortcuts] = useState(false);
@@ -172,7 +176,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <MusicPlayer />
         <AlertsBell />
         <SettingsButton autoHide={autoHide} setAutoHide={v => { setAutoHide(v); try { localStorage.setItem("barsAutoHide", v ? "1" : "0"); } catch { /* */ } }} />
-        <span className="topbar-avatar" title={user?.name || ""}>{initial}</span>
+        {mode === "login" && user ? <UserMenu name={user.name} login={user.login} role={user.role} admin={user.admin} /> : <span className="topbar-avatar" title={user?.name || ""}>{initial}</span>}
       </div>
     </header>
 

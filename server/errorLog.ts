@@ -8,7 +8,7 @@ import { roleFrom } from "./products";
 import { isoLocal } from "../shared/expiry";
 
 /** Dziennik błędów panelu. Zapis nigdy nie rzuca wyjątku – błąd w dzienniku nie może zepsuć panelu. */
-export type ErrorSource = "serwer" | "strona" | "zadanie";
+export type ErrorSource = "serwer" | "strona" | "zadanie" | "logowanie";
 const KEEP_DAYS = 60;
 const short = (s: string | null | undefined, n: number) => (s ?? "").replace(/\s+$/g, "").slice(0, n) || null;
 

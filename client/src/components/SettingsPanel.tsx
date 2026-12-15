@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useTheme } from "@/contexts/ThemeContext";
-import { Bell, Database, Download, HardDriveDownload, Info, Moon, Palette, Pin, Power, Save, ScrollText, Settings, Snowflake, Sun, Trash2, UserRound, X } from "lucide-react";
-import { useRole } from "@/hooks/useRole";
+import { Bell, Database, Download, HardDriveDownload, Info, Moon, Palette, Pin, Power, Save, ScrollText, Settings, ShieldCheck, Snowflake, Sun, Copy, KeyRound, LogOut, UserPlus, Check, Trash2, UserRound, X } from "lucide-react";
+import { ROLES, useRole } from "@/hooks/useRole";
+import { useAuth } from "@/_core/hooks/useAuth";
 import { inSeason, useHoliday, type SnowLevel } from "@/lib/holiday";
 
 const pref = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
@@ -21,25 +22,38 @@ export function SettingsButton({ autoHide, setAutoHide }: { autoHide: boolean; s
 }
 export const openSettings = (tab: Tab) => window.dispatchEvent(new CustomEvent("panel-open-settings", { detail: tab }));
 
-export type Tab = "wyglad" | "pasek" | "imie" | "progi" | "dymki" | "kopie" | "autostart" | "bledy" | "info";
+export type Tab = "wyglad" | "pasek" | "imie" | "progi" | "dymki" | "konta" | "kopie" | "autostart" | "bledy" | "info";
 const NAV: Array<{ group: string; items: Array<[Tab, string, typeof Palette]> }> = [
   { group: "Ogólne", items: [["wyglad", "Wygląd", Palette], ["pasek", "Górny pasek", Pin], ["imie", "Twoje imię", UserRound]] },
   { group: "Powiadomienia", items: [["progi", "Progi sprzedaży", Bell], ["dymki", "Dymki i Slack", Bell]] },
   { group: "System", items: [["kopie", "Kopie zapasowe", Database], ["autostart", "Autostart", Power], ["bledy", "Dziennik błędów", ScrollText], ["info", "O panelu", Info]] },
 ];
 function SettingsPanel({ initial, onClose, autoHide, setAutoHide }: { initial: Tab; onClose: () => void; autoHide: boolean; setAutoHide: (v: boolean) => void }) {
-  const [tab, setTab] = useState<Tab>(initial);
+  const { mode, user } = useAuth();
+  const login = mode === "login";
+  const admin = !login || !!user?.admin;
+  // Serwer z kontami: „Twoje konto” zamiast imienia, Konta i Kopie tylko dla administratora, bez Autostartu (to opcja laptopa).
+  const nav = NAV.map(g => ({ ...g, items: g.items.flatMap(([k, l, I]): Array<[Tab, string, typeof Palette]> => {
+    if (k === "imie" && login) return [["imie", "Twoje konto", UserRound]];
+    if (k === "autostart" && login) return [];
+    if (k === "kopie" && !admin) return [];
+    if (k === "kopie" && login) return [["konta", "Konta i działy", ShieldCheck], [k, l, I]];
+    return [[k, l, I]];
+  }) }));
+  const allowed = nav.flatMap(g => g.items.map(i => i[0]));
+  const [tab, setTab] = useState<Tab>(allowed.includes(initial) ? initial : "wyglad");
   useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [onClose]);
   return <div className="modal-backdrop" onClick={onClose}><div className="modal-card settings-card" onClick={e => e.stopPropagation()} role="dialog" aria-label="Ustawienia">
     <header><h3><Settings size={17} />Ustawienia</h3><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij okno"><X size={16} /></button></header>
     <div className="settings-layout">
       <nav className="settings-nav">
-        {NAV.map(g => <div key={g.group} className="set-nav-group"><div className="set-nav-label">{g.group}</div>{g.items.map(([k, l, I]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><I size={15} />{l}</button>)}</div>)}
+        {nav.map(g => <div key={g.group} className="set-nav-group"><div className="set-nav-label">{g.group}</div>{g.items.map(([k, l, I]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><I size={15} />{l}</button>)}</div>)}
       </nav>
       <div className="settings-body">
         {(tab === "wyglad" || tab === "pasek" || tab === "imie") && <Appearance part={tab} autoHide={autoHide} setAutoHide={setAutoHide} />}
         {(tab === "progi" || tab === "dymki") && <Notifications part={tab} />}
         {(tab === "kopie" || tab === "autostart") && <Backups part={tab} />}
+        {tab === "konta" && <Accounts />}
         {tab === "bledy" && <ErrorLog />}
         {tab === "info" && <About />}
       </div>
@@ -49,6 +63,7 @@ function SettingsPanel({ initial, onClose, autoHide, setAutoHide }: { initial: T
 
 function Appearance({ part, autoHide, setAutoHide }: { part: "wyglad" | "pasek" | "imie"; autoHide: boolean; setAutoHide: (v: boolean) => void }) {
   const { theme, toggleTheme } = useTheme();
+  const { mode, user } = useAuth();
   const [name, setName] = useState(() => pref("panelName", ""));
   const saveName = () => { try { localStorage.setItem("panelName", name.trim()); } catch { /* */ } window.dispatchEvent(new Event("panel-name")); toast.success(name.trim() ? `Zapisano – podpisujesz się jako ${name.trim()}` : "Usunięto imię"); };
   return <>
@@ -60,7 +75,11 @@ function Appearance({ part, autoHide, setAutoHide }: { part: "wyglad" | "pasek" 
       <label className="set-row"><input type="radio" checked={autoHide} onChange={() => setAutoHide(true)} /><span><b>Chowaj przy przewijaniu w dół</b><small>Więcej miejsca na tabele; pasek wraca, gdy przewiniesz w górę.</small></span></label>
       <label className="set-row"><input type="radio" checked={!autoHide} onChange={() => setAutoHide(false)} /><span><b>Zawsze widoczny</b><small>To samo ustawisz pinezką po prawej na pasku skrótów.</small></span></label>
     </section>}
-    {part === "imie" && <section className="set-sec"><h4><UserRound size={14} />Podpisujesz się jako</h4>
+    {part === "imie" && mode === "login" && user && <section className="set-sec"><h4><UserRound size={14} />Twoje konto</h4>
+      <div className="acct-me"><span><small>Imię</small><b>{user.name}</b></span><span><small>Login</small><b>{user.login}</b></span><span><small>Dział</small><b>{ROLES.find(r => r.id === user.role)?.label ?? "—"}</b></span>{user.admin && <span><small>Uprawnienia</small><b>administrator</b></span>}</div>
+      <p className="set-help">Imię z konta zapisuje się przy Twoich działaniach. Imię i dział zmienia administrator. Hasło zmienisz w menu pod swoim inicjałem (prawy górny róg).</p>
+    </section>}
+    {part === "imie" && mode !== "login" && <section className="set-sec"><h4><UserRound size={14} />Podpisujesz się jako</h4>
       <div className="set-inline"><input list="panel-names" value={name} onChange={e => setName(e.target.value)} placeholder="Twoje imię" onKeyDown={e => { if (e.key === "Enter") saveName(); }} /><button className="button primary small" onClick={saveName}><Save size={13} />Zapisz</button></div>
       <p className="set-help">Imię zapisuje się przy wykonaniu, MM, spakowanych kartonach i notatkach. Pamiętane w tej przeglądarce.</p>
     </section>}
@@ -158,4 +177,59 @@ function ErrorLog() {
       {e.detail && <details><summary>Szczegóły</summary><pre>{e.detail}</pre></details>}
     </li>)}</ul>}
   </section>;
+}
+
+/* ---------- Konta i działy (administrator, panel na serwerze) ---------- */
+type Created = { login: string; password: string; title: string };
+type Access = "user" | "manager" | "admin";
+const ACCESS_OPTS: Array<[Access, string]> = [["user", "Pracownik"], ["manager", "Kierownik"], ["admin", "Administrator"]];
+const ACCESS_HELP: Record<Access, string> = { user: "Pracuje w swoim dziale.", manager: "Wgląd we wszystko – może przełączać się między działami.", admin: "Jak kierownik + konta, hasła i kopie bazy." };
+const loginFromName = (n: string) => n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9._-]+/g, ".").replace(/^\.+|\.+$/g, "").slice(0, 40);
+
+function Accounts() {
+  const utils = trpc.useUtils();
+  const q = trpc.auth.list.useQuery();
+  const [form, setForm] = useState({ name: "", login: "", role: "magazyn" as (typeof ROLES)[number]["id"], access: "user" as Access });
+  const [loginTouched, setLoginTouched] = useState(false);
+  const [shown, setShown] = useState<Created | null>(null);
+  const inv = () => utils.auth.list.invalidate();
+  const create = trpc.auth.create.useMutation({ onSuccess: r => { setShown({ ...r, title: `Konto „${r.login}” założone` }); setForm({ name: "", login: "", role: "magazyn", access: "user" }); setLoginTouched(false); inv(); }, onError: e => toast.error(e.message) });
+  const update = trpc.auth.update.useMutation({ onSuccess: () => { toast.success("Zapisano"); inv(); }, onError: e => toast.error(e.message) });
+  const reset = trpc.auth.resetPassword.useMutation({ onSuccess: r => { setShown({ ...r, title: `Nowe hasło dla „${r.login}”` }); inv(); }, onError: e => toast.error(e.message) });
+  const logoutAll = trpc.auth.logoutEverywhere.useMutation({ onSuccess: () => { toast.success("Wylogowano na wszystkich urządzeniach"); inv(); } });
+  const remove = trpc.auth.remove.useMutation({ onSuccess: () => { toast.success("Usunięto konto"); inv(); }, onError: e => toast.error(e.message) });
+  const rows = q.data ?? [];
+  const when = (d: Date | string | null) => d ? new Date(d).toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+  return <>
+    <section className="set-sec"><h4><UserPlus size={14} />Dodaj osobę</h4>
+      <p className="set-help">Panel wygeneruje hasło tymczasowe – przekaż je osobiście. Przy pierwszym logowaniu osoba ustawi własne hasło.</p>
+      <div className="set-grid acct-form">
+        <label>Imię (podpis w panelu)<input value={form.name} onChange={e => { const name = e.target.value; setForm(f => ({ ...f, name, login: loginTouched ? f.login : loginFromName(name) })); }} placeholder="np. Kasia" /></label>
+        <label>Login<input value={form.login} onChange={e => { setLoginTouched(true); setForm(f => ({ ...f, login: e.target.value.toLowerCase() })); }} placeholder="np. kasia" /></label>
+        <label>Dział<select value={form.role} onChange={e => setForm(f => ({ ...f, role: e.target.value as typeof f.role }))}>{ROLES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
+        <label>Uprawnienia<select value={form.access} onChange={e => setForm(f => ({ ...f, access: e.target.value as Access }))}>{ACCESS_OPTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><small className="set-help">{ACCESS_HELP[form.access]}</small></label>
+      </div>
+      <div className="pc-actions"><button className="button primary small" disabled={!form.name.trim() || form.login.length < 2 || create.isPending} onClick={() => create.mutate(form)}><UserPlus size={13} />Załóż konto</button></div>
+    </section>
+    <section className="set-sec"><h4><ShieldCheck size={14} />Konta ({rows.length})</h4>
+      <div className="acct-list">{rows.map(u => <div key={u.id} className={`acct-row ${u.active ? "" : "off"}`}>
+        <div className="acct-who"><b>{u.name}{u.self && <em> (Ty)</em>}</b><small>{u.login} · ostatnio {when(u.lastSignedIn)}{u.sessions ? ` · zalogowany na ${u.sessions} urz.` : ""}</small>
+          <span className="acct-tags">{u.access === "admin" && <span className="acct-tag admin">administrator</span>}{u.access === "manager" && <span className="acct-tag admin">kierownik</span>}{!u.active && <span className="acct-tag">wyłączone</span>}{u.mustChangePassword && u.active && <span className="acct-tag warn">czeka na pierwsze logowanie</span>}{u.locked && <span className="acct-tag bad">zablokowane po błędnych hasłach</span>}</span></div>
+        <select value={u.role} onChange={e => update.mutate({ id: u.id, role: e.target.value as typeof form.role })} aria-label={`Dział – ${u.name}`}>{ROLES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
+        <div className="acct-actions">
+          <button className="sc-chip tiny" title="Wygeneruj nowe hasło tymczasowe (np. gdy ktoś zapomniał). Zdejmuje blokadę." onClick={() => { if (window.confirm(`Nadać nowe hasło tymczasowe dla „${u.name}”? Obecne przestanie działać.`)) reset.mutate({ id: u.id }); }}><KeyRound size={12} />Nowe hasło</button>
+          {!u.self && <select className="acct-access" value={u.access} onChange={e => update.mutate({ id: u.id, access: e.target.value as Access })} aria-label={`Uprawnienia – ${u.name}`}>{ACCESS_OPTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
+          {u.sessions > 0 && <button className="sc-chip tiny" title="Wyloguj tę osobę na wszystkich komputerach i telefonach" onClick={() => logoutAll.mutate({ id: u.id })}><LogOut size={12} />Wyloguj</button>}
+          {!u.self && <button className="sc-chip tiny" onClick={() => update.mutate({ id: u.id, active: !u.active })}>{u.active ? "Wyłącz" : "Włącz"}</button>}
+          {!u.self && <button className="link-btn danger" onClick={() => { if (window.confirm(`Usunąć konto „${u.name}”? Historia „kto zrobił” zostanie.`)) remove.mutate({ id: u.id }); }}>usuń</button>}
+        </div>
+      </div>)}</div>
+    </section>
+    {shown && <div className="modal-backdrop" onClick={() => setShown(null)}><div className="modal-card" onClick={e => e.stopPropagation()} role="dialog" aria-label="Hasło tymczasowe">
+      <header><h3><KeyRound size={17} />{shown.title}</h3><button className="sc-icon-btn" onClick={() => setShown(null)} aria-label="Zamknij okno"><X size={16} /></button></header>
+      <p className="set-help">Przekaż osobiście (nie mailem ani na czacie ogólnym). <b>Hasło pokazujemy tylko teraz</b> – po zamknięciu okna nie da się go odczytać, można najwyżej nadać nowe.</p>
+      <div className="acct-secret"><span><small>Login</small><b>{shown.login}</b></span><span><small>Hasło tymczasowe</small><b className="mono">{shown.password}</b></span></div>
+      <div className="pc-actions"><button className="sc-chip" onClick={() => { navigator.clipboard.writeText(`Panel Zielona Esencja\nLogin: ${shown.login}\nHasło tymczasowe: ${shown.password}\nPrzy pierwszym logowaniu ustawisz własne hasło.`).then(() => toast.success("Skopiowano")); }}><Copy size={13} />Kopiuj</button><button className="button primary small" onClick={() => setShown(null)}><Check size={13} />Przekazałem</button></div>
+    </div></div>}
+  </>;
 }

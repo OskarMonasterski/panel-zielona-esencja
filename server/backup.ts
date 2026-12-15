@@ -1,3 +1,6 @@
+import { requireLoginFor } from "./accounts";
+import { ENV } from "./_core/env";
+import { TRPCError } from "@trpc/server";
 import fs from "node:fs";
 import path from "node:path";
 import { sql } from "drizzle-orm";
@@ -43,8 +46,13 @@ export function startBackupScheduler() {
   setInterval(run, 60 * 60_000);
 }
 
+/** Na serwerze z kontami kopie bazy widzi i robi tylko administrator. */
+function adminOnly(user: { role: string } | null) {
+  if (ENV.loginMode && user?.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Kopie bazy – tylko administrator." });
+}
+
 export function registerBackupRoutes(app: Express) {
-  app.get("/api/kopie/:name", (req, res) => {
+  app.get("/api/kopie/:name", requireLoginFor({ admin: true }), (req, res) => {
     const name = path.basename(String(req.params.name));
     const file = path.join(backupDir(), name);
     if (!/^bok-.*\.db$/.test(name) || !fs.existsSync(file)) { res.status(404).send("Brak kopii"); return; }
@@ -53,6 +61,6 @@ export function registerBackupRoutes(app: Express) {
 }
 
 export const backupsRouter = router({
-  list: protectedProcedure.query(() => ({ dir: backupDir(), items: listBackups() })),
-  create: protectedProcedure.mutation(() => makeBackup("reczna")),
+  list: protectedProcedure.query(({ ctx }) => { adminOnly(ctx.user); return { dir: backupDir(), items: listBackups() }; }),
+  create: protectedProcedure.mutation(({ ctx }) => { adminOnly(ctx.user); return makeBackup("reczna"); }),
 });

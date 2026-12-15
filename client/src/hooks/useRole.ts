@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { trpc } from "@/lib/trpc";
 
 export const ROLES = [
   { id: "biuro", label: "Biuro", desc: "Planuje zamówienia, edytuje produkty" },
@@ -8,12 +9,21 @@ export const ROLES = [
 ] as const;
 export type Role = typeof ROLES[number]["id"];
 
-const read = (): Role => { try { const r = localStorage.getItem("panelRole"); return (ROLES.some(x => x.id === r) ? r : "biuro") as Role; } catch { return "biuro"; } };
+const isRole = (r: unknown): r is Role => ROLES.some(x => x.id === r);
+const read = (): Role => { try { const r = localStorage.getItem("panelRole"); return isRole(r) ? r : "biuro"; } catch { return "biuro"; } };
 
-/** Aktualna rola podglądu (do czasu kont użytkowników). */
+/**
+ * Dział, w którym pracujesz.
+ * - Laptop (bez logowania): wybór w przeglądarce („Podgląd jako”).
+ * - Konta (serwer): dział z konta; administrator i kierownik mogą przełączać się między działami.
+ */
 export function useRole() {
-  const [role, setRoleState] = useState<Role>(read);
-  useEffect(() => { const h = () => setRoleState(read()); window.addEventListener("panel-role", h); return () => window.removeEventListener("panel-role", h); }, []);
-  const setRole = (r: Role) => { try { localStorage.setItem("panelRole", r); } catch { /* */ } window.dispatchEvent(new Event("panel-role")); };
-  return { role, setRole, can: (allowed: Role[]) => allowed.includes(role) };
+  const me = trpc.auth.me.useQuery(undefined, { retry: false, staleTime: 60_000 });
+  const [picked, setPicked] = useState<Role>(read);
+  useEffect(() => { const h = () => setPicked(read()); window.addEventListener("panel-role", h); return () => window.removeEventListener("panel-role", h); }, []);
+  const account = me.data?.mode === "login" ? me.data.user : null;
+  const canSwitch = !account || account.admin || account.manager;
+  const role: Role = account && !canSwitch ? (isRole(account.role) ? account.role : "biuro") : picked;
+  const setRole = (r: Role) => { if (!canSwitch) return; try { localStorage.setItem("panelRole", r); } catch { /* */ } window.dispatchEvent(new Event("panel-role")); };
+  return { role, setRole, canSwitch, accountRole: account?.role ?? null, can: (allowed: Role[]) => allowed.includes(role) };
 }

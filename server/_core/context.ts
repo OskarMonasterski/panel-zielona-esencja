@@ -2,6 +2,9 @@ import type { CreateExpressContextOptions } from "@trpc/server/adapters/express"
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
 import { ENV } from "./env";
+import { authOf, userFromSession, type PanelAuth } from "../accounts";
+
+export type RequestWithAuth = CreateExpressContextOptions["req"] & { panelAuth?: PanelAuth | null };
 
 const LOCAL_OPEN_ID = "local-team";
 
@@ -10,7 +13,7 @@ const LOCAL_OPEN_ID = "local-team";
  * - za serwerem z logowaniem (AUTH_USER_HEADER) – użytkownik z nagłówka, który ustawia ten serwer;
  * - lokalnie (laptop) – wspólne konto zespołu, bez logowania.
  */
-export const isLocalMode = () => !ENV.authUserHeader;
+export const isLocalMode = () => !ENV.authUserHeader && !ENV.loginMode;
 
 async function getLocalUser(): Promise<User | null> {
   let user = await db.getUserByOpenId(LOCAL_OPEN_ID);
@@ -39,7 +42,14 @@ export type TrpcContext = {
 export async function createContext(opts: CreateExpressContextOptions): Promise<TrpcContext> {
   let user: User | null = null;
   try {
-    if (isLocalMode()) user = await getLocalUser();
+    if (ENV.loginMode) {
+      // Konta panelu: użytkownik z ciasteczka sesji; rola (dział) z konta – patrz roleFrom().
+      user = await userFromSession(opts.req);
+      (opts.req as RequestWithAuth).panelAuth = user ? authOf(user) : null;
+      // Po haśle tymczasowym – dopóki nie ustawi własnego, panel nic nie pokazuje (poza zmianą hasła).
+      const path = opts.req.path || "";
+      if (user?.mustChangePassword && !/auth\.(me|changePassword|logout)/.test(path)) user = null;
+    } else if (isLocalMode()) user = await getLocalUser();
     else {
       const raw = opts.req.headers[ENV.authUserHeader];
       user = await getProxyUser(Array.isArray(raw) ? raw[0] ?? "" : raw ?? "");

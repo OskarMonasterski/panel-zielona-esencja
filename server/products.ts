@@ -10,9 +10,21 @@ import { csvRowToProduct, nameSimilarity, normRawName, DEFAULT_SUPPLY_STATUSES, 
 /* ---------- Role (do czasu kont: wybierane przełącznikiem „Podgląd jako”) ---------- */
 export const ROLES = ["biuro", "magazyn", "produkcja", "zakupy"] as const;
 export type Role = typeof ROLES[number];
-export function roleFrom(req: { headers: Record<string, unknown> }): Role {
+/**
+ * Dział, w którym działa osoba.
+ * - Konta (serwer): z konta; administrator i kierownik mogą pracować jako inny dział (nagłówek x-panel-role).
+ * - Laptop (bez logowania): z wyboru w przeglądarce.
+ */
+export function roleFrom(req: { headers: Record<string, unknown>; panelAuth?: { role: string; admin: boolean; manager?: boolean } | null }): Role {
   const raw = String(req.headers["x-panel-role"] ?? "").toLowerCase();
-  return (ROLES as readonly string[]).includes(raw) ? raw as Role : "biuro";
+  const picked = (ROLES as readonly string[]).includes(raw) ? raw as Role : null;
+  if (req.panelAuth !== undefined) {
+    const a = req.panelAuth;
+    if (!a) return "biuro";
+    if ((a.admin || a.manager) && picked) return picked;
+    return (ROLES as readonly string[]).includes(a.role) ? a.role as Role : "biuro";
+  }
+  return picked ?? "biuro";
 }
 function requireRole(role: Role, allowed: Role[], what: string) {
   if (!allowed.includes(role)) throw new TRPCError({ code: "FORBIDDEN", message: `Rola „${role}” nie może: ${what}.` });
