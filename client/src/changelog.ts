@@ -3,6 +3,16 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   {
     date: "2026-12-16",
+    title: "Przewodnik po panelu i własny Pulpit dla każdego działu",
+    items: [
+      "Przewodnik: przy pierwszym uruchomieniu panel podświetla po kolei przyciski i mówi, co robią – osobno dla każdego działu. Ponownie: Pomoc → „Przewodnik po panelu”.",
+      "Każdy dział ustawia swój Pulpit („Dostosuj pulpit”) – zmiany Magazynu nie ruszają Pulpitu Biura.",
+      "Menedżer produktów tylko dla Biura i Zakupów.",
+      "Zespół online: przy imieniu dział; wyłączone konta się nie pokazują.",
+    ],
+  },
+  {
+    date: "2026-12-16",
     title: "Każdy dział widzi swoje; porządek w wysyłce",
     items: [
       "Magazyn widzi tylko Magazyn (wysyłki, terminy, produkty) – także na Pulpicie i w „Do zrobienia”. Produkcja – tylko Zamówienia i Surowce (stany kg). Zakupy – wszystko oprócz Obsługi klienta. Biuro – wszystko.",

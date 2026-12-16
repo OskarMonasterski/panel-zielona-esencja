@@ -253,8 +253,14 @@ export async function listTeamPresence() {
   const db = await getDb();
   if (!db) return [];
   return db
-    .select({ id: users.id, name: users.name, lastSignedIn: users.lastSignedIn })
+    .select({
+      id: users.id,
+      name: users.name,
+      lastSignedIn: users.lastSignedIn,
+      panelRole: users.panelRole,
+    })
     .from(users)
+    .where(eq(users.active, true))
     .orderBy(users.name);
 }
 

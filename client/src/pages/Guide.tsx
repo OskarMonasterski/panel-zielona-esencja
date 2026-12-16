@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { BookOpen, Printer } from "lucide-react";
+import { BookOpen, Compass, Printer } from "lucide-react";
+import { startTour } from "@/components/Tour";
 import { useRole, type Role } from "@/hooks/useRole";
 
 /** Instrukcja obsługi panelu – osobno dla każdego działu, do czytania i do wydruku. */
@@ -29,6 +30,14 @@ const GUIDES: Guide[] = [
           {
             t: "„Kto to robi?”",
             d: "Przy pierwszej czynności (np. odhaczenie MM) panel zapyta o imię. Wpisz swoje – zapisze się przy tym, co zrobisz. Zmienisz je, klikając kółko z inicjałem w prawym górnym rogu.",
+          },
+          {
+            t: "Przewodnik na ekranie",
+            d: "Przy pierwszym uruchomieniu panel sam pokaże, co gdzie jest. Ponownie: Pomoc → „Przewodnik po panelu” albo przycisk „Pokaż mi na ekranie” na górze tej strony.",
+          },
+          {
+            t: "Twój Pulpit",
+            d: "„Dostosuj pulpit” (prawy górny róg Pulpitu): dodaj albo ukryj widżety, przeciągnij je, zmień szerokość. Każdy dział ma swój układ.",
           },
           {
             t: "Moje zadania",
@@ -297,6 +306,10 @@ export default function GuidePage() {
           <p>{g.intro}</p>
         </div>
         <div className="sales-head-actions">
+          <button className="button primary small" onClick={startTour}>
+            <Compass size={14} />
+            Pokaż mi na ekranie
+          </button>
           <button className="sc-chip" onClick={() => window.print()}>
             <Printer size={14} />
             Drukuj

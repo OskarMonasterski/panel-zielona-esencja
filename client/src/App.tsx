@@ -20,6 +20,7 @@ import Expiry from "./pages/Expiry";
 import ExpiryCheckPage from "./pages/ExpiryCheck";
 import Messages from "./pages/Messages";
 import GuidePage from "./pages/Guide";
+import { TourHost } from "./components/Tour";
 import { useEffect } from "react";
 import { useAuth } from "./_core/hooks/useAuth";
 import { ForcedPasswordChange, LoginPage } from "./components/Login";
@@ -108,6 +109,7 @@ function App() {
           <AuthGate>
             <AppShell>
               <Router />
+              <TourHost />
             </AppShell>
           </AuthGate>
         </TooltipProvider>

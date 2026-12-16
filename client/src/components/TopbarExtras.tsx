@@ -1,4 +1,5 @@
-import { BookOpen } from "lucide-react";
+import { BookOpen, Compass } from "lucide-react";
+import { startTour } from "@/components/Tour";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
@@ -76,6 +77,19 @@ export function HelpMenu() {
             <span>
               <b>Instrukcja</b>
               <small>jak korzystać z panelu – dla Twojego działu</small>
+            </span>
+          </button>
+          <button
+            role="menuitem"
+            onClick={() => {
+              setMenu(false);
+              startTour();
+            }}
+          >
+            <Compass size={15} />
+            <span>
+              <b>Przewodnik po panelu</b>
+              <small>pokaże na ekranie, co gdzie jest</small>
             </span>
           </button>
           <button role="menuitem" onClick={openNews}>

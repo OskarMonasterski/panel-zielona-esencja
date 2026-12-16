@@ -63,6 +63,12 @@ type NavGroup = {
 };
 /** Dane klientów (wiadomości, reklamacje) widzi tylko Biuro – jak na serwerze. */
 const CUSTOMER = ["biuro"];
+const ROLE_LABEL: Record<string, string> = {
+  biuro: "Biuro",
+  magazyn: "Magazyn",
+  produkcja: "Produkcja",
+  zakupy: "Zakupy",
+};
 export const NAV: NavGroup[] = [
   { id: "pulpit", label: "Pulpit", icon: LayoutDashboard, href: "/", items: [] },
   {
@@ -199,7 +205,11 @@ function NavGroupButton({
   }, [open]);
   if (g.href)
     return (
-      <Link href={g.href} className={`shortcut nav-group ${active ? "active" : ""}`}>
+      <Link
+        href={g.href}
+        className={`shortcut nav-group ${active ? "active" : ""}`}
+        data-tour={`nav-${g.id}`}
+      >
         {g.label}
       </Link>
     );
@@ -212,6 +222,7 @@ function NavGroupButton({
   return (
     <div
       className="nav-group-wrap"
+      data-tour={`nav-${g.id}`}
       onMouseEnter={() => hover(true)}
       onMouseLeave={() => hover(false)}
       onBlur={e => {
@@ -519,11 +530,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMenuOpen(false);
   }, [location]);
+  const search = useSearch();
   if (loading || !isAuthenticated) return <>{children}</>;
 
   const online = (presenceQuery.data ?? []).filter(m => m.active);
   const sheetsReady = !!configQuery.data;
-  const search = useSearch();
   const isActive = (href: string) =>
     href === "/" ? location === "/" : location.startsWith(pathOf(href));
   // Pozycja z parametrem (np. ?tab=kontrole) jest aktywna tylko przy tym parametrze; bez parametru – gdy nie pasuje inna.
@@ -702,6 +713,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div key={m.id}>
                 <span className="presence-dot active" />
                 {m.name || "Bez nazwy"}
+                {m.panelRole && (
+                  <small className="presence-role">{ROLE_LABEL[m.panelRole] ?? m.panelRole}</small>
+                )}
               </div>
             ))
           ) : (

@@ -25,6 +25,7 @@ import {
 import { describeError, logError } from "./errorLog";
 import { requireRole, roleFrom } from "./products";
 import { TRPCError } from "@trpc/server";
+import { ENV } from "./_core/env";
 
 /** Domyślny arkusz „Braki” (aktualizowany codziennie o 7:30). */
 export const DEFAULT_SALES_SHEET = "ID_ARKUSZA_GOOGLE";
@@ -61,18 +62,26 @@ async function getSheetParams(): Promise<SalesParams> {
  * Zasady zamawiania ustawione w panelu (Sprzedaż → Zasady zamawiania). Mają pierwszeństwo przed arkuszem;
  * puste pole = wartość z arkusza. Od 16.12: magazyn (FBM) zamawiamy przy zapasie poniżej 30 dni.
  */
-export type PlanOverride = Partial<Pick<SalesParams, "fbaThresholdDays" | "fbaTargetDays" | "fbmReorderDays" | "fbmTargetDays">>;
+export type PlanOverride = Partial<
+  Pick<SalesParams, "fbaThresholdDays" | "fbaTargetDays" | "fbmReorderDays" | "fbmTargetDays">
+>;
 const DEFAULT_OVERRIDE: PlanOverride = { fbmReorderDays: 30 };
 async function getPlanOverride(): Promise<PlanOverride> {
   const raw = await getSetting("sales.planOverride");
   if (!raw) return DEFAULT_OVERRIDE;
-  try { return JSON.parse(raw) as PlanOverride; } catch { return DEFAULT_OVERRIDE; }
+  try {
+    return JSON.parse(raw) as PlanOverride;
+  } catch {
+    return DEFAULT_OVERRIDE;
+  }
 }
 
 export async function getSalesParams(): Promise<SalesParams> {
   const sheet = await getSheetParams();
   const o = await getPlanOverride();
-  const clean = Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === "number" && v > 0));
+  const clean = Object.fromEntries(
+    Object.entries(o).filter(([, v]) => typeof v === "number" && v > 0)
+  );
   return { ...sheet, ...clean };
 }
 
@@ -353,23 +362,35 @@ const layoutSchema = z.object({
 });
 
 /** Układ pulpitu – zapisywany osobno dla każdego użytkownika. */
+/**
+ * Układ Pulpitu. Z kontami – osobny dla każdego konta. Na laptopie (jedno wspólne konto) – osobny dla
+ * każdego działu, żeby Magazyn ustawiał swój pulpit, nie ruszając pulpitu Biura (Biuro zostaje pod starym kluczem).
+ */
+const layoutKey = (ctx: { user: { id: number }; req: Parameters<typeof roleFrom>[0] }) => {
+  const base = `dashboard.layout.${ctx.user.id}`;
+  if (ENV.loginMode) return base;
+  const role = roleFrom(ctx.req);
+  return role === "biuro" ? base : `${base}.${role}`;
+};
 export const dashboardLayoutRouter = router({
-  get: protectedProcedure.query(async ({ ctx }) => {
-    const raw = await getSetting(`dashboard.layout.${ctx.user.id}`);
-    try {
-      return raw ? layoutSchema.parse(JSON.parse(raw)) : null;
-    } catch {
-      return null;
-    }
-  }),
+  // `role` tylko po to, żeby strona trzymała osobny podręczny układ dla każdego działu.
+  get: protectedProcedure
+    .input(z.object({ role: z.string().max(20).optional() }).optional())
+    .query(async ({ ctx }) => {
+      const raw = await getSetting(layoutKey(ctx));
+      try {
+        return raw ? layoutSchema.parse(JSON.parse(raw)) : null;
+      } catch {
+        return null;
+      }
+    }),
   save: protectedProcedure.input(layoutSchema).mutation(async ({ ctx, input }) => {
-    await setSetting(`dashboard.layout.${ctx.user.id}`, JSON.stringify(input));
+    await setSetting(layoutKey(ctx), JSON.stringify(input));
     return input;
   }),
   reset: protectedProcedure.mutation(async ({ ctx }) => {
     const db = await getDb();
-    if (db)
-      await db.delete(appSettings).where(eq(appSettings.key, `dashboard.layout.${ctx.user.id}`));
+    if (db) await db.delete(appSettings).where(eq(appSettings.key, layoutKey(ctx)));
     return null;
   }),
 });
@@ -383,13 +404,30 @@ export const salesRouter = router({
     effective: await getSalesParams(),
   })),
   savePlanParams: protectedProcedure
-    .input(z.object({ fbaThresholdDays: planField, fbaTargetDays: planField, fbmReorderDays: planField, fbmTargetDays: planField }))
+    .input(
+      z.object({
+        fbaThresholdDays: planField,
+        fbaTargetDays: planField,
+        fbmReorderDays: planField,
+        fbmTargetDays: planField,
+      })
+    )
     .mutation(async ({ ctx, input }) => {
       requireRole(roleFrom(ctx.req), ["biuro"], "zmieniać zasad zamawiania");
-      if (input.fbaThresholdDays && input.fbaTargetDays && input.fbaTargetDays < input.fbaThresholdDays)
-        throw new TRPCError({ code: "BAD_REQUEST", message: "FBA: „wysyłamy na” musi być co najmniej tyle, co próg wysyłki." });
+      if (
+        input.fbaThresholdDays &&
+        input.fbaTargetDays &&
+        input.fbaTargetDays < input.fbaThresholdDays
+      )
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "FBA: „wysyłamy na” musi być co najmniej tyle, co próg wysyłki.",
+        });
       if (input.fbmReorderDays && input.fbmTargetDays && input.fbmTargetDays < input.fbmReorderDays)
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Magazyn: „zamawiamy na” musi być co najmniej tyle, co próg zamówienia." });
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Magazyn: „zamawiamy na” musi być co najmniej tyle, co próg zamówienia.",
+        });
       const o = Object.fromEntries(Object.entries(input).filter(([, v]) => v != null));
       await setSetting("sales.planOverride", JSON.stringify(o));
       return { ok: true, effective: await getSalesParams() };

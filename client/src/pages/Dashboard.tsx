@@ -757,7 +757,7 @@ export default function Dashboard() {
   const widgetOk = (id: string) => canSeeArea(dashRole, WIDGET_AREA[id as WidgetId] ?? "wspolne");
   const kpiOk = (id: KpiId) => canSeeArea(dashRole, id === "claims" ? "klienci" : "sprzedaz");
   const salesOk = canSeeArea(dashRole, "sprzedaz");
-  // Magazyn i Produkcja: pulpit działu – zawsze wszystkie ich widżety, bez ukrywania.
+  // Magazyn i Produkcja: na start pokazujemy wszystkie widżety ich działu (potem każdy ustawia po swojemu).
   const limited = !salesOk;
   const utils = trpc.useUtils();
   const salesQuery = trpc.sales.summary.useQuery(undefined, {
@@ -775,7 +775,7 @@ export default function Dashboard() {
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
   });
-  const layoutQuery = trpc.layout.get.useQuery(undefined, { enabled: isAuthenticated });
+  const layoutQuery = trpc.layout.get.useQuery({ role: dashRole }, { enabled: isAuthenticated });
   const saveLayout = trpc.layout.save.useMutation();
   const resetLayout = trpc.layout.reset.useMutation({
     onSuccess: () => utils.layout.get.invalidate(),
@@ -808,9 +808,12 @@ export default function Dashboard() {
   useEffect(() => {
     if (!layoutQuery.isFetched) return;
     let l = normalizeLayout(layoutQuery.data as Layout | null);
+    // Pierwszy raz w dziale z węższym widokiem (Magazyn, Produkcja): na start wszystkie widżety tego działu.
+    if (!layoutQuery.data && limited)
+      l = { ...l, widgets: l.widgets.map(w => ({ ...w, visible: widgetOk(w.id) })) };
     // Jednorazowo (02.12): krótszy pulpit – 8 najważniejszych widżetów; resztę można włączyć w „Dostosuj pulpit”.
     try {
-      if (localStorage.getItem("dashLayoutV2") !== "1") {
+      if (!limited && localStorage.getItem("dashLayoutV2") !== "1") {
         const vis = new Set(DEFAULT_LAYOUT.widgets.filter(w => w.visible).map(w => w.id));
         l = {
           ...l,
@@ -827,7 +830,7 @@ export default function Dashboard() {
       /* */
     }
     setLayout(l);
-  }, [layoutQuery.data, layoutQuery.isFetched]);
+  }, [layoutQuery.data, layoutQuery.isFetched, dashRole]);
   const update = (next: Layout) => {
     setLayout(next);
     saveLayout.mutate(next);
@@ -1685,8 +1688,8 @@ export default function Dashboard() {
               · Pulpit
             </p>
           </div>
-          {!editing && !limited && (
-            <button className="sc-chip" onClick={() => setEditing(true)}>
+          {!editing && (
+            <button className="sc-chip" data-tour="dash-customize" onClick={() => setEditing(true)}>
               <LayoutGrid size={14} />
               Dostosuj pulpit
             </button>
@@ -1766,7 +1769,7 @@ export default function Dashboard() {
 
         <div className="sc-widgets" ref={gridRef}>
           {layout.widgets
-            .filter(w => (w.visible || limited) && widgetOk(w.id))
+            .filter(w => w.visible && widgetOk(w.id))
             .map(w => {
               const meta = WIDGETS[w.id as WidgetId];
               const link = widgetLink[w.id as WidgetId];
