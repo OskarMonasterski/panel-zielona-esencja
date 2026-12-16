@@ -14,6 +14,7 @@ import {
   products,
   shipmentEvents,
   shipmentItems,
+  packSessions,
   shipments,
   type ShipmentItemRow,
   type ShipmentRow,
@@ -22,6 +23,7 @@ import { protectedProcedure, router } from "./_core/trpc";
 import { dataDir, getDb } from "./db";
 import { getOpt, roleFrom, setOpt, type Role } from "./products";
 import { linesToShip, WAITING_STAGES } from "./shipOrdersLogic";
+import { expectedSeconds, secPerCarton, statsByPerson } from "./packLogic";
 import {
   isoDay,
   nextWorkday,
@@ -111,6 +113,35 @@ type Prod = {
   cartonsPerPallet: number | null;
   qtyPerSet: number;
 };
+/** Otwarte sesje pakowania i średnie (90 dni) – do „Start / Stop” i „powinno zająć ok. …”. */
+async function packInfo(itemIds: number[]) {
+  const d = await db();
+  const open = itemIds.length ? await d.select().from(packSessions).where(and(inArray(packSessions.itemId, itemIds), isNull(packSessions.endedAt))) : [];
+  const since = new Date(Date.now() - 90 * 86400_000);
+  const done = await d.select().from(packSessions).where(gte(packSessions.startedAt, since));
+  const global = secPerCarton(done);
+  const byProduct = new Map<number, typeof done>();
+  for (const x of done) byProduct.set(x.productId, [...(byProduct.get(x.productId) ?? []), x]);
+  return {
+    open: new Map(open.map(o => [o.itemId, o])),
+    expected: (productId: number, remaining: number) => {
+      const ps = (byProduct.get(productId) ?? []).filter(x => x.cartons && x.seconds);
+      const avg = secPerCarton(ps);
+      return { seconds: expectedSeconds(remaining, avg, ps.length, global), perCarton: ps.length >= 2 ? avg : global, basis: ps.length >= 2 ? "produkt" : "ogólnie" };
+    },
+  };
+}
+async function closePackSession(itemId: number, packedNow: number) {
+  const d = await db();
+  const open = (await d.select().from(packSessions).where(and(eq(packSessions.itemId, itemId), isNull(packSessions.endedAt))).limit(1))[0];
+  if (!open) return null;
+  const cartons = packedNow - open.packedAtStart;
+  const seconds = Math.round((Date.now() - open.startedAt.getTime()) / 1000);
+  if (cartons <= 0) { await d.delete(packSessions).where(eq(packSessions.id, open.id)); return { cartons: 0, seconds }; }
+  await d.update(packSessions).set({ endedAt: new Date(), cartons, seconds }).where(eq(packSessions.id, open.id));
+  return { cartons, seconds };
+}
+
 function itemView(it: ShipmentItemRow, p?: Prod) {
   return {
     ...it,
@@ -398,6 +429,11 @@ export const shipmentsRouter = router({
           .where(eq(shipmentItems.shipmentId, s.id))
           .orderBy(asc(shipmentItems.position), asc(shipmentItems.id))
       ).map(i => itemView(i, prods.get(i.productId)));
+      const pi = await packInfo(items.map(i => i.id));
+      const itemsWithPack = items.map(i => {
+        const o = pi.open.get(i.id);
+        return { ...i, packing: o ? { who: o.who, startedAt: o.startedAt, packedAtStart: o.packedAtStart } : null, expected: pi.expected(i.productId, Math.max(0, i.cartons - i.packedCartons)) };
+      });
       const events = await d
         .select()
         .from(shipmentEvents)
@@ -405,7 +441,7 @@ export const shipmentsRouter = router({
         .orderBy(desc(shipmentEvents.at))
         .limit(200);
       const { limit, trucks } = palletLimit(s.departureDate, await getTransport());
-      return { ...summary(s, items), items, events, limit, trucks };
+      return { ...summary(s, items), items: itemsWithPack, events, limit, trucks };
     }),
 
   stats: protectedProcedure.query(async () => {
@@ -776,7 +812,62 @@ export const shipmentsRouter = router({
           role,
           note: `${packed}/${it.cartons} kart.`,
         });
-      return { status: statusFromPacked(packed, it.cartons) };
+      // Wszystkie kartony spakowane – licznik czasu zatrzymuje się sam.
+      const timer = packed >= it.cartons ? await closePackSession(it.id, packed) : null;
+      return { status: statusFromPacked(packed, it.cartons), timer };
+    }),
+
+  /** Licznik pakowania: Start. Jedna osoba naraz na pozycję. */
+  startPacking: protectedProcedure
+    .input(z.object({ itemId: z.number().int().positive(), who: whoReq }))
+    .mutation(async ({ ctx, input }) => {
+      requireRole(roleFrom(ctx.req), ["biuro", "magazyn"], "pakować wysyłek");
+      const d = await db();
+      const { it, s } = await getItem(input.itemId);
+      requireOpen(s);
+      const open = (await d.select().from(packSessions).where(and(eq(packSessions.itemId, it.id), isNull(packSessions.endedAt))).limit(1))[0];
+      if (open) {
+        if (open.who === input.who) return { ok: true };
+        throw new TRPCError({ code: "CONFLICT", message: `Tę pozycję pakuje już ${open.who} (od ${open.startedAt.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}).` });
+      }
+      await d.insert(packSessions).values({ shipmentId: s.id, itemId: it.id, productId: it.productId, who: input.who, startedAt: new Date(), packedAtStart: it.packedCartons });
+      return { ok: true };
+    }),
+  /** Licznik pakowania: Stop – czas i kartony spakowane od Startu idą do statystyk. */
+  stopPacking: protectedProcedure
+    .input(z.object({ itemId: z.number().int().positive(), who: whoReq }))
+    .mutation(async ({ ctx, input }) => {
+      requireRole(roleFrom(ctx.req), ["biuro", "magazyn"], "pakować wysyłek");
+      const { it } = await getItem(input.itemId);
+      return (await closePackSession(it.id, it.packedCartons)) ?? { cartons: 0, seconds: 0 };
+    }),
+  /** Statystyki pakowania: kto ile, jak szybko; najdłużej pakowane produkty. */
+  packStats: protectedProcedure
+    .input(z.object({ days: z.number().int().min(1).max(365).default(30) }))
+    .query(async ({ input }) => {
+      const d = await db();
+      const since = new Date(Date.now() - input.days * 86400_000);
+      const list = await d.select().from(packSessions).where(gte(packSessions.startedAt, since));
+      const prods = await loadProducts();
+      const byProd = new Map<number, typeof list>();
+      for (const x of list) byProd.set(x.productId, [...(byProd.get(x.productId) ?? []), x]);
+      const products = Array.from(byProd.entries())
+        .map(([pid, ss]) => ({ productId: pid, name: prods.get(pid)?.namePl ?? "?", sessions: ss.filter(x => x.cartons).length, cartons: ss.reduce((a, x) => a + (x.cartons ?? 0), 0), secPerCarton: secPerCarton(ss) }))
+        .filter(x => x.secPerCarton != null)
+        .sort((a, b) => b.cartons - a.cartons)
+        .slice(0, 15);
+      return { people: statsByPerson(list), products, overall: secPerCarton(list), sessions: list.filter(x => x.cartons).length };
+    }),
+  /** Etykiety wydrukowane – znacznik z datą i osobą. */
+  setPrinted: protectedProcedure
+    .input(z.object({ itemId: z.number().int().positive(), printed: z.boolean(), who: whoReq }))
+    .mutation(async ({ ctx, input }) => {
+      requireRole(roleFrom(ctx.req), ["biuro", "magazyn"], "oznaczać wydruków");
+      const d = await db();
+      const { it, s } = await getItem(input.itemId);
+      await d.update(shipmentItems).set(input.printed ? { labelsPrintedAt: new Date(), labelsPrintedBy: input.who } : { labelsPrintedAt: null, labelsPrintedBy: null }).where(eq(shipmentItems.id, it.id));
+      await logEvent({ shipmentId: s.id, itemId: it.id, kind: input.printed ? "etykiety wydrukowane" : "cofnięto wydruk etykiet", who: input.who, role: roleFrom(ctx.req) });
+      return { ok: true };
     }),
 
   /** MM (przesunięcie magazynowe) – przeniesione z zamówień: odhacza magazyn przy wysyłce. */

@@ -1,3 +1,4 @@
+import { PackStatsButton } from "@/components/PackTimer";
 import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
 import { Link, useLocation, useSearch } from "wouter";
@@ -133,6 +134,9 @@ export default function Shipments() {
         <div>
           <span>W tym miesiącu</span>
           <b>{fmt(stats.data?.month)}</b>
+        </div>
+        <div className="ship-stats-btn">
+          <PackStatsButton />
         </div>
         {(overdue.data?.length ?? 0) > 0 && (
           <Link href={`/wysylki/${overdue.data![0].id}`} className="ship-overdue">

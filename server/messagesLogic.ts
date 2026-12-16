@@ -72,3 +72,26 @@ export const DEFAULT_TEMPLATES: Array<{ title: string; body: string; lang: strin
     body: "Hallo {imie},\n\nvielen Dank für Ihre Rückmeldung! Wenn Sie noch Fragen haben, melden Sie sich gerne.\n\nMit freundlichen Grüßen\nIhr Kundenservice",
   },
 ];
+
+/** Platformy wiadomości i ich rynek. Niemcy: Amazon, eBay; Polska: Allegro, InPost, Temu, Erli. */
+export type Platform = { id: string; label: string; market: "DE" | "PL"; color: string; custom?: boolean };
+export const BUILTIN_PLATFORMS: Platform[] = [
+  { id: "amazon", label: "Amazon", market: "DE", color: "#232f3e" },
+  { id: "ebay", label: "eBay", market: "DE", color: "#0064d2" },
+  { id: "allegro", label: "Allegro", market: "PL", color: "#ff5a00" },
+  { id: "inpost", label: "InPost", market: "PL", color: "#ffcd00" },
+  { id: "temu", label: "Temu", market: "PL", color: "#fb7701" },
+  { id: "erli", label: "Erli", market: "PL", color: "#7b3fe4" },
+];
+/** Identyfikator platformy z nazwy: małe litery, bez polskich znaków (np. „Kaufland DE” → kaufland-de). */
+export function platformId(label: string) {
+  return label
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ł/g, "l")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 30);
+}

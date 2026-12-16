@@ -421,7 +421,24 @@ export const shipmentItems = sqliteTable("shipmentItems", {
   packedAt: ts("packedAt"),
   problemNote: text("problemNote"),
   notes: text("notes"),
+  /** Etykiety (FBA/DHL) wydrukowane – kto i kiedy zaznaczył. */
+  labelsPrintedAt: ts("labelsPrintedAt"),
+  labelsPrintedBy: text("labelsPrintedBy"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
+});
+
+/** Czas pakowania: od „Start” do „Stop” (albo do spakowania wszystkich kartonów) – do statystyk i średnich. */
+export const packSessions = sqliteTable("packSessions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  shipmentId: integer("shipmentId").notNull(),
+  itemId: integer("itemId").notNull(),
+  productId: integer("productId").notNull(),
+  who: text("who").notNull(),
+  startedAt: ts("startedAt").notNull(),
+  endedAt: ts("endedAt"),
+  packedAtStart: integer("packedAtStart").notNull().default(0),
+  cartons: integer("cartons"),
+  seconds: integer("seconds"),
 });
 
 /** Historia wysyłki (kto co zrobił) – także do licznika spakowanych kartonów. */
@@ -561,7 +578,8 @@ export const msgThreads = sqliteTable(
   "msgThreads",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    channel: text("channel", { enum: MSG_CHANNELS }).notNull(),
+    // Platforma: wbudowana (MSG_CHANNELS) albo dodana w panelu (Wiadomości → Dodaj platformę).
+    channel: text("channel").notNull(),
     marketplace: text("marketplace"),
     externalId: text("externalId"),
     buyerName: text("buyerName"),

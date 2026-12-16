@@ -3,6 +3,20 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   {
     date: "2026-12-16",
+    title: "Pakowanie z licznikiem, platformy wg rynków, widżety kategorii, styl „Szkło”",
+    items: [
+      "Wysyłki: licznik czasu pakowania przy produkcie (Start / Stop – zatrzymuje się sam po spakowaniu wszystkich kartonów) i podpowiedź „powinno zająć ok. …” ze średniej z 90 dni.",
+      "Wysyłki: „Statystyki pakowania” – kto ile kartonów, ile czasu, średnio na karton, kartonów na godzinę; średnie dla produktów.",
+      "Wysyłki: znacznik „wydrukowane” przy etykietach – z datą, godziną i osobą.",
+      "Wiadomości: Niemcy = Amazon i eBay, Polska = Allegro, InPost, Temu, Erli. Zamiast „Inne” – „+ Platforma”: dodasz nową (nazwa, rynek, kolor).",
+      "Pulpit: widżety „Kategoria A/B/C/D – przegląd” (do włączenia w Dostosuj pulpit) i więcej pozycji w „Na dziś”: zero na FBA, terminy produkcji, wysyłki do spakowania, brak listów, problemy z surowcem.",
+      "Sprzedaż: filtr „tylko FBA / tylko FBM” pokazuje samą kategorię tego kanału.",
+      "Surowce: produkty z surowca pod nazwą niemiecką (polska po najechaniu).",
+      "Ustawienia → Wygląd → Styl wyglądu: nowy styl „Szkło” – półprzezroczyste karty na kolorowym tle.",
+    ],
+  },
+  {
+    date: "2026-12-16",
     title: "Zasady zamawiania, usuwanie produktu, dostęp do danych klientów",
     items: [
       "Sprzedaż → „Zasady zamawiania”: ile dni zapasu (kiedy wysyłać na FBA i zamawiać do magazynu) ustawiasz na stronie – panel od razu przelicza. Magazyn: zamawiamy przy zapasie poniżej 30 dni (wcześniej 45).",

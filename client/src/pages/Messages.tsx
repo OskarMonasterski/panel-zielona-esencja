@@ -34,29 +34,29 @@ import {
 type Out = inferRouterOutputs<AppRouter>["messages"];
 type Thread = Out["list"]["threads"][number];
 type Status = "nowa" | "w_toku" | "odpowiedziana" | "zamknieta";
-type Channel = "amazon" | "ebay" | "allegro" | "inpost" | "temu" | "erli" | "inne";
+type Channel = string;
 type Market = "DE" | "PL";
 
-/** Platformy na pasku u góry – w kolorach, z którymi się kojarzą (bez logotypów). */
-export const PLATFORMS: Array<{ id: Channel; label: string; hint: string }> = [
-  { id: "amazon", label: "Amazon", hint: "Seller Central" },
-  { id: "ebay", label: "eBay", hint: "wiadomości kupujących" },
-  { id: "allegro", label: "Allegro", hint: "dyskusje i wiadomości" },
-  { id: "inpost", label: "InPost", hint: "przesyłki i zgłoszenia" },
-  { id: "temu", label: "Temu", hint: "wiadomości kupujących" },
-  { id: "erli", label: "Erli", hint: "wiadomości kupujących" },
-  { id: "inne", label: "Inne", hint: "e-mail, telefon…" },
-];
-export const CHANNEL = Object.fromEntries(PLATFORMS.map(p => [p.id, p.label])) as Record<
-  Channel,
-  string
->;
+/** Platformy: wbudowane (Niemcy: Amazon, eBay; Polska: Allegro, InPost, Temu, Erli) + dodane w panelu. */
+type Platform = { id: string; label: string; market: Market; color: string; custom?: boolean };
 const MARKET_LABEL: Record<Market, string> = { DE: "Niemcy", PL: "Polska" };
-const CHANNEL_OPTIONS = () =>
-  PLATFORMS.map(p => (
-    <option key={p.id} value={p.id}>
-      {p.label}
-    </option>
+const MARKET_HINT: Record<Market, string> = { DE: "Amazon, eBay", PL: "Allegro, InPost, Temu, Erli…" };
+const LEGACY: Record<string, string> = { inne: "Inne" };
+function usePlatforms() {
+  const q = trpc.messages.platforms.useQuery(undefined, { staleTime: 5 * 60_000 });
+  return (q.data ?? []) as Platform[];
+}
+const platformOptions = (list: Platform[]) =>
+  (["DE", "PL"] as const).map(m => (
+    <optgroup key={m} label={`${MARKET_LABEL[m]} (${m})`}>
+      {list
+        .filter(p => p.market === m)
+        .map(p => (
+          <option key={p.id} value={p.id}>
+            {p.label}
+          </option>
+        ))}
+    </optgroup>
   ));
 const STATUS: Record<Status, string> = {
   nowa: "Nowa",
@@ -131,7 +131,13 @@ function Modal({
 }
 
 export function ChannelChip({ channel }: { channel: string }) {
-  return <span className={`msg-ch ch-${channel}`}>{CHANNEL[channel as Channel] ?? channel}</span>;
+  const list = usePlatforms();
+  const p = list.find(x => x.id === channel);
+  return (
+    <span className={`msg-ch ch-${channel}`} style={p?.custom ? ({ "--pf": p.color } as React.CSSProperties) : undefined}>
+      {p?.label ?? LEGACY[channel] ?? channel}
+    </span>
+  );
 }
 
 export default function Messages() {
@@ -175,6 +181,9 @@ function MessagesInner() {
     { refetchInterval: 60_000 }
   );
   const platforms = list.data?.platforms;
+  const allPlatforms = usePlatforms();
+  const shownPlatforms = allPlatforms.filter(p => market === "all" || p.market === market);
+  const [addPlatform, setAddPlatform] = useState(false);
   const threads = list.data?.threads ?? [];
   const counts = list.data?.counts;
 
@@ -203,6 +212,7 @@ function MessagesInner() {
                   <>
                     <span className="mk-code">{m}</span>
                     {MARKET_LABEL[m]}
+                    <small className="mk-hint">{MARKET_HINT[m]}</small>
                   </>
                 )}
               </button>
@@ -232,17 +242,21 @@ function MessagesInner() {
           <b>Wszystkie</b>
           <small>{counts ? `${counts.nowa + counts.w_toku} otwartych` : "…"}</small>
         </button>
-        {PLATFORMS.map(p => {
+        {shownPlatforms.map((p, idx) => {
           const c = platforms?.[p.id];
           return (
             <button
               key={p.id}
-              className={`msg-pf pf-${p.id} ${channel === p.id ? "on" : ""}`}
+              className={`msg-pf pf-${p.id} ${p.custom ? "pf-custom" : ""} ${channel === p.id ? "on" : ""} ${market === "all" && idx > 0 && shownPlatforms[idx - 1].market !== p.market ? "pf-split" : ""}`}
+              style={p.custom ? ({ "--pf": p.color, "--pf-bg": `${p.color}1f` } as React.CSSProperties) : undefined}
               aria-pressed={channel === p.id}
               onClick={() => setChannel(channel === p.id ? "all" : p.id)}
-              title={p.hint}
+              title={`${p.label} · rynek: ${MARKET_LABEL[p.market]}`}
             >
-              <b>{p.label}</b>
+              <b>
+                {p.label}
+                {market === "all" && <span className="mk-code small">{p.market}</span>}
+              </b>
               <small>
                 {c?.open ? `${c.open} otwartych` : c?.total ? "wszystko obsłużone" : "brak rozmów"}
               </small>
@@ -254,6 +268,14 @@ function MessagesInner() {
             </button>
           );
         })}
+        {editor && (
+          <button className="msg-pf pf-add" onClick={() => setAddPlatform(true)} title="Dodaj platformę, np. Kaufland, Empik">
+            <b>
+              <Plus size={14} /> Platforma
+            </b>
+            <small>dodaj nową</small>
+          </button>
+        )}
       </nav>
 
       <div className="msg-connect">
@@ -341,7 +363,7 @@ function MessagesInner() {
       {adding && (
         <AddDialog
           defaults={{
-            channel: channel === "all" ? "amazon" : channel,
+            channel: channel === "all" ? (market === "PL" ? "allegro" : "amazon") : channel,
             market: market === "all" ? "DE" : market,
           }}
           onClose={() => setAdding(false)}
@@ -352,6 +374,7 @@ function MessagesInner() {
         />
       )}
       {templates && <TemplatesDialog onClose={() => setTemplates(false)} />}
+    {addPlatform && <AddPlatformDialog market={market === "all" ? "PL" : market} onClose={() => setAddPlatform(false)} />}
     </main>
   );
 }
@@ -815,10 +838,10 @@ function AddDialog({
   onCreated: (id: number) => void;
 }) {
   const requireName = useRequireName();
+  const platformList = usePlatforms();
   const utils = trpc.useUtils();
   const [f, setF] = useState({
     channel: defaults.channel,
-    marketplace: defaults.market as Market,
     buyerName: "",
     orderNumber: "",
     subject: "",
@@ -858,14 +881,7 @@ function AddDialog({
         <label>
           Platforma
           <select value={f.channel} onChange={set("channel")}>
-            {CHANNEL_OPTIONS()}
-          </select>
-        </label>
-        <label>
-          Rynek
-          <select value={f.marketplace} onChange={set("marketplace")}>
-            <option value="DE">Niemcy (DE)</option>
-            <option value="PL">Polska (PL)</option>
+            {platformOptions(platformList)}
           </select>
         </label>
         <label>
@@ -983,10 +999,10 @@ function EditInfoDialog({
   };
   onClose: () => void;
 }) {
+  const platformList = usePlatforms();
   const utils = trpc.useUtils();
   const [f, setF] = useState({
     channel: t.channel as Channel,
-    marketplace: (t.marketplace === "PL" ? "PL" : "DE") as Market,
     buyerName: t.buyerName ?? "",
     orderNumber: t.orderNumber ?? "",
     subject: t.subject ?? "",
@@ -1009,14 +1025,7 @@ function EditInfoDialog({
         <label>
           Platforma
           <select value={f.channel} onChange={set("channel")}>
-            {CHANNEL_OPTIONS()}
-          </select>
-        </label>
-        <label>
-          Rynek
-          <select value={f.marketplace} onChange={set("marketplace")}>
-            <option value="DE">Niemcy (DE)</option>
-            <option value="PL">Polska (PL)</option>
+            {platformOptions(platformList)}
           </select>
         </label>
         <label>
@@ -1180,6 +1189,54 @@ function TemplatesDialog({ onClose }: { onClose: () => void }) {
           </div>
         </>
       )}
+    </Modal>
+  );
+}
+
+/** Nowa platforma (np. Kaufland, Empik) – nazwa, rynek i kolor kafelka. */
+const SWATCHES = ["#e53935", "#d81b60", "#8e24aa", "#3949ab", "#1e88e5", "#00897b", "#43a047", "#f4511e", "#6d4c41", "#546e7a"];
+function AddPlatformDialog({ market, onClose }: { market: Market; onClose: () => void }) {
+  const utils = trpc.useUtils();
+  const [f, setF] = useState({ label: "", market, color: SWATCHES[4] });
+  const add = trpc.messages.addPlatform.useMutation({
+    onSuccess: () => {
+      toast.success(`Dodano platformę „${f.label.trim()}”`);
+      utils.messages.invalidate();
+      onClose();
+    },
+    onError: e => toast.error(e.message),
+  });
+  return (
+    <Modal title="Dodaj platformę" icon={<Plus size={17} />} onClose={onClose}>
+      <p className="sc-muted small">Platforma pojawi się na pasku w Wiadomościach – na wybranym rynku. Połączenie z jej API dopniemy później.</p>
+      <div className="dlg-grid">
+        <label className="span2">
+          Nazwa
+          <input value={f.label} onChange={e => setF({ ...f, label: e.target.value })} placeholder="np. Kaufland, Empik, Ceneo" autoFocus maxLength={30} />
+        </label>
+        <label>
+          Rynek
+          <select value={f.market} onChange={e => setF({ ...f, market: e.target.value as Market })}>
+            <option value="PL">Polska (PL)</option>
+            <option value="DE">Niemcy (DE)</option>
+          </select>
+        </label>
+        <div className="pf-swatches" role="group" aria-label="Kolor">
+          <span>Kolor</span>
+          <div>
+            {SWATCHES.map(c => (
+              <button key={c} type="button" className={f.color === c ? "on" : ""} style={{ background: c }} onClick={() => setF({ ...f, color: c })} aria-label={`Kolor ${c}`} aria-pressed={f.color === c} />
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="pc-actions">
+        <button className="sc-chip" onClick={onClose}>Anuluj</button>
+        <button className="button primary small" disabled={f.label.trim().length < 2 || add.isPending} onClick={() => add.mutate({ label: f.label.trim(), market: f.market, color: f.color })}>
+          <Check size={13} />
+          Dodaj
+        </button>
+      </div>
     </Modal>
   );
 }

@@ -882,14 +882,14 @@ export function RawMaterialsTab({
                               key={p.id}
                               className={`raw-prod ${p.orderBlocked ? "blocked" : ""}`}
                               title={[
-                                p.nameDe ? `DE: ${p.nameDe}` : "",
+                                `PL: ${p.namePl}`,
                                 p.ean ? `EAN ${p.ean}` : "",
                                 p.orderBlocked ? `Nie zamawiamy: ${p.orderBlockReason ?? ""}` : "",
                               ]
                                 .filter(Boolean)
                                 .join("\n")}
                             >
-                              {nameOf(p)}
+                              {p.nameDe || nameOf(p)}
                               <b>
                                 {p.unitsFromRaw == null
                                   ? r.stockKg == null

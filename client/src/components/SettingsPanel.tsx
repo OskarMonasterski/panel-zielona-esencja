@@ -1,3 +1,4 @@
+import { readUiStyle, saveUiStyle, type UiStyle } from "@/lib/uiStyle";
 import { ask } from "@/components/Confirm";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -252,6 +253,7 @@ function Appearance({
           </div>
         </section>
       )}
+      {part === "wyglad" && <UiStylePicker />}
       {part === "wyglad" && <HolidaySettings />}
       {part === "pasek" && (
         <section className="set-sec">
@@ -332,6 +334,21 @@ function Appearance({
         </section>
       )}
     </>
+  );
+}
+
+function UiStylePicker() {
+  const [style, setStyle] = useState<UiStyle>(readUiStyle);
+  const pick = (v: UiStyle) => { setStyle(v); saveUiStyle(v); };
+  return (
+    <section className="set-sec">
+      <h4>Styl wyglądu</h4>
+      <p className="set-help">„Szkło” – nowocześniej: półprzezroczyste karty na kolorowym tle, jak w nowych telefonach. Działa w jasnym i ciemnym trybie. Tylko dla tej przeglądarki.</p>
+      <div className="style-pick">
+        <button className={style === "classic" ? "on" : ""} aria-pressed={style === "classic"} onClick={() => pick("classic")}><span className="style-prev classic" /><b>Klasyczny</b></button>
+        <button className={style === "glass" ? "on" : ""} aria-pressed={style === "glass"} onClick={() => pick("glass")}><span className="style-prev glass" /><b>Szkło</b><em>nowe</em></button>
+      </div>
+    </section>
   );
 }
 

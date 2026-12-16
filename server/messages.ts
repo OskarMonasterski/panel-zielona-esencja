@@ -14,7 +14,8 @@ import { router } from "./_core/trpc";
 import { customerProcedure as protectedProcedure } from "./access";
 import { getDb } from "./db";
 import { roleFrom, type Role } from "./products";
-import { DEFAULT_TEMPLATES, fillTemplate, replyWarnings } from "./messagesLogic";
+import { BUILTIN_PLATFORMS, DEFAULT_TEMPLATES, fillTemplate, platformId, replyWarnings, type Platform } from "./messagesLogic";
+import { getOpt, setOpt } from "./products";
 
 /**
  * Centrum wiadomości: rozmowy z kupującymi z Amazona i eBaya w jednym miejscu.
@@ -37,7 +38,7 @@ function requireEditor(role: Role) {
 const whoReq = z.string().trim().min(1, "Wpisz swoje imię w „Podpisujesz się jako”").max(80);
 const txt = (max: number) => z.string().trim().max(max).nullable().optional();
 const body = z.string().trim().min(1, "Wpisz treść").max(8000);
-const channel = z.enum(MSG_CHANNELS);
+const channel = z.string().trim().regex(/^[a-z0-9-]{2,30}$/, "Nieznana platforma");
 const status = z.enum(MSG_STATUSES);
 const market = z.enum(MSG_MARKETS);
 
@@ -87,6 +88,18 @@ export async function messageCounts() {
 }
 
 /** Pasek platform: na każdej platformie – ile rozmów otwartych (nowe + w toku) i ile nieprzeczytanych. */
+/** Platformy: wbudowane + dodane w panelu. Rynek rozmowy wynika z platformy. */
+export async function listPlatforms(): Promise<Platform[]> {
+  const custom = await getOpt<Platform[]>("messages.platforms", []);
+  return [...BUILTIN_PLATFORMS, ...custom.map(p => ({ ...p, custom: true }))];
+}
+async function marketOf(ch: string): Promise<"DE" | "PL"> {
+  return (await listPlatforms()).find(p => p.id === ch)?.market ?? "PL";
+}
+async function channelsOf(m: "DE" | "PL") {
+  return (await listPlatforms()).filter(p => p.market === m).map(p => p.id);
+}
+
 async function platformCounts(m: "DE" | "PL" | "all") {
   const d = await db();
   const rows = await d
@@ -97,7 +110,7 @@ async function platformCounts(m: "DE" | "PL" | "all") {
       n: sql<number>`count(*)`,
     })
     .from(msgThreads)
-    .where(m === "all" ? undefined : eq(msgThreads.marketplace, m))
+    .where(m === "all" ? undefined : inArray(msgThreads.channel, await channelsOf(m)))
     .groupBy(msgThreads.channel, msgThreads.status, msgThreads.unread);
   const out: Record<string, { open: number; unread: number; total: number }> = {};
   for (const ch of MSG_CHANNELS) out[ch] = { open: 0, unread: 0, total: 0 };
@@ -157,7 +170,7 @@ export const messagesRouter = router({
       const where = [];
       if (f.status !== "all") where.push(eq(msgThreads.status, f.status));
       if (f.channel !== "all") where.push(eq(msgThreads.channel, f.channel));
-      if (f.market !== "all") where.push(eq(msgThreads.marketplace, f.market));
+      if (f.market !== "all") where.push(inArray(msgThreads.channel, await channelsOf(f.market)));
       if (f.q) {
         const p = `%${f.q}%`;
         where.push(
@@ -247,7 +260,7 @@ export const messagesRouter = router({
         .insert(msgThreads)
         .values({
           channel: input.channel,
-          marketplace: input.marketplace || null,
+          marketplace: await marketOf(input.channel),
           buyerName: input.buyerName || null,
           orderNumber: input.orderNumber || null,
           subject: input.subject || null,
@@ -409,6 +422,7 @@ export const messagesRouter = router({
           .filter(([, v]) => v !== undefined)
           .map(([k, v]) => [k, v === "" ? null : v])
       );
+      if (typeof patch.channel === "string") patch.marketplace = await marketOf(patch.channel);
       if (Object.keys(patch).length)
         await d.update(msgThreads).set(patch).where(eq(msgThreads.id, id));
       return { ok: true };
@@ -425,6 +439,30 @@ export const messagesRouter = router({
     }),
 
   counts: protectedProcedure.query(() => messageCounts()),
+
+  platforms: protectedProcedure.query(() => listPlatforms()),
+  /** Nowa platforma (np. Kaufland, Empik) – nazwa, rynek, kolor. */
+  addPlatform: protectedProcedure
+    .input(z.object({ label: z.string().trim().min(2).max(30), market: market, color: z.string().regex(/^#[0-9a-fA-F]{6}$/) }))
+    .mutation(async ({ ctx, input }) => {
+      requireEditor(roleFrom(ctx.req));
+      const id = platformId(input.label);
+      if (id.length < 2) throw new TRPCError({ code: "BAD_REQUEST", message: "Wpisz nazwę platformy." });
+      const all = await listPlatforms();
+      if (all.some(p => p.id === id)) throw new TRPCError({ code: "CONFLICT", message: `Platforma „${input.label}” już jest.` });
+      const custom = await getOpt<Platform[]>("messages.platforms", []);
+      await setOpt("messages.platforms", [...custom, { id, label: input.label, market: input.market, color: input.color }]);
+      return { id };
+    }),
+  removePlatform: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
+    requireEditor(roleFrom(ctx.req));
+    const d = await db();
+    const n = Number((await d.select({ n: sql<number>`count(*)` }).from(msgThreads).where(eq(msgThreads.channel, input.id)))[0]?.n ?? 0);
+    if (n) throw new TRPCError({ code: "BAD_REQUEST", message: `Na tej platformie są rozmowy (${n}) – najpierw je usuń albo przenieś.` });
+    const custom = await getOpt<Platform[]>("messages.platforms", []);
+    await setOpt("messages.platforms", custom.filter(p => p.id !== input.id));
+    return { ok: true };
+  }),
   warnings: protectedProcedure
     .input(z.object({ body: z.string().max(8000), channel }))
     .query(({ input }) => replyWarnings(input.body, input.channel)),
@@ -509,7 +547,7 @@ export const messagesRouter = router({
             .insert(msgThreads)
             .values({
               channel: it.channel,
-              marketplace: it.marketplace || null,
+              marketplace: it.marketplace || (await marketOf(it.channel)),
               externalId: it.externalId,
               buyerName: it.buyerName || null,
               buyerId: it.buyerId || null,

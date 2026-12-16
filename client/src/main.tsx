@@ -1,3 +1,5 @@
+import { applyUiStyle } from "@/lib/uiStyle";
+applyUiStyle();
 import { trpc } from "@/lib/trpc";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
@@ -8,6 +10,7 @@ import App from "./App";
 import { reportApiError, startErrorReporting } from "./lib/errorReport";
 import "./index.css";
 import "./dark.css";
+import "./glass.css";
 import "./dark-extra.css";
 
 const queryClient = new QueryClient();

@@ -78,7 +78,17 @@ export function CatBadge({ cat }: { cat: string | null }) {
 }
 
 /** Kategoria FBA i FBM obok siebie, z małym podpisem kanału pod każdą literą. */
-export function CatPair({ fba, fbm }: { fba: string | null; fbm: string | null }) {
+export function CatPair({ fba, fbm, only }: { fba: string | null; fbm: string | null; only?: "fba" | "fbm" }) {
+  // Filtr „tylko FBA / tylko FBM” – pokazujemy samą kategorię tego kanału (czytelniej).
+  if (only)
+    return (
+      <span className="cat-pair single" title={`Kategoria ${only.toUpperCase()}: ${(only === "fba" ? fba : fbm) ?? "brak"}`}>
+        <span className="cat-cell">
+          <CatBadge cat={only === "fba" ? fba : fbm} />
+          <small>{only.toUpperCase()}</small>
+        </span>
+      </span>
+    );
   return (
     <span
       className="cat-pair"
@@ -867,7 +877,7 @@ export default function Sales() {
                         }}
                       >
                         <td className="cats">
-                          <CatPair fba={p.catFba} fbm={p.catFbm} />
+                          <CatPair fba={p.catFba} fbm={p.catFbm} only={catBasis === "any" ? undefined : catBasis} />
                         </td>
                         <td>
                           <ProductName pl={p.namePl} de={p.nameDe} ean={p.ean} />

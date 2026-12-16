@@ -13122,3 +13122,41 @@ html.dark .sc-empty {
 @media (max-width: 700px) { .plan-sum { display: none; } .plan-row { flex-direction: column; align-items: stretch; } }
 .no-access-card { display: grid; justify-items: center; gap: 10px; max-width: 520px; margin: 60px auto; padding: 30px; border: 1px solid #dce7d9; border-radius: 16px; background: #fff; text-align: center; }
 .no-access-card h1 { margin: 0; font: 700 22px 'Sora', sans-serif; color: #003420; } .no-access-card p { margin: 0; color: #5f7364; }
+
+/* Wiadomości: rynki i własne platformy */
+.msg-platforms { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)) !important; }
+.msg-pf.pf-split { margin-left: 14px; }
+.msg-pf.pf-split::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: #cfdccb; }
+.msg-pf b .mk-code.small { margin-left: 6px; vertical-align: 2px; }
+.msg-pf.pf-add { border-style: dashed; border-top-style: dashed; border-top-color: #9db8a0; background: transparent; color: #1A791F; }
+.msg-pf.pf-add b { display: flex; align-items: center; gap: 4px; }
+.msg-pf.pf-custom .msg-pf-badge { background: var(--pf); }
+.msg-ch[style] { background: color-mix(in srgb, var(--pf) 14%, white); color: color-mix(in srgb, var(--pf) 80%, black); }
+.mk-hint { margin-left: 6px; color: inherit; opacity: .7; font-size: 11px; font-weight: 600; }
+.pf-swatches { display: grid; gap: 6px; color: #3c5443; font-size: 12.5px; font-weight: 700; }
+.pf-swatches div { display: flex; flex-wrap: wrap; gap: 6px; }
+.pf-swatches button { width: 26px; height: 26px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #cfdccb; cursor: pointer; }
+.pf-swatches button.on { box-shadow: 0 0 0 3px #102120; }
+@media (max-width: 1100px) { .mk-hint { display: none; } }
+/* Widżet kategorii */
+.catw-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.catw-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.catw-stats > * { padding: 4px 9px; border: 1px solid #dce7d9; border-radius: 8px; color: #3c5443; font-size: 12px; text-decoration: none; }
+.catw-stats b { color: #003420; font-size: 13px; }
+.catw-stats a.warn { border-color: #f0c2bc; background: #fff6f4; } .catw-stats a.warn b { color: #b3261e; }
+.catw-more { display: inline-block; margin-top: 8px; }
+.seg.small > button { padding: 4px 9px; font-size: 12px; }
+
+/* Licznik pakowania i znacznik wydruku */
+.pack-timer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; }
+.pack-timer.on { padding: 4px 8px; border-radius: 8px; background: #e8f4e3; color: #1A791F; }
+.pack-timer.on b { font-size: 14px; }
+.pack-timer.over { background: #fff1db; color: #8a4b00; }
+.pack-timer small { color: inherit; opacity: .85; }
+.pack-exp { color: #5f7364 !important; opacity: 1 !important; }
+.printed-mark { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 2px 7px; border: 1px dashed #cfdccb; border-radius: 7px; color: #5f7364; font-size: 12px; cursor: pointer; }
+.printed-mark.on { border-style: solid; border-color: #bfe0b4; background: #eef8e9; color: #1A791F; }
+.printed-mark input { margin: 0; }
+.ship-stats-btn { display: flex; align-items: center; }
+.pack-sub { margin: 14px 0 6px; font-size: 13px; }
+.pack-stats b { font: inherit; font-weight: 700; } .pack-stats .seg { margin-bottom: 10px; width: fit-content; }

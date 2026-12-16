@@ -1,3 +1,4 @@
+import { PackTimer, PrintedMark } from "@/components/PackTimer";
 import { ask } from "@/components/Confirm";
 import { useMemo, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
@@ -621,6 +622,7 @@ function ItemRow({
         </td>
         <td>
           <LabelSlot it={it} kind="dhl" editable={editable} />
+          <PrintedMark it={it} canPack={canPack && !sent} />
         </td>
         <td className="mm-cell">
           <label
@@ -682,6 +684,7 @@ function ItemRow({
             </span>
           )}
           {it.packedBy && it.packedCartons > 0 && <small className="prod-ean">{it.packedBy}</small>}
+          {!sent && <PackTimer it={it} canPack={canPack} />}
         </td>
         <td className="ship-actions">
           {!sent && (

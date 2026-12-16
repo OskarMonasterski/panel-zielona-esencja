@@ -65,7 +65,11 @@ type WidgetId =
   | "expiry"
   | "expiryChecks"
   | "expiryNotes"
-  | "messages";
+  | "messages"
+  | "catA"
+  | "catB"
+  | "catC"
+  | "catD";
 const EXTRA_WIDGETS = [
   "orders",
   "deadlines",
@@ -164,6 +168,10 @@ const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> 
     desc: "Partie z uwagą (promocja, RW…) od najkrótszego terminu",
     wide: false,
   },
+  catA: { title: "Kategoria A – przegląd", desc: "Produkty kat. A: sprzedaż, zapas, co wysłać/zamówić", wide: true },
+  catB: { title: "Kategoria B – przegląd", desc: "Produkty kat. B: sprzedaż, zapas, co wysłać/zamówić", wide: true },
+  catC: { title: "Kategoria C – przegląd", desc: "Produkty kat. C: sprzedaż, zapas, co wysłać/zamówić", wide: true },
+  catD: { title: "Kategoria D – przegląd", desc: "Produkty kat. D: sprzedaż, zapas, co wysłać/zamówić", wide: true },
   messages: {
     title: "Wiadomości od kupujących",
     desc: "Nowe rozmowy z Amazona i eBaya, odpowiedzi do wysłania",
@@ -231,7 +239,11 @@ const DEFAULT_LAYOUT: Layout = {
       "expiryChecks",
       "expiryNotes",
       "messages",
-    ].map(id => ({ id, visible: false, wide: id === "months" })),
+      "catA",
+      "catB",
+      "catC",
+      "catD",
+    ].map(id => ({ id, visible: false, wide: id === "months" || id.startsWith("cat") })),
   ],
   kpis: ["total", "fba", "fbm", "catA", "toShip", "toOrder"],
   actions: { open: true, sales: true, claims: false, todos: true },
@@ -564,6 +576,67 @@ function WidgetTile({
 
 type ActionItem = { title: string; count: number; note: string; level: string; href: string };
 
+/* ---------- Widżet „Kategoria X – przegląd” ---------- */
+function CategoryWidget({ cat, basis, onBasis, onOpen }: { cat: string; basis: "any" | "fba" | "fbm"; onBasis: (b: "any" | "fba" | "fbm") => void; onOpen: (ean: string) => void }) {
+  const q = trpc.sales.products.useQuery(undefined, { staleTime: 60_000 });
+  const all = q.data?.products ?? [];
+  const list = all.filter(p => (basis === "fba" ? p.catFba === cat : basis === "fbm" ? p.catFbm === cat : p.catFba === cat || p.catFbm === cat));
+  if (q.isLoading) return <Skeleton />;
+  const sum = (f: (p: (typeof list)[number]) => number) => list.reduce((s, p) => s + f(p), 0);
+  const toShip = list.filter(p => p.fbaDecision === "Wysłać").length;
+  const toOrder = list.filter(p => p.fbmDecision === "Zamówić").length;
+  const sales = sum(p => (basis === "fba" ? p.salesFba30 : basis === "fbm" ? p.salesFbm30 : p.salesTotal30));
+  const top = [...list].sort((a, b) => b.salesTotal30 - a.salesTotal30).slice(0, 8);
+  return (
+    <>
+      <div className="catw-head">
+        <div className="seg small" role="group" aria-label="Kategoria według">
+          {(["any", "fba", "fbm"] as const).map(b => (
+            <button key={b} className={basis === b ? "on" : ""} aria-pressed={basis === b} onClick={() => onBasis(b)}>
+              {b === "any" ? "FBA i FBM" : b.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        <div className="catw-stats">
+          <span><b>{list.length}</b> produktów</span>
+          <span><b>{fmt(sales)}</b> szt. / 30 dni</span>
+          <Link href={`/sprzedaz?kat=${cat}&decyzja=wyslac`} className={toShip ? "warn" : ""}><b>{toShip}</b> wysłać na FBA</Link>
+          <Link href={`/sprzedaz?kat=${cat}&decyzja=zamowic`} className={toOrder ? "warn" : ""}><b>{toOrder}</b> zamówić</Link>
+        </div>
+      </div>
+      {!top.length ? (
+        <div className="sc-empty">Brak produktów w kategorii {cat}</div>
+      ) : (
+        <div className="table-scroll">
+          <table className="sc-table">
+            <thead>
+              <tr>
+                <th>Produkt</th>
+                <th className="num">Sprzedaż<small className="th-sub">30 dni</small></th>
+                <th className="num">Zmiana<small className="th-sub">od tygodnia</small></th>
+                <th className="num">Zapas FBA<small className="th-sub">na ile dni</small></th>
+                <th className="num">Magazyn<small className="th-sub">na ile dni</small></th>
+              </tr>
+            </thead>
+            <tbody>
+              {top.map(p => (
+                <tr key={p.ean} className="clickable" onClick={() => onOpen(p.ean)} title="Kliknij, aby otworzyć kartę produktu">
+                  <td><b className="prod-name">{p.namePl}</b></td>
+                  <td className="num strong">{fmt(basis === "fba" ? p.salesFba30 : basis === "fbm" ? p.salesFbm30 : p.salesTotal30)}</td>
+                  <td className="num"><Delta value={p.delta7} /></td>
+                  <td className="num"><Coverage days={p.coverageFbaWithInbound} warn={p.fbaDecision === "Wysłać"} /></td>
+                  <td className="num"><Coverage days={p.coverageFbm} warn={p.fbmDecision === "Zamówić"} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {list.length > top.length && <Link href={`/sprzedaz?kat=${cat}`} className="sc-widget-link catw-more">Wszystkie produkty kat. {cat} ({list.length}) →</Link>}
+        </div>
+      )}
+    </>
+  );
+}
+
 /* ---------- Pulpit ---------- */
 export default function Dashboard() {
   const { loading, isAuthenticated } = useAuth();
@@ -786,6 +859,48 @@ export default function Dashboard() {
           href: "/wiadomosci?status=w_toku",
         },
         {
+          title: "Zero na FBA – a się sprzedaje",
+          count: x.zeroFba.length,
+          note: "produktów bez stanu na Amazonie",
+          level: "high",
+          href: "/sprzedaz?decyzja=wyslac",
+        },
+        {
+          title: "Produkcja – termin dziś lub minął",
+          count: x.deadlines.filter(d => d.when !== "jutro").length,
+          note: "pozycji zamówień",
+          level: "high",
+          href: "/zamowienia",
+        },
+        {
+          title: "Produkcja – termin jutro",
+          count: x.deadlines.filter(d => d.when === "jutro").length,
+          note: "pozycji zamówień",
+          level: "medium",
+          href: "/zamowienia",
+        },
+        {
+          title: "Wysyłki – produkty do spakowania / MM",
+          count: x.mmPending.length,
+          note: "pozycji w otwartych wysyłkach",
+          level: "medium",
+          href: "/wysylki",
+        },
+        {
+          title: "Zamówienia bez listów przewozowych",
+          count: x.noWaybills.length,
+          note: "wysłanych zamówień",
+          level: "low",
+          href: "/zamowienia",
+        },
+        {
+          title: "Problemy z dostawą surowca",
+          count: x.supplyIssues.length,
+          note: "surowców",
+          level: "medium",
+          href: "/sprzedaz?tab=surowce",
+        },
+        {
           title: "Towar po terminie ważności",
           count: x.expiry.summary.exp.batches,
           note: "partii – do decyzji",
@@ -958,6 +1073,8 @@ export default function Dashboard() {
     if (salesQuery.isLoading && id !== "claims") return <Skeleton />;
     if (EXTRA_WIDGETS.includes(id)) return <ExtraWidget id={id} x={extraQuery.data} />;
     if (id === "myTodos") return <TodoList />;
+    if (id === "catA" || id === "catB" || id === "catC" || id === "catD")
+      return <CategoryWidget cat={id.slice(3)} basis={(config?.basis as "any" | "fba" | "fbm") ?? "any"} onBasis={b => patch(id, { config: { basis: b } })} onOpen={setDrawerEan} />;
     switch (id) {
       case "trend":
         return !hasSales ? (
