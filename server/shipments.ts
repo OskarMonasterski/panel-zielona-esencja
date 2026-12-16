@@ -71,17 +71,15 @@ async function logEvent(e: {
   note?: string | null;
 }) {
   const d = await db();
-  await d
-    .insert(shipmentEvents)
-    .values({
-      shipmentId: e.shipmentId,
-      itemId: e.itemId ?? null,
-      kind: e.kind,
-      cartons: e.cartons ?? null,
-      who: e.who || null,
-      role: e.role,
-      note: e.note ?? null,
-    });
+  await d.insert(shipmentEvents).values({
+    shipmentId: e.shipmentId,
+    itemId: e.itemId ?? null,
+    kind: e.kind,
+    cartons: e.cartons ?? null,
+    who: e.who || null,
+    role: e.role,
+    note: e.note ?? null,
+  });
 }
 async function getShipment(id: number) {
   const d = await db();
@@ -116,7 +114,12 @@ type Prod = {
 /** Otwarte sesje pakowania i średnie (90 dni) – do „Start / Stop” i „powinno zająć ok. …”. */
 async function packInfo(itemIds: number[]) {
   const d = await db();
-  const open = itemIds.length ? await d.select().from(packSessions).where(and(inArray(packSessions.itemId, itemIds), isNull(packSessions.endedAt))) : [];
+  const open = itemIds.length
+    ? await d
+        .select()
+        .from(packSessions)
+        .where(and(inArray(packSessions.itemId, itemIds), isNull(packSessions.endedAt)))
+    : [];
   const since = new Date(Date.now() - 90 * 86400_000);
   const done = await d.select().from(packSessions).where(gte(packSessions.startedAt, since));
   const global = secPerCarton(done);
@@ -127,18 +130,34 @@ async function packInfo(itemIds: number[]) {
     expected: (productId: number, remaining: number) => {
       const ps = (byProduct.get(productId) ?? []).filter(x => x.cartons && x.seconds);
       const avg = secPerCarton(ps);
-      return { seconds: expectedSeconds(remaining, avg, ps.length, global), perCarton: ps.length >= 2 ? avg : global, basis: ps.length >= 2 ? "produkt" : "ogólnie" };
+      return {
+        seconds: expectedSeconds(remaining, avg, ps.length, global),
+        perCarton: ps.length >= 2 ? avg : global,
+        basis: ps.length >= 2 ? "produkt" : "ogólnie",
+      };
     },
   };
 }
 async function closePackSession(itemId: number, packedNow: number) {
   const d = await db();
-  const open = (await d.select().from(packSessions).where(and(eq(packSessions.itemId, itemId), isNull(packSessions.endedAt))).limit(1))[0];
+  const open = (
+    await d
+      .select()
+      .from(packSessions)
+      .where(and(eq(packSessions.itemId, itemId), isNull(packSessions.endedAt)))
+      .limit(1)
+  )[0];
   if (!open) return null;
   const cartons = packedNow - open.packedAtStart;
   const seconds = Math.round((Date.now() - open.startedAt.getTime()) / 1000);
-  if (cartons <= 0) { await d.delete(packSessions).where(eq(packSessions.id, open.id)); return { cartons: 0, seconds }; }
-  await d.update(packSessions).set({ endedAt: new Date(), cartons, seconds }).where(eq(packSessions.id, open.id));
+  if (cartons <= 0) {
+    await d.delete(packSessions).where(eq(packSessions.id, open.id));
+    return { cartons: 0, seconds };
+  }
+  await d
+    .update(packSessions)
+    .set({ endedAt: new Date(), cartons, seconds })
+    .where(eq(packSessions.id, open.id));
   return { cartons, seconds };
 }
 
@@ -432,7 +451,13 @@ export const shipmentsRouter = router({
       const pi = await packInfo(items.map(i => i.id));
       const itemsWithPack = items.map(i => {
         const o = pi.open.get(i.id);
-        return { ...i, packing: o ? { who: o.who, startedAt: o.startedAt, packedAtStart: o.packedAtStart } : null, expected: pi.expected(i.productId, Math.max(0, i.cartons - i.packedCartons)) };
+        return {
+          ...i,
+          packing: o
+            ? { who: o.who, startedAt: o.startedAt, packedAtStart: o.packedAtStart }
+            : null,
+          expected: pi.expected(i.productId, Math.max(0, i.cartons - i.packedCartons)),
+        };
       });
       const events = await d
         .select()
@@ -585,16 +610,14 @@ export const shipmentsRouter = router({
               .limit(5)
           ).find(r => r.q)?.q ?? null;
         const qpc = it.qtyPerCarton ?? lastQ ?? prods.get(it.productId)?.cartonQty ?? null;
-        await d
-          .insert(shipmentItems)
-          .values({
-            shipmentId: s.id,
-            productId: it.productId,
-            cartons: it.cartons,
-            qtyPerCarton: qpc,
-            totalQty: it.cartons * (qpc ?? 0),
-            position: pos++,
-          });
+        await d.insert(shipmentItems).values({
+          shipmentId: s.id,
+          productId: it.productId,
+          cartons: it.cartons,
+          qtyPerCarton: qpc,
+          totalQty: it.cartons * (qpc ?? 0),
+          position: pos++,
+        });
         await logEvent({
           shipmentId: s.id,
           kind: "dodano produkt",
@@ -825,12 +848,30 @@ export const shipmentsRouter = router({
       const d = await db();
       const { it, s } = await getItem(input.itemId);
       requireOpen(s);
-      const open = (await d.select().from(packSessions).where(and(eq(packSessions.itemId, it.id), isNull(packSessions.endedAt))).limit(1))[0];
+      const open = (
+        await d
+          .select()
+          .from(packSessions)
+          .where(and(eq(packSessions.itemId, it.id), isNull(packSessions.endedAt)))
+          .limit(1)
+      )[0];
       if (open) {
         if (open.who === input.who) return { ok: true };
-        throw new TRPCError({ code: "CONFLICT", message: `Tę pozycję pakuje już ${open.who} (od ${open.startedAt.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}).` });
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: `Tę pozycję pakuje już ${open.who} (od ${open.startedAt.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}).`,
+        });
       }
-      await d.insert(packSessions).values({ shipmentId: s.id, itemId: it.id, productId: it.productId, who: input.who, startedAt: new Date(), packedAtStart: it.packedCartons });
+      await d
+        .insert(packSessions)
+        .values({
+          shipmentId: s.id,
+          itemId: it.id,
+          productId: it.productId,
+          who: input.who,
+          startedAt: new Date(),
+          packedAtStart: it.packedCartons,
+        });
       return { ok: true };
     }),
   /** Licznik pakowania: Stop – czas i kartony spakowane od Startu idą do statystyk. */
@@ -852,21 +893,55 @@ export const shipmentsRouter = router({
       const byProd = new Map<number, typeof list>();
       for (const x of list) byProd.set(x.productId, [...(byProd.get(x.productId) ?? []), x]);
       const products = Array.from(byProd.entries())
-        .map(([pid, ss]) => ({ productId: pid, name: prods.get(pid)?.namePl ?? "?", sessions: ss.filter(x => x.cartons).length, cartons: ss.reduce((a, x) => a + (x.cartons ?? 0), 0), secPerCarton: secPerCarton(ss) }))
+        .map(([pid, ss]) => ({
+          productId: pid,
+          name: prods.get(pid)?.namePl ?? "?",
+          sessions: ss.filter(x => x.cartons).length,
+          cartons: ss.reduce((a, x) => a + (x.cartons ?? 0), 0),
+          secPerCarton: secPerCarton(ss),
+        }))
         .filter(x => x.secPerCarton != null)
         .sort((a, b) => b.cartons - a.cartons)
         .slice(0, 15);
-      return { people: statsByPerson(list), products, overall: secPerCarton(list), sessions: list.filter(x => x.cartons).length };
+      return {
+        people: statsByPerson(list),
+        products,
+        overall: secPerCarton(list),
+        sessions: list.filter(x => x.cartons).length,
+      };
     }),
   /** Etykiety wydrukowane – znacznik z datą i osobą. */
   setPrinted: protectedProcedure
-    .input(z.object({ itemId: z.number().int().positive(), printed: z.boolean(), who: whoReq }))
+    .input(
+      z.object({
+        itemId: z.number().int().positive(),
+        printed: z.boolean(),
+        kind: z.enum(["fba", "dhl"]).default("dhl"),
+        who: whoReq,
+      })
+    )
     .mutation(async ({ ctx, input }) => {
       requireRole(roleFrom(ctx.req), ["biuro", "magazyn"], "oznaczać wydruków");
       const d = await db();
       const { it, s } = await getItem(input.itemId);
-      await d.update(shipmentItems).set(input.printed ? { labelsPrintedAt: new Date(), labelsPrintedBy: input.who } : { labelsPrintedAt: null, labelsPrintedBy: null }).where(eq(shipmentItems.id, it.id));
-      await logEvent({ shipmentId: s.id, itemId: it.id, kind: input.printed ? "etykiety wydrukowane" : "cofnięto wydruk etykiet", who: input.who, role: roleFrom(ctx.req) });
+      const now = input.printed ? new Date() : null;
+      const who = input.printed ? input.who : null;
+      await d
+        .update(shipmentItems)
+        .set(
+          input.kind === "fba"
+            ? { fbaPrintedAt: now, fbaPrintedBy: who }
+            : { labelsPrintedAt: now, labelsPrintedBy: who }
+        )
+        .where(eq(shipmentItems.id, it.id));
+      const K = input.kind.toUpperCase();
+      await logEvent({
+        shipmentId: s.id,
+        itemId: it.id,
+        kind: input.printed ? `etykiety ${K} wydrukowane` : `cofnięto wydruk etykiet ${K}`,
+        who: input.who,
+        role: roleFrom(ctx.req),
+      });
       return { ok: true };
     }),
 

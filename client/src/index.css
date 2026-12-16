@@ -13160,3 +13160,22 @@ html.dark .sc-empty {
 .ship-stats-btn { display: flex; align-items: center; }
 .pack-sub { margin: 14px 0 6px; font-size: 13px; }
 .pack-stats b { font: inherit; font-weight: 700; } .pack-stats .seg { margin-bottom: 10px; width: fit-content; }
+
+/* Wysyłka – uporządkowany wiersz: Ilość i Etykiety */
+.ship-table td.qty-cell b { display: inline; }
+.qty-line { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; color: #5f7364; }
+.qty-line b { color: #102120; font-size: 14px; }
+.qty-line .qty-input { width: 58px; }
+.qty-line .qty-input.small { width: 50px; }
+.ship-table small.qty-sum { margin-top: 5px; color: #5f7364; font-size: 12px; }
+.qty-sum b { color: #102120; }
+.labels-cell { min-width: 300px; }
+.label-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.label-line + .label-line { margin-top: 7px; padding-top: 7px; border-top: 1px dashed #dfe8db; }
+.label-kind { min-width: 34px; color: #5f7364; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+.label-line .label-btn { padding: 3px 8px; font-size: 12px; }
+.label-line .printed-mark { margin-top: 0; margin-left: auto; }
+.ship-table small.label-ref { flex-basis: 100%; padding-left: 40px; color: #7b8b80; font-size: 11px; }
+html.dark .qty-line, html.dark .ship-table small.qty-sum, html.dark .label-kind { color: #a9bdae; }
+html.dark .qty-line b, html.dark .qty-sum b { color: #e6efe7; }
+html.dark .label-line + .label-line { border-top-color: #2a3d2e; }

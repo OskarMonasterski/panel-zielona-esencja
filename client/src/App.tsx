@@ -1,7 +1,10 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation, useSearch } from "wouter";
+import { useRole } from "@/hooks/useRole";
+import { AREA_LABEL, areaOfHref, canSeeArea } from "@/lib/access";
+import { NoModuleAccess } from "@/components/NoModuleAccess";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { AppShell } from "./components/GlobalSidebar";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -59,7 +62,13 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 }
 
 function Router() {
-  // make sure to consider if you need authentication for certain routes
+  // Strona spoza działu (np. stara zakładka, wpisany adres) – zamiast treści krótka informacja.
+  const [location] = useLocation();
+  const search = useSearch();
+  const { role } = useRole();
+  const area = areaOfHref(`${location}${search ? `?${search}` : ""}`);
+  if (!canSeeArea(role, area))
+    return <NoModuleAccess module={AREA_LABEL[area]} customer={area === "klienci"} />;
   return (
     <Switch>
       <Route path={"/"} component={Dashboard} />

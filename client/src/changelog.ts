@@ -3,6 +3,14 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   {
     date: "2026-12-16",
+    title: "Każdy dział widzi swoje; porządek w wysyłce",
+    items: [
+      "Magazyn widzi tylko Magazyn (wysyłki, terminy, produkty) – także na Pulpicie i w „Do zrobienia”. Produkcja – tylko Zamówienia i Surowce (stany kg). Zakupy – wszystko oprócz Obsługi klienta. Biuro – wszystko.",
+      "Wysyłka: ilość w jednej kolumnie („10 kart. × 18 szt. = 180 szt. na Amazon”), obie etykiety w jednej kolumnie – każda z własnym „wydrukowane” (także FBA).",
+    ],
+  },
+  {
+    date: "2026-12-16",
     title: "Styl „Esencja” i poprawka stylu „Szkło”",
     items: [
       "Ustawienia → Wygląd → Styl wyglądu: nowy styl „Esencja” – spokojne tło, karty z cieniem zamiast ramek, równe cyfry w tabelach, paski co drugi wiersz, pilne rzeczy z czerwonym akcentem; ciemny tryb w butelkowej zieleni.",

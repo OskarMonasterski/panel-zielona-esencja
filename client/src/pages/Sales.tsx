@@ -1,3 +1,4 @@
+import { canSeeArea } from "@/lib/access";
 import { useEffect, useMemo, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
 import { useSearch } from "wouter";
@@ -78,11 +79,22 @@ export function CatBadge({ cat }: { cat: string | null }) {
 }
 
 /** Kategoria FBA i FBM obok siebie, z małym podpisem kanału pod każdą literą. */
-export function CatPair({ fba, fbm, only }: { fba: string | null; fbm: string | null; only?: "fba" | "fbm" }) {
+export function CatPair({
+  fba,
+  fbm,
+  only,
+}: {
+  fba: string | null;
+  fbm: string | null;
+  only?: "fba" | "fbm";
+}) {
   // Filtr „tylko FBA / tylko FBM” – pokazujemy samą kategorię tego kanału (czytelniej).
   if (only)
     return (
-      <span className="cat-pair single" title={`Kategoria ${only.toUpperCase()}: ${(only === "fba" ? fba : fbm) ?? "brak"}`}>
+      <span
+        className="cat-pair single"
+        title={`Kategoria ${only.toUpperCase()}: ${(only === "fba" ? fba : fbm) ?? "brak"}`}
+      >
         <span className="cat-cell">
           <CatBadge cat={only === "fba" ? fba : fbm} />
           <small>{only.toUpperCase()}</small>
@@ -425,7 +437,11 @@ export default function Sales() {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "salesTotal30", dir: -1 });
   const [selected, setSelected] = useState<Product | null>(null);
   const [showSettings, setShowSettings] = useState(false);
-  const [tab, setTab] = useState<"produkty" | "surowce">("produkty");
+  const { role: salesRole } = useRole();
+  // Produkcja widzi tu tylko Surowce (wpisuje stany kg) – bez sprzedaży produktów.
+  const rawOnly = !canSeeArea(salesRole, "sprzedaz");
+  const [tabPicked, setTab] = useState<"produkty" | "surowce">("produkty");
+  const tab = rawOnly ? "surowce" : tabPicked;
   const [compact, setCompact] = useState(() => {
     try {
       return localStorage.getItem("salesView") !== "full";
@@ -646,104 +662,115 @@ export default function Sales() {
 
   return (
     <main className="sales-page">
-      <header className="sales-head">
-        <div>
-          <h1>Sprzedaż FBA / FBM</h1>
-          <p>
-            Dane z arkusza „Braki” · stan na <b>{fmtDay(productsQuery.data?.latestDay)}</b>
-            {st?.lastSync
-              ? ` · pobrano ${new Date(st.lastSync.at).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}`
-              : ""}{" "}
-            · historia:{" "}
-            {(productsQuery.data?.daysCount ?? 0) === 1
-              ? "1 dzień"
-              : `${productsQuery.data?.daysCount ?? 0} dni`}
-          </p>
-        </div>
-        <div className="sales-head-actions">
-          <PlanParamsButton />
-          <button className="sc-chip" onClick={exportCsv} disabled={!filtered.length}>
-            <Download size={14} />
-            Eksport CSV
-          </button>
-          <button className="sc-chip" onClick={() => sync.mutate()} disabled={sync.isPending}>
-            <RefreshCw size={14} className={sync.isPending ? "spin" : ""} />
-            {sync.isPending ? "Pobieranie…" : "Pobierz z arkusza"}
-          </button>
-          <div className="sales-settings-wrap">
-            <button
-              className="sc-icon-btn"
-              onClick={() => setShowSettings(v => !v)}
-              aria-label="Ustawienia źródła danych"
-              title="Źródło danych"
-            >
-              <Settings2 size={15} />
-            </button>
-            {showSettings && st && (
-              <div className="sales-settings">
-                <strong>Źródło danych</strong>
-                <label>
-                  ID arkusza Google
-                  <input value={sheetId} onChange={e => setSheetId(e.target.value)} />
-                </label>
-                <div className="sales-settings-row">
-                  <button
-                    className="text-action"
-                    onClick={() => saveSheet.mutate({ spreadsheetId: sheetId })}
-                  >
-                    Zapisz
-                  </button>
-                  <a
-                    className="text-action"
-                    href={`https://docs.google.com/spreadsheets/d/${st.spreadsheetId}/edit`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Otwórz arkusz <ExternalLink size={12} />
-                  </a>
-                </div>
-                <p>
-                  Zakładki: <b>Historia</b> (A:M) i <b>Ustawienia</b>. Automatyczne pobieranie
-                  codziennie po 7:45, gdy panel jest włączony.
-                </p>
-                <p className={st.hasCredentials ? "ok" : "warn"}>
-                  {st.hasCredentials
-                    ? "Klucz konta serwisowego: zapisany (z ustawień Arkusza Google)."
-                    : "Brak klucza konta serwisowego – wpisz go w Rejestrze zgłoszeń → ustawienia Arkusza Google."}
-                </p>
-                {st.serviceAccountEmail && (
-                  <p>
-                    Udostępnij arkusz (Wyświetlający) adresowi:
-                    <br />
-                    <b className="mono">{st.serviceAccountEmail}</b>
-                  </p>
-                )}
-                {st.ticketsSheetIsSalesSheet && (
-                  <p className="warn">
-                    Uwaga: w ustawieniach Rejestru zgłoszeń wpisany jest arkusz „Braki”. Reklamacje
-                    powinny wskazywać swój arkusz „Reklamacje”.
-                  </p>
-                )}
-                {st.lastError && <p className="warn">Ostatni błąd: {st.lastError}</p>}
-                <p className="settings-moved">
-                  Progi powiadomień są teraz w <b>Ustawieniach</b> (koło zębate na górnym pasku).
-                </p>
-              </div>
-            )}
+      {rawOnly ? (
+        <header className="sales-head">
+          <div>
+            <h1>Surowce</h1>
+            <p>Stany surowca w kg – wpisz po sprawdzeniu; braki zgłaszaj przy surowcu.</p>
           </div>
-        </div>
-      </header>
+        </header>
+      ) : (
+        <header className="sales-head">
+          <div>
+            <h1>Sprzedaż FBA / FBM</h1>
+            <p>
+              Dane z arkusza „Braki” · stan na <b>{fmtDay(productsQuery.data?.latestDay)}</b>
+              {st?.lastSync
+                ? ` · pobrano ${new Date(st.lastSync.at).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}`
+                : ""}{" "}
+              · historia:{" "}
+              {(productsQuery.data?.daysCount ?? 0) === 1
+                ? "1 dzień"
+                : `${productsQuery.data?.daysCount ?? 0} dni`}
+            </p>
+          </div>
+          <div className="sales-head-actions">
+            <PlanParamsButton />
+            <button className="sc-chip" onClick={exportCsv} disabled={!filtered.length}>
+              <Download size={14} />
+              Eksport CSV
+            </button>
+            <button className="sc-chip" onClick={() => sync.mutate()} disabled={sync.isPending}>
+              <RefreshCw size={14} className={sync.isPending ? "spin" : ""} />
+              {sync.isPending ? "Pobieranie…" : "Pobierz z arkusza"}
+            </button>
+            <div className="sales-settings-wrap">
+              <button
+                className="sc-icon-btn"
+                onClick={() => setShowSettings(v => !v)}
+                aria-label="Ustawienia źródła danych"
+                title="Źródło danych"
+              >
+                <Settings2 size={15} />
+              </button>
+              {showSettings && st && (
+                <div className="sales-settings">
+                  <strong>Źródło danych</strong>
+                  <label>
+                    ID arkusza Google
+                    <input value={sheetId} onChange={e => setSheetId(e.target.value)} />
+                  </label>
+                  <div className="sales-settings-row">
+                    <button
+                      className="text-action"
+                      onClick={() => saveSheet.mutate({ spreadsheetId: sheetId })}
+                    >
+                      Zapisz
+                    </button>
+                    <a
+                      className="text-action"
+                      href={`https://docs.google.com/spreadsheets/d/${st.spreadsheetId}/edit`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Otwórz arkusz <ExternalLink size={12} />
+                    </a>
+                  </div>
+                  <p>
+                    Zakładki: <b>Historia</b> (A:M) i <b>Ustawienia</b>. Automatyczne pobieranie
+                    codziennie po 7:45, gdy panel jest włączony.
+                  </p>
+                  <p className={st.hasCredentials ? "ok" : "warn"}>
+                    {st.hasCredentials
+                      ? "Klucz konta serwisowego: zapisany (z ustawień Arkusza Google)."
+                      : "Brak klucza konta serwisowego – wpisz go w Rejestrze zgłoszeń → ustawienia Arkusza Google."}
+                  </p>
+                  {st.serviceAccountEmail && (
+                    <p>
+                      Udostępnij arkusz (Wyświetlający) adresowi:
+                      <br />
+                      <b className="mono">{st.serviceAccountEmail}</b>
+                    </p>
+                  )}
+                  {st.ticketsSheetIsSalesSheet && (
+                    <p className="warn">
+                      Uwaga: w ustawieniach Rejestru zgłoszeń wpisany jest arkusz „Braki”.
+                      Reklamacje powinny wskazywać swój arkusz „Reklamacje”.
+                    </p>
+                  )}
+                  {st.lastError && <p className="warn">Ostatni błąd: {st.lastError}</p>}
+                  <p className="settings-moved">
+                    Progi powiadomień są teraz w <b>Ustawieniach</b> (koło zębate na górnym pasku).
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+      )}
 
-      <div className="seg pm-tabs" role="group">
-        <button className={tab === "produkty" ? "on" : ""} onClick={() => setTab("produkty")}>
-          <Package size={14} />
-          Produkty
-        </button>
-        <button className={tab === "surowce" ? "on" : ""} onClick={() => setTab("surowce")}>
-          <FlaskConical size={14} />
-          Surowce i zakupy
-        </button>
-      </div>
+      {!rawOnly && (
+        <div className="seg pm-tabs" role="group">
+          <button className={tab === "produkty" ? "on" : ""} onClick={() => setTab("produkty")}>
+            <Package size={14} />
+            Produkty
+          </button>
+          <button className={tab === "surowce" ? "on" : ""} onClick={() => setTab("surowce")}>
+            <FlaskConical size={14} />
+            Surowce i zakupy
+          </button>
+        </div>
+      )}
 
       {tab === "surowce" ? (
         <RawMaterialsTab
@@ -877,7 +904,11 @@ export default function Sales() {
                         }}
                       >
                         <td className="cats">
-                          <CatPair fba={p.catFba} fbm={p.catFbm} only={catBasis === "any" ? undefined : catBasis} />
+                          <CatPair
+                            fba={p.catFba}
+                            fbm={p.catFbm}
+                            only={catBasis === "any" ? undefined : catBasis}
+                          />
                         </td>
                         <td>
                           <ProductName pl={p.namePl} de={p.nameDe} ean={p.ean} />

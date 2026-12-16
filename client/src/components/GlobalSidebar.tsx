@@ -1,3 +1,4 @@
+import { canSeeArea, canSeeHref } from "@/lib/access";
 import { usePanelName } from "@/pages/orders/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -269,7 +270,11 @@ function GlobalSearch() {
   const { role: searchRole } = useRole();
   const ticketsQuery = trpc.tickets.list.useQuery(
     { recordType: "reklamacja" },
-    { enabled: (open || query.length > 0) && searchRole === "biuro", staleTime: 15_000, retry: false }
+    {
+      enabled: (open || query.length > 0) && searchRole === "biuro",
+      staleTime: 15_000,
+      retry: false,
+    }
   );
   const productsQuery = trpc.sales.products.useQuery(undefined, {
     enabled: open || query.length > 0,
@@ -317,7 +322,7 @@ function GlobalSearch() {
             e.preventDefault();
             setActive(i => Math.max(i - 1, 0));
           }
-          if (e.key === "Enter" && query.trim()) {
+          if (e.key === "Enter" && query.trim() && searchRole === "biuro") {
             const hit = results[active - 1];
             go(hit ? hit.orderNumber || hit.claimNumber || query : query.trim());
           }
@@ -328,15 +333,17 @@ function GlobalSearch() {
       />
       {open && query.trim().length >= 2 && (
         <div className="topbar-search-menu" role="listbox">
-          <button
-            type="button"
-            className={active === 0 ? "active" : ""}
-            onMouseDown={e => e.preventDefault()}
-            onClick={() => go(query.trim())}
-          >
-            <Search size={14} />
-            <span>Szukaj „{query.trim()}” w rejestrze zgłoszeń</span>
-          </button>
+          {searchRole === "biuro" && (
+            <button
+              type="button"
+              className={active === 0 ? "active" : ""}
+              onMouseDown={e => e.preventDefault()}
+              onClick={() => go(query.trim())}
+            >
+              <Search size={14} />
+              <span>Szukaj „{query.trim()}” w rejestrze zgłoszeń</span>
+            </button>
+          )}
           {results.length > 0 && <div className="topbar-search-group">Reklamacje</div>}
           {results.map((t, i) => (
             <button
@@ -487,9 +494,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [panelName] = usePanelName();
   const { role: navRole } = useRole();
   // Menu bez modułów, do których dział nie ma dostępu (np. Wiadomości i Reklamacje – tylko Biuro).
-  const nav = NAV.map(g => ({ ...g, items: g.items.filter(it => !it.roles || it.roles.includes(navRole)) })).filter(
-    g => g.href || g.items.length
-  );
+  const nav = NAV.map(g => ({
+    ...g,
+    items: g.items.filter(
+      it => (!it.roles || it.roles.includes(navRole)) && canSeeHref(navRole, it.href)
+    ),
+  })).filter(g => g.href || g.items.length);
   const [location] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const presenceQuery = trpc.team.presence.useQuery(undefined, {
@@ -567,7 +577,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             Sheets <b>{sheetsReady ? "Połączony" : "Brak"}</b>
           </span>
         </div>
-        <GlobalSearch />
+        {canSeeArea(navRole, "sprzedaz") && <GlobalSearch />}
         <div className="topbar-right">
           <SnowToggle />
           <HelpMenu />

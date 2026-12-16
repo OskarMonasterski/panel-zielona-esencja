@@ -11,6 +11,7 @@ import { HolidayGreeting } from "@/components/Holiday";
 import { SalesTrendChart } from "@/components/SalesTrendChart";
 import { CatBadge, Coverage, Delta, pct, CatPair, SalesDrawerByEan } from "@/pages/Sales";
 import { ExtraWidget, TodoList } from "./DashboardWidgets";
+import { canSeeArea, canSeeHref, type Area } from "@/lib/access";
 import {
   ArrowDown,
   ArrowRight,
@@ -168,10 +169,26 @@ const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> 
     desc: "Partie z uwagą (promocja, RW…) od najkrótszego terminu",
     wide: false,
   },
-  catA: { title: "Kategoria A – przegląd", desc: "Produkty kat. A: sprzedaż, zapas, co wysłać/zamówić", wide: true },
-  catB: { title: "Kategoria B – przegląd", desc: "Produkty kat. B: sprzedaż, zapas, co wysłać/zamówić", wide: true },
-  catC: { title: "Kategoria C – przegląd", desc: "Produkty kat. C: sprzedaż, zapas, co wysłać/zamówić", wide: true },
-  catD: { title: "Kategoria D – przegląd", desc: "Produkty kat. D: sprzedaż, zapas, co wysłać/zamówić", wide: true },
+  catA: {
+    title: "Kategoria A – przegląd",
+    desc: "Produkty kat. A: sprzedaż, zapas, co wysłać/zamówić",
+    wide: true,
+  },
+  catB: {
+    title: "Kategoria B – przegląd",
+    desc: "Produkty kat. B: sprzedaż, zapas, co wysłać/zamówić",
+    wide: true,
+  },
+  catC: {
+    title: "Kategoria C – przegląd",
+    desc: "Produkty kat. C: sprzedaż, zapas, co wysłać/zamówić",
+    wide: true,
+  },
+  catD: {
+    title: "Kategoria D – przegląd",
+    desc: "Produkty kat. D: sprzedaż, zapas, co wysłać/zamówić",
+    wide: true,
+  },
   messages: {
     title: "Wiadomości od kupujących",
     desc: "Nowe rozmowy z Amazona i eBaya, odpowiedzi do wysłania",
@@ -577,31 +594,62 @@ function WidgetTile({
 type ActionItem = { title: string; count: number; note: string; level: string; href: string };
 
 /* ---------- Widżet „Kategoria X – przegląd” ---------- */
-function CategoryWidget({ cat, basis, onBasis, onOpen }: { cat: string; basis: "any" | "fba" | "fbm"; onBasis: (b: "any" | "fba" | "fbm") => void; onOpen: (ean: string) => void }) {
+function CategoryWidget({
+  cat,
+  basis,
+  onBasis,
+  onOpen,
+}: {
+  cat: string;
+  basis: "any" | "fba" | "fbm";
+  onBasis: (b: "any" | "fba" | "fbm") => void;
+  onOpen: (ean: string) => void;
+}) {
   const q = trpc.sales.products.useQuery(undefined, { staleTime: 60_000 });
   const all = q.data?.products ?? [];
-  const list = all.filter(p => (basis === "fba" ? p.catFba === cat : basis === "fbm" ? p.catFbm === cat : p.catFba === cat || p.catFbm === cat));
+  const list = all.filter(p =>
+    basis === "fba"
+      ? p.catFba === cat
+      : basis === "fbm"
+        ? p.catFbm === cat
+        : p.catFba === cat || p.catFbm === cat
+  );
   if (q.isLoading) return <Skeleton />;
   const sum = (f: (p: (typeof list)[number]) => number) => list.reduce((s, p) => s + f(p), 0);
   const toShip = list.filter(p => p.fbaDecision === "Wysłać").length;
   const toOrder = list.filter(p => p.fbmDecision === "Zamówić").length;
-  const sales = sum(p => (basis === "fba" ? p.salesFba30 : basis === "fbm" ? p.salesFbm30 : p.salesTotal30));
+  const sales = sum(p =>
+    basis === "fba" ? p.salesFba30 : basis === "fbm" ? p.salesFbm30 : p.salesTotal30
+  );
   const top = [...list].sort((a, b) => b.salesTotal30 - a.salesTotal30).slice(0, 8);
   return (
     <>
       <div className="catw-head">
         <div className="seg small" role="group" aria-label="Kategoria według">
           {(["any", "fba", "fbm"] as const).map(b => (
-            <button key={b} className={basis === b ? "on" : ""} aria-pressed={basis === b} onClick={() => onBasis(b)}>
+            <button
+              key={b}
+              className={basis === b ? "on" : ""}
+              aria-pressed={basis === b}
+              onClick={() => onBasis(b)}
+            >
               {b === "any" ? "FBA i FBM" : b.toUpperCase()}
             </button>
           ))}
         </div>
         <div className="catw-stats">
-          <span><b>{list.length}</b> produktów</span>
-          <span><b>{fmt(sales)}</b> szt. / 30 dni</span>
-          <Link href={`/sprzedaz?kat=${cat}&decyzja=wyslac`} className={toShip ? "warn" : ""}><b>{toShip}</b> wysłać na FBA</Link>
-          <Link href={`/sprzedaz?kat=${cat}&decyzja=zamowic`} className={toOrder ? "warn" : ""}><b>{toOrder}</b> zamówić</Link>
+          <span>
+            <b>{list.length}</b> produktów
+          </span>
+          <span>
+            <b>{fmt(sales)}</b> szt. / 30 dni
+          </span>
+          <Link href={`/sprzedaz?kat=${cat}&decyzja=wyslac`} className={toShip ? "warn" : ""}>
+            <b>{toShip}</b> wysłać na FBA
+          </Link>
+          <Link href={`/sprzedaz?kat=${cat}&decyzja=zamowic`} className={toOrder ? "warn" : ""}>
+            <b>{toOrder}</b> zamówić
+          </Link>
         </div>
       </div>
       {!top.length ? (
@@ -612,30 +660,92 @@ function CategoryWidget({ cat, basis, onBasis, onOpen }: { cat: string; basis: "
             <thead>
               <tr>
                 <th>Produkt</th>
-                <th className="num">Sprzedaż<small className="th-sub">30 dni</small></th>
-                <th className="num">Zmiana<small className="th-sub">od tygodnia</small></th>
-                <th className="num">Zapas FBA<small className="th-sub">na ile dni</small></th>
-                <th className="num">Magazyn<small className="th-sub">na ile dni</small></th>
+                <th className="num">
+                  Sprzedaż<small className="th-sub">30 dni</small>
+                </th>
+                <th className="num">
+                  Zmiana<small className="th-sub">od tygodnia</small>
+                </th>
+                <th className="num">
+                  Zapas FBA<small className="th-sub">na ile dni</small>
+                </th>
+                <th className="num">
+                  Magazyn<small className="th-sub">na ile dni</small>
+                </th>
               </tr>
             </thead>
             <tbody>
               {top.map(p => (
-                <tr key={p.ean} className="clickable" onClick={() => onOpen(p.ean)} title="Kliknij, aby otworzyć kartę produktu">
-                  <td><b className="prod-name">{p.namePl}</b></td>
-                  <td className="num strong">{fmt(basis === "fba" ? p.salesFba30 : basis === "fbm" ? p.salesFbm30 : p.salesTotal30)}</td>
-                  <td className="num"><Delta value={p.delta7} /></td>
-                  <td className="num"><Coverage days={p.coverageFbaWithInbound} warn={p.fbaDecision === "Wysłać"} /></td>
-                  <td className="num"><Coverage days={p.coverageFbm} warn={p.fbmDecision === "Zamówić"} /></td>
+                <tr
+                  key={p.ean}
+                  className="clickable"
+                  onClick={() => onOpen(p.ean)}
+                  title="Kliknij, aby otworzyć kartę produktu"
+                >
+                  <td>
+                    <b className="prod-name">{p.namePl}</b>
+                  </td>
+                  <td className="num strong">
+                    {fmt(
+                      basis === "fba"
+                        ? p.salesFba30
+                        : basis === "fbm"
+                          ? p.salesFbm30
+                          : p.salesTotal30
+                    )}
+                  </td>
+                  <td className="num">
+                    <Delta value={p.delta7} />
+                  </td>
+                  <td className="num">
+                    <Coverage days={p.coverageFbaWithInbound} warn={p.fbaDecision === "Wysłać"} />
+                  </td>
+                  <td className="num">
+                    <Coverage days={p.coverageFbm} warn={p.fbmDecision === "Zamówić"} />
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {list.length > top.length && <Link href={`/sprzedaz?kat=${cat}`} className="sc-widget-link catw-more">Wszystkie produkty kat. {cat} ({list.length}) →</Link>}
+          {list.length > top.length && (
+            <Link href={`/sprzedaz?kat=${cat}`} className="sc-widget-link catw-more">
+              Wszystkie produkty kat. {cat} ({list.length}) →
+            </Link>
+          )}
         </div>
       )}
     </>
   );
 }
+
+/** Do którego działu należy widżet (kto go widzi – patrz lib/access.ts). */
+const WIDGET_AREA: Partial<Record<WidgetId, Area>> = {
+  trend: "sprzedaz",
+  risk: "sprzedaz",
+  topA: "sprzedaz",
+  toShip: "sprzedaz",
+  toOrder: "sprzedaz",
+  movers: "sprzedaz",
+  zeroFba: "sprzedaz",
+  months: "sprzedaz",
+  blockedRem: "sprzedaz",
+  catA: "sprzedaz",
+  catB: "sprzedaz",
+  catC: "sprzedaz",
+  catD: "sprzedaz",
+  claims: "klienci",
+  messages: "klienci",
+  orders: "produkcja",
+  deadlines: "produkcja",
+  problems: "produkcja",
+  rawShortage: "surowce",
+  supply: "surowce",
+  warehouse: "magazyn",
+  expiry: "magazyn",
+  expiryChecks: "magazyn",
+  expiryNotes: "magazyn",
+  recent: "sprzedaz",
+};
 
 /* ---------- Pulpit ---------- */
 export default function Dashboard() {
@@ -643,8 +753,12 @@ export default function Dashboard() {
   const [panelName] = usePanelName();
   const { role: dashRole } = useRole();
   // Widżety z danymi klientów (reklamacje, wiadomości) – tylko Biuro.
-  const customerOk = dashRole === "biuro";
-  const CUSTOMER_WIDGETS = ["claims", "messages"];
+  // Każdy dział widzi tylko widżety, kafelki i zadania ze swojej części panelu (lib/access.ts).
+  const widgetOk = (id: string) => canSeeArea(dashRole, WIDGET_AREA[id as WidgetId] ?? "wspolne");
+  const kpiOk = (id: KpiId) => canSeeArea(dashRole, id === "claims" ? "klienci" : "sprzedaz");
+  const salesOk = canSeeArea(dashRole, "sprzedaz");
+  // Magazyn i Produkcja: pulpit działu – zawsze wszystkie ich widżety, bez ukrywania.
+  const limited = !salesOk;
   const utils = trpc.useUtils();
   const salesQuery = trpc.sales.summary.useQuery(undefined, {
     enabled: isAuthenticated,
@@ -808,7 +922,13 @@ export default function Dashboard() {
           ]
         : [],
     },
-  ].filter(Boolean) as Array<{ title: string; items: ActionItem[] }>;
+  ]
+    .filter(Boolean)
+    .map(g => ({
+      ...(g as { title: string; items: ActionItem[] }),
+      items: (g as { items: ActionItem[] }).items.filter(a => canSeeHref(dashRole, a.href)),
+    }))
+    .filter(g => g.items.length) as Array<{ title: string; items: ActionItem[] }>;
   const actionCount = actionGroups.flatMap(g => g.items).filter(i => i.count > 0).length;
   const x = extraQuery.data;
   const auto: ActionItem[] = x
@@ -931,7 +1051,7 @@ export default function Dashboard() {
             ? `/terminy/kontrola/${x.expiry.checks.open.id}`
             : "/terminy?tab=kontrole",
         },
-      ].filter(a => a.count > 0)
+      ].filter(a => a.count > 0 && canSeeHref(dashRole, a.href))
     : [];
   // „Na dziś” – wszystko, co czeka na działanie, w jednym pasku na górze (najpierw pilne).
   const today = [...actionGroups.flatMap(g => g.items), ...auto]
@@ -1074,7 +1194,14 @@ export default function Dashboard() {
     if (EXTRA_WIDGETS.includes(id)) return <ExtraWidget id={id} x={extraQuery.data} />;
     if (id === "myTodos") return <TodoList />;
     if (id === "catA" || id === "catB" || id === "catC" || id === "catD")
-      return <CategoryWidget cat={id.slice(3)} basis={(config?.basis as "any" | "fba" | "fbm") ?? "any"} onBasis={b => patch(id, { config: { basis: b } })} onOpen={setDrawerEan} />;
+      return (
+        <CategoryWidget
+          cat={id.slice(3)}
+          basis={(config?.basis as "any" | "fba" | "fbm") ?? "any"}
+          onBasis={b => patch(id, { config: { basis: b } })}
+          onOpen={setDrawerEan}
+        />
+      );
     switch (id) {
       case "trend":
         return !hasSales ? (
@@ -1321,7 +1448,8 @@ export default function Dashboard() {
     claims: ["/reklamacje", "Rejestr"],
     messages: ["/wiadomosci", "Wszystkie"],
   };
-  const hidden = layout.widgets.filter(w => !w.visible);
+  const shownKpis = (layout.kpis as KpiId[]).filter(kpiOk);
+  const hidden = layout.widgets.filter(w => !w.visible && widgetOk(w.id));
 
   return (
     <div
@@ -1529,7 +1657,7 @@ export default function Dashboard() {
         {editing && (
           <div className="kpi-picker">
             <span>Kafelki:</span>
-            {(Object.keys(KPIS) as KpiId[]).map(id => (
+            {(Object.keys(KPIS) as KpiId[]).filter(kpiOk).map(id => (
               <button
                 key={id}
                 className={`kpi-chip ${layout.kpis.includes(id) ? "on" : ""}`}
@@ -1557,7 +1685,7 @@ export default function Dashboard() {
               · Pulpit
             </p>
           </div>
-          {!editing && (
+          {!editing && !limited && (
             <button className="sc-chip" onClick={() => setEditing(true)}>
               <LayoutGrid size={14} />
               Dostosuj pulpit
@@ -1589,54 +1717,56 @@ export default function Dashboard() {
             <span className="today-ok">Nic pilnego – dobra robota.</span>
           )}
         </section>
-        {layout.kpis.length > 0 && (
+        {shownKpis.length > 0 && (
           <p className="kpi-help" title={DELTA_HELP}>
             ⓘ Strzałki pod liczbami: sprzedaż z 30 dni dziś vs tydzień temu (▲ więcej, ▼ mniej).
           </p>
         )}
-        {layout.kpis.length > 0 && (
+        {shownKpis.length > 0 && (
           <section
             className="sc-kpi-strip"
             style={{
-              gridTemplateColumns: `repeat(${Math.min(layout.kpis.length, 7)}, minmax(0, 1fr))`,
+              gridTemplateColumns: `repeat(${Math.min(shownKpis.length, 7)}, minmax(0, 1fr))`,
             }}
             aria-label="Najważniejsze liczby"
           >
-            {(layout.kpis as KpiId[]).filter(id => customerOk || id !== "claims").map(kpiTile)}
+            {shownKpis.map(kpiTile)}
           </section>
         )}
 
-        <div className="sc-toolbar">
-          <div className="sc-quick"></div>
-          <span className="sc-data-note">
-            {hasSales ? (
-              <>
-                Dane sprzedaży: stan na <b>{fmtDay(s?.latestDay)}</b>
-                {statusQuery.data?.lastSync
-                  ? ` · pobrano ${new Date(statusQuery.data.lastSync.at).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}`
-                  : ""}
-              </>
-            ) : (
-              "Brak danych sprzedaży"
-            )}
-            <button
-              className="sc-link-btn"
-              onClick={() => {
-                sync.mutate();
-                claimsQuery.refetch();
-              }}
-              disabled={sync.isPending}
-              title="Pobierz najnowsze dane z arkusza „Braki”"
-            >
-              <RefreshCw size={14} className={sync.isPending ? "spin" : ""} />
-              {sync.isPending ? "Pobieranie…" : "Pobierz teraz"}
-            </button>
-          </span>
-        </div>
+        {salesOk && (
+          <div className="sc-toolbar">
+            <div className="sc-quick"></div>
+            <span className="sc-data-note">
+              {hasSales ? (
+                <>
+                  Dane sprzedaży: stan na <b>{fmtDay(s?.latestDay)}</b>
+                  {statusQuery.data?.lastSync
+                    ? ` · pobrano ${new Date(statusQuery.data.lastSync.at).toLocaleString("pl-PL", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}`
+                    : ""}
+                </>
+              ) : (
+                "Brak danych sprzedaży"
+              )}
+              <button
+                className="sc-link-btn"
+                onClick={() => {
+                  sync.mutate();
+                  claimsQuery.refetch();
+                }}
+                disabled={sync.isPending}
+                title="Pobierz najnowsze dane z arkusza „Braki”"
+              >
+                <RefreshCw size={14} className={sync.isPending ? "spin" : ""} />
+                {sync.isPending ? "Pobieranie…" : "Pobierz teraz"}
+              </button>
+            </span>
+          </div>
+        )}
 
         <div className="sc-widgets" ref={gridRef}>
           {layout.widgets
-            .filter(w => w.visible && (customerOk || !CUSTOMER_WIDGETS.includes(w.id)))
+            .filter(w => (w.visible || limited) && widgetOk(w.id))
             .map(w => {
               const meta = WIDGETS[w.id as WidgetId];
               const link = widgetLink[w.id as WidgetId];

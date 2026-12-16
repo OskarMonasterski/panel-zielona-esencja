@@ -127,6 +127,13 @@
       "when": 1797422659007,
       "tag": "0017_pakowanie",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797424808985,
+      "tag": "0018_wydruk_fba",
+      "breakpoints": true
     }
   ]
 }

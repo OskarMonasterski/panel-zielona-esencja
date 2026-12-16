@@ -304,16 +304,16 @@ export default function ShipmentDetail() {
               <thead>
                 <tr>
                   <th>Produkt</th>
-                  <th className="num">Kartony</th>
-                  <th className="num">
-                    Sztuk<small className="th-sub">na Amazon · produktu</small>
-                  </th>
-                  <th>Etykieta FBA</th>
-                  <th>Etykieta DHL</th>
-                  <th title="MM – przesunięcie magazynowe">MM</th>
-                  <th>Spakowano</th>
                   <th>
-                    <span className="sr-only">Zaznacz</span>
+                    Ilość<small className="th-sub">kartony × sztuk w kartonie</small>
+                  </th>
+                  <th>
+                    Etykiety<small className="th-sub">plik · wydruk</small>
+                  </th>
+                  <th title="MM – przesunięcie magazynowe">MM</th>
+                  <th>Pakowanie</th>
+                  <th>
+                    <span className="sr-only">Akcje</span>
                   </th>
                 </tr>
               </thead>
@@ -382,7 +382,17 @@ export default function ShipmentDetail() {
   );
 }
 
-function LabelSlot({ it, kind, editable }: { it: Item; kind: "fba" | "dhl"; editable: boolean }) {
+function LabelSlot({
+  it,
+  kind,
+  editable,
+  canPrint,
+}: {
+  it: Item;
+  kind: "fba" | "dhl";
+  editable: boolean;
+  canPrint: boolean;
+}) {
   const utils = trpc.useUtils();
   const [name] = usePanelName();
   const set = trpc.shipments.setLabel.useMutation({
@@ -417,17 +427,18 @@ function LabelSlot({ it, kind, editable }: { it: Item; kind: "fba" | "dhl"; edit
     });
   };
   return (
-    <div className="label-slot">
+    <div className={`label-line ${has ? "has" : ""}`}>
+      <span className="label-kind">{kind.toUpperCase()}</span>
       {has ? (
         <a
           className="label-btn"
           href={`/api/pliki/wysylka/${it.id}/${kind}`}
           target="_blank"
           rel="noreferrer"
-          title={fileName ?? ""}
+          title={`Otwórz: ${fileName ?? ""}`}
         >
-          <FileText size={14} />
-          {kind.toUpperCase()}
+          <FileText size={13} />
+          PDF
         </a>
       ) : (
         <span className="label-btn missing">brak</span>
@@ -435,7 +446,7 @@ function LabelSlot({ it, kind, editable }: { it: Item; kind: "fba" | "dhl"; edit
       {editable && (
         <label className="label-up" title={has ? "Podmień PDF" : "Wgraj PDF"}>
           <Upload size={12} />
-          {has ? "podmień" : "wgraj PDF"}
+          {has ? "podmień" : "wgraj"}
           <input
             type="file"
             accept="application/pdf,.pdf"
@@ -453,14 +464,15 @@ function LabelSlot({ it, kind, editable }: { it: Item; kind: "fba" | "dhl"; edit
           className="label-rm"
           onClick={() => rm.mutate({ itemId: it.id, kind, who: name || null })}
           title="Usuń etykietę"
-          aria-label="Usuń etykietę"
+          aria-label={`Usuń etykietę ${kind.toUpperCase()}`}
         >
           <X size={11} />
         </button>
       )}
       {set.isPending && <Loader2 className="spin" size={13} />}
+      {has && <PrintedMark it={it} kind={kind} canPack={canPrint} />}
       {kind === "fba" && it.fbaId && (
-        <small className="prod-ean">
+        <small className="label-ref">
           {it.fbaId}
           {it.destinationCode ? ` · ${it.destinationCode}` : ""}
         </small>
@@ -555,38 +567,32 @@ function ItemRow({
             </div>
           )}
         </td>
-        <td className="num">
-          {editable ? (
-            <input
-              className="qty-input"
-              inputMode="numeric"
-              value={cartons ?? String(it.cartons || "")}
-              placeholder="0"
-              onChange={e => setCartons(e.target.value.replace(/\D/g, ""))}
-              onBlur={() => {
-                if (cartons !== null && Number(cartons || 0) !== it.cartons)
-                  upd.mutate({ id: it.id, cartons: Number(cartons || 0), who: name || null });
-                else setCartons(null);
-              }}
-              onKeyDown={e => {
-                if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-              }}
-              aria-label="Kartony"
-            />
-          ) : (
-            <b>{it.cartons}</b>
-          )}
-        </td>
-        <td className="num">
-          {fmt(it.totalQty)}
-          {it.perSmall > 1 && (
-            <small className="prod-ean units-note">
-              = <b>{fmt(it.units)} szt.</b> (po {it.perSmall} w małym kartonie)
-            </small>
-          )}
-          {editable ? (
-            <small className="prod-ean qpc-edit">
+        <td className="qty-cell">
+          <div className="qty-line">
+            {editable ? (
               <input
+                className="qty-input"
+                inputMode="numeric"
+                value={cartons ?? String(it.cartons || "")}
+                placeholder="0"
+                onChange={e => setCartons(e.target.value.replace(/\D/g, ""))}
+                onBlur={() => {
+                  if (cartons !== null && Number(cartons || 0) !== it.cartons)
+                    upd.mutate({ id: it.id, cartons: Number(cartons || 0), who: name || null });
+                  else setCartons(null);
+                }}
+                onKeyDown={e => {
+                  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                }}
+                aria-label="Kartony"
+              />
+            ) : (
+              <b>{it.cartons}</b>
+            )}
+            <span>kart. ×</span>
+            {editable ? (
+              <input
+                className="qty-input small"
                 inputMode="numeric"
                 value={qpcEdit ?? String(it.qtyPerCarton ?? "")}
                 placeholder="?"
@@ -604,25 +610,29 @@ function ItemRow({
                   if (e.key === "Enter") (e.target as HTMLInputElement).blur();
                 }}
                 aria-label="Sztuk w kartonie"
-              />{" "}
-              szt./karton
-            </small>
-          ) : (
-            <small className="prod-ean">
-              {it.qtyPerCarton ? (
-                `${it.qtyPerCarton} szt./karton`
-              ) : (
-                <span className="warn-txt">brak szt./karton</span>
+              />
+            ) : (
+              <b>{it.qtyPerCarton ?? "?"}</b>
+            )}
+            <span>szt.</span>
+          </div>
+          {it.qtyPerCarton ? (
+            <small className="qty-sum">
+              = <b>{fmt(it.totalQty)}</b> szt. na Amazon
+              {it.perSmall > 1 && (
+                <>
+                  {" "}
+                  · <b>{fmt(it.units)}</b> szt. produktu (po {it.perSmall} w małym kartonie)
+                </>
               )}
             </small>
+          ) : (
+            <small className="warn-txt">wpisz, ile sztuk mieści karton</small>
           )}
         </td>
-        <td>
-          <LabelSlot it={it} kind="fba" editable={editable} />
-        </td>
-        <td>
-          <LabelSlot it={it} kind="dhl" editable={editable} />
-          <PrintedMark it={it} canPack={canPack && !sent} />
+        <td className="labels-cell">
+          <LabelSlot it={it} kind="fba" editable={editable} canPrint={canPack && !sent} />
+          <LabelSlot it={it} kind="dhl" editable={editable} canPrint={canPack && !sent} />
         </td>
         <td className="mm-cell">
           <label
@@ -719,7 +729,7 @@ function ItemRow({
       </tr>
       {problem !== null && (
         <tr className="no-click ship-subrow">
-          <td colSpan={8}>
+          <td colSpan={6}>
             <div className="ship-inline">
               <span>Czego brakuje?</span>
               <input

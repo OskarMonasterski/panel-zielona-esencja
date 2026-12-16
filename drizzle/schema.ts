@@ -424,6 +424,8 @@ export const shipmentItems = sqliteTable("shipmentItems", {
   /** Etykiety (FBA/DHL) wydrukowane – kto i kiedy zaznaczył. */
   labelsPrintedAt: ts("labelsPrintedAt"),
   labelsPrintedBy: text("labelsPrintedBy"),
+  fbaPrintedAt: ts("fbaPrintedAt"),
+  fbaPrintedBy: text("fbaPrintedBy"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
 });
 
