@@ -9,6 +9,7 @@ export const CHANGELOG: ChangeEntry[] = [
       "Każdy dział ustawia swój Pulpit („Dostosuj pulpit”) – zmiany Magazynu nie ruszają Pulpitu Biura.",
       "Menedżer produktów tylko dla Biura i Zakupów.",
       "Zespół online: przy imieniu dział; wyłączone konta się nie pokazują.",
+      "Styl „Szkło”: w Wiadomościach wróciły kolory platform (Amazon, eBay, Allegro…).",
     ],
   },
   {
