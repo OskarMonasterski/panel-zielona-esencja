@@ -263,7 +263,7 @@ function SubiektImport({ raws, onClose }: { raws: Raw[]; onClose: () => void }) 
       </div>
       {preview.isPending && <div className="sc-muted"><Loader2 className="spin" size={16} /> Dopasowuję nazwy…</div>}
     </> : <>
-      <div className="seg" role="tablist">
+      <div className="seg" role="group">
         <button className={view === "match" ? "on" : ""} onClick={() => setView("match")}>Dopasowane ({groups!.match.length})</button>
         <button className={view === "check" ? "on" : ""} onClick={() => setView("check")}>Do sprawdzenia – podobne nazwy ({groups!.check.length})</button>
         <button className={view === "none" ? "on" : ""} onClick={() => setView("none")}>Nie ma w panelu ({groups!.none.length})</button>

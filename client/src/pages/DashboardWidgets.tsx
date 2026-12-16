@@ -43,7 +43,7 @@ export function ExtraWidget({ id, x }: { id: string; x: Extra | undefined }) {
     case "messages": { const m = x.messages;
       return <>
         <div className="w-msg-sum"><Link href="/wiadomosci?status=nowa" className={m.counts.nowa ? "hot" : ""}><b>{m.counts.nowa}</b><span>nowe</span></Link><Link href="/wiadomosci?status=w_toku"><b>{m.counts.w_toku}</b><span>w toku</span></Link><Link href="/wiadomosci?status=w_toku" className={m.counts.doWyslania ? "warn" : ""}><b>{m.counts.doWyslania}</b><span>do wysłania</span></Link></div>
-        {!m.latest.length ? <Empty>Brak otwartych rozmów</Empty> : <ul className="w-list">{m.latest.map(t => <li key={t.id}><span className={`msg-ch ch-${t.channel}`}>{t.channel === "amazon" ? "Amazon" : t.channel === "ebay" ? "eBay" : "Inne"}</span><Link href={`/wiadomosci/${t.id}`} className="sc-table-link plain">{t.buyerName || "Kupujący"}{t.unread && <i className="msg-dot" />}</Link><small>{t.subject || t.orderNumber || ""}</small></li>)}</ul>}
+        {!m.latest.length ? <Empty>Brak otwartych rozmów</Empty> : <ul className="w-list">{m.latest.map(t => <li key={t.id}><span className={`msg-ch ch-${t.channel}`}>{({ amazon: "Amazon", ebay: "eBay", allegro: "Allegro", inpost: "InPost", temu: "Temu", erli: "Erli" } as Record<string, string>)[t.channel] ?? "Inne"}</span><Link href={`/wiadomosci/${t.id}`} className="sc-table-link plain">{t.buyerName || "Kupujący"}{t.unread && <i className="msg-dot" />}</Link><small>{t.subject || t.orderNumber || ""}</small></li>)}</ul>}
       </>; }
     case "expiry": { const e = x.expiry;
       return !e.control.total ? <Empty><Link href="/terminy" className="sc-table-link plain">Nie ma jeszcze partii – dodaj w „Terminy ważności”</Link></Empty> : <>

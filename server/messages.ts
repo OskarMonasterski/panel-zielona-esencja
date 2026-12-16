@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, like, or, sql } from "drizzle-orm";
-import { MSG_CHANNELS, MSG_STATUSES, msgMessages, msgTemplates, msgThreads, type MsgThreadRow } from "../drizzle/schema";
+import { MSG_CHANNELS, MSG_MARKETS, MSG_STATUSES, msgMessages, msgTemplates, msgThreads, type MsgThreadRow } from "../drizzle/schema";
 import { protectedProcedure, router } from "./_core/trpc";
 import { getDb } from "./db";
 import { roleFrom, type Role } from "./products";
@@ -26,6 +26,7 @@ const txt = (max: number) => z.string().trim().max(max).nullable().optional();
 const body = z.string().trim().min(1, "Wpisz treść").max(8000);
 const channel = z.enum(MSG_CHANNELS);
 const status = z.enum(MSG_STATUSES);
+const market = z.enum(MSG_MARKETS);
 
 async function getThread(id: number) {
   const d = await db();
@@ -52,6 +53,23 @@ export async function messageCounts() {
   return { nowa: by.nowa ?? 0, w_toku: by.w_toku ?? 0, odpowiedziana: by.odpowiedziana ?? 0, zamknieta: by.zamknieta ?? 0, doWyslania: pending };
 }
 
+/** Pasek platform: na każdej platformie – ile rozmów otwartych (nowe + w toku) i ile nieprzeczytanych. */
+async function platformCounts(m: "DE" | "PL" | "all") {
+  const d = await db();
+  const rows = await d.select({ channel: msgThreads.channel, status: msgThreads.status, unread: msgThreads.unread, n: sql<number>`count(*)` }).from(msgThreads)
+    .where(m === "all" ? undefined : eq(msgThreads.marketplace, m)).groupBy(msgThreads.channel, msgThreads.status, msgThreads.unread);
+  const out: Record<string, { open: number; unread: number; total: number }> = {};
+  for (const ch of MSG_CHANNELS) out[ch] = { open: 0, unread: 0, total: 0 };
+  for (const r of rows) {
+    const o = out[r.channel] ?? (out[r.channel] = { open: 0, unread: 0, total: 0 });
+    const n = Number(r.n);
+    o.total += n;
+    if (r.status === "nowa" || r.status === "w_toku") o.open += n;
+    if (r.unread) o.unread += n;
+  }
+  return out;
+}
+
 const importItem = z.object({
   channel, marketplace: txt(20), externalId: z.string().trim().min(1).max(200),
   buyerName: txt(120), buyerId: txt(120), orderNumber: txt(60), subject: txt(300), product: txt(200),
@@ -59,12 +77,13 @@ const importItem = z.object({
 });
 
 export const messagesRouter = router({
-  list: protectedProcedure.input(z.object({ status: status.or(z.literal("all")).default("all"), channel: channel.or(z.literal("all")).default("all"), q: z.string().trim().max(100).default("") }).optional()).query(async ({ input }) => {
+  list: protectedProcedure.input(z.object({ status: status.or(z.literal("all")).default("all"), channel: channel.or(z.literal("all")).default("all"), market: market.or(z.literal("all")).default("all"), q: z.string().trim().max(100).default("") }).optional()).query(async ({ input }) => {
     const d = await db();
-    const f = input ?? { status: "all" as const, channel: "all" as const, q: "" };
+    const f = input ?? { status: "all" as const, channel: "all" as const, market: "all" as const, q: "" };
     const where = [];
     if (f.status !== "all") where.push(eq(msgThreads.status, f.status));
     if (f.channel !== "all") where.push(eq(msgThreads.channel, f.channel));
+    if (f.market !== "all") where.push(eq(msgThreads.marketplace, f.market));
     if (f.q) { const p = `%${f.q}%`; where.push(or(like(msgThreads.buyerName, p), like(msgThreads.orderNumber, p), like(msgThreads.subject, p), like(msgThreads.product, p))!); }
     const threads = await d.select().from(msgThreads).where(where.length ? and(...where) : undefined).orderBy(desc(msgThreads.lastMessageAt)).limit(300);
     const ids = threads.map(t => t.id);
@@ -75,6 +94,7 @@ export const messagesRouter = router({
     return {
       threads: threads.map(t => { const m = last.get(t.id); return { ...t, snippet: m ? m.body.slice(0, 140) : "", lastDirection: m?.direction ?? null, pending: pending.get(t.id) ?? 0 }; }),
       counts: await messageCounts(),
+      platforms: await platformCounts(f.market),
     };
   }),
 
@@ -92,7 +112,7 @@ export const messagesRouter = router({
   }),
 
   /** Ręcznie: nowa rozmowa z pierwszą wiadomością od kupującego (wklejoną z Amazona/eBaya). */
-  create: protectedProcedure.input(z.object({ channel, marketplace: txt(20), buyerName: txt(120), orderNumber: txt(60), subject: txt(300), product: txt(200), body, who: whoReq })).mutation(async ({ ctx, input }) => {
+  create: protectedProcedure.input(z.object({ channel, marketplace: market.nullable().optional(), buyerName: txt(120), orderNumber: txt(60), subject: txt(300), product: txt(200), body, who: whoReq })).mutation(async ({ ctx, input }) => {
     requireEditor(roleFrom(ctx.req));
     const d = await db();
     const [t] = await d.insert(msgThreads).values({ channel: input.channel, marketplace: input.marketplace || null, buyerName: input.buyerName || null, orderNumber: input.orderNumber || null, subject: input.subject || null, product: input.product || null, createdBy: input.who, status: "nowa", unread: false }).returning({ id: msgThreads.id });
@@ -159,7 +179,7 @@ export const messagesRouter = router({
     return { ok: true };
   }),
 
-  update: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: status.optional(), assignedTo: txt(80), buyerName: txt(120), orderNumber: txt(60), subject: txt(300), product: txt(200), channel: channel.optional() })).mutation(async ({ ctx, input }) => {
+  update: protectedProcedure.input(z.object({ id: z.number().int().positive(), marketplace: market.optional(), status: status.optional(), assignedTo: txt(80), buyerName: txt(120), orderNumber: txt(60), subject: txt(300), product: txt(200), channel: channel.optional() })).mutation(async ({ ctx, input }) => {
     requireEditor(roleFrom(ctx.req));
     await getThread(input.id);
     const d = await db();

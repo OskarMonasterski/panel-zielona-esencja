@@ -1,3 +1,4 @@
+import { ask } from "@/components/Confirm";
 import { useMemo, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
 import { Link, useLocation, useParams } from "wouter";
@@ -55,8 +56,8 @@ export default function ShipmentDetail() {
       <div className="sales-head-actions">
         <SignedAs />
         {sent ? canPack && <button className="sc-chip" onClick={() => undo.mutate({ id, who: name || null })}><Undo2 size={14} />Cofnij wyjazd</button>
-          : canPack && s.items.length > 0 && <button className="button primary small" onClick={() => { const who = requireName(); if (!who) return; if (notPacked && !window.confirm(`${notPacked} ${notPacked === 1 ? "produkt nie jest" : "produkty nie są"} oznaczone jako spakowane. Oznaczyć całą wysyłkę jako wyjechała?`)) return; shipped.mutate({ id, who }); }}><Truck size={14} />Wysyłka wyjechała</button>}
-        {isBiuro && <button className="sc-chip danger" onClick={() => { if (window.confirm(`Usunąć „${s.title}” razem z etykietami? Tego nie da się cofnąć.`)) remove.mutate({ id, who: name || null }); }}><Trash2 size={14} />Usuń</button>}
+          : canPack && s.items.length > 0 && <button className="button primary small" onClick={() => { const who = requireName(); if (!who) return; if (!notPacked) { shipped.mutate({ id, who }); return; } void ask(`${notPacked} ${notPacked === 1 ? "produkt nie jest" : "produkty nie są"} oznaczone jako spakowane. Oznaczyć całą wysyłkę jako wyjechała?`, { ok: "Tak, wyjechała" }).then(ok => { if (ok) shipped.mutate({ id, who }); }); }}><Truck size={14} />Wysyłka wyjechała</button>}
+        {isBiuro && <button className="sc-chip danger" onClick={() => { void ask(`Usunąć „${s.title}” razem z etykietami? Tego nie da się cofnąć.`, { danger: true, ok: "Usuń" }).then(ok => { if (ok) remove.mutate({ id, who: name || null }); }); }}><Trash2 size={14} />Usuń</button>}
       </div>
     </header>
 
@@ -75,7 +76,7 @@ export default function ShipmentDetail() {
 
     <section className="sc-widget sales-table-wrap">
       {s.items.length ? <div className="table-scroll"><table className="sales-table ship-table m-cards">
-        <thead><tr><th>Produkt</th><th className="num">Kartony</th><th className="num">Sztuk<small className="th-sub">na Amazon · produktu</small></th><th>Etykieta FBA</th><th>Etykieta DHL</th><th title="MM – przesunięcie magazynowe">MM</th><th>Spakowano</th><th /></tr></thead>
+        <thead><tr><th>Produkt</th><th className="num">Kartony</th><th className="num">Sztuk<small className="th-sub">na Amazon · produktu</small></th><th>Etykieta FBA</th><th>Etykieta DHL</th><th title="MM – przesunięcie magazynowe">MM</th><th>Spakowano</th><th><span className="sr-only">Zaznacz</span></th></tr></thead>
         <tbody>{s.items.map(it => <ItemRow key={it.id} it={it} sent={sent} isBiuro={isBiuro} canPack={canPack} />)}</tbody>
       </table></div> : <div className="sc-empty"><PackageCheck size={22} /><span>Wysyłka jest pusta.{isBiuro ? " Dodaj produkt w polu powyżej, a potem wgraj pod nim etykietę FBA i DHL." : ""}</span>{isBiuro && !sent && <button className="button primary small" onClick={() => setPool(true)}><PackageCheck size={14} />Dodaj z zamówień (FBA)</button>}</div>}
     </section>
@@ -142,7 +143,7 @@ function ItemRow({ it, sent, isBiuro, canPack }: { it: Item; sent: boolean; isBi
       </div> : <span className="small">{it.packedCartons}/{it.cartons}</span>}{it.packedBy && it.packedCartons > 0 && <small className="prod-ean">{it.packedBy}</small>}</td>
       <td className="ship-actions">{!sent && <>
         {canPack && !it.problemNote && <button className="link-btn danger" onClick={() => setProblem(problem === null ? "" : null)}>brak towaru</button>}
-        {editable && <button className="sc-icon-btn" title="Usuń z wysyłki" onClick={() => { if (window.confirm(`Usunąć ${it.product?.namePl ?? "produkt"} z wysyłki (razem z etykietami)?`)) remove.mutate({ id: it.id, who: name || null }); }}><Trash2 size={14} /></button>}
+        {editable && <button className="sc-icon-btn" title="Usuń z wysyłki" onClick={() => { void ask(`Usunąć ${it.product?.namePl ?? "produkt"} z wysyłki (razem z etykietami)?`, { danger: true, ok: "Usuń" }).then(ok => { if (ok) remove.mutate({ id: it.id, who: name || null }); }); }}><Trash2 size={14} /></button>}
       </>}</td>
     </tr>
     {problem !== null && <tr className="no-click ship-subrow"><td colSpan={8}><div className="ship-inline"><span>Czego brakuje?</span><input value={problem} onChange={e => setProblem(e.target.value)} placeholder="np. brakuje 3 kartonów, uszkodzone opakowania…" autoFocus /><button className="button primary small danger" disabled={problem.trim().length < 2 || report.isPending} onClick={() => { const who = requireName(); if (who) report.mutate({ itemId: it.id, note: problem.trim(), who }); }}><AlertOctagon size={13} />Zgłoś brak</button><button className="sc-chip" onClick={() => setProblem(null)}>Anuluj</button></div></td></tr>}
@@ -205,7 +206,7 @@ function PoolDialog({ shipmentId, existing, onClose }: { shipmentId: number; exi
     <header><h3><PackageCheck size={17} />Dodaj z zamówień – część FBA</h3><button className="sc-icon-btn" onClick={onClose} aria-label="Zamknij"><X size={16} /></button></header>
     <p className="sc-muted small">Produkty z ilością na FBA w zamówieniach wysłanych na produkcję: ile zamówiono, ile zrobiono i ile już jest w wysyłkach. Zaznacz, wpisz kartony i dodaj – etykiety wgrasz potem pod każdym produktem.</p>
     {q.isLoading ? <Skeleton /> : rows.length ? <div className="table-scroll pool-scroll"><table className="sales-table m-cards">
-      <thead><tr><th /><th>Produkt</th><th className="num">Na FBA</th><th className="num">Zrobione</th><th className="num">W wysyłkach</th><th className="num">Zostało</th><th>Kartony</th></tr></thead>
+      <thead><tr><th><span className="sr-only">Zaznacz</span></th><th>Produkt</th><th className="num">Na FBA</th><th className="num">Zrobione</th><th className="num">W wysyłkach</th><th className="num">Zostało</th><th>Kartony</th></tr></thead>
       <tbody>{rows.map(r => { const on = sel[r.productId] !== undefined; return <tr key={r.productId} className="no-click">
         <td className="sel-col"><input type="checkbox" checked={on} onChange={e => setSel(s => { const n = { ...s }; if (e.target.checked) n[r.productId] = String(r.suggestedCartons ?? ""); else delete n[r.productId]; return n; })} /></td>
         <td><b className="prod-name">{r.namePl}</b><small className="prod-ean">EAN {r.ean}{existing.includes(r.productId) ? " · już jest w tej wysyłce" : ""} · {r.orders.join(", ")}</small></td>

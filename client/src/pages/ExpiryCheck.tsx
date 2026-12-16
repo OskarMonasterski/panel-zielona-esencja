@@ -145,7 +145,7 @@ export default function ExpiryCheckPage() {
 
     <section className="sc-widget">
       {rows.length ? <div className="table-scroll"><table className="sales-table exp-table chk-table">
-        <thead><tr>{editable && <th />}<th>Termin</th><th>Produkt</th><th>Data ważności</th><th className="num">Ilość szt.</th><th>Uwagi</th><th>Wynik</th>{editable && <th />}</tr></thead>
+        <thead><tr>{editable && <th><span className="sr-only">Zaznacz</span></th>}<th>Termin</th><th>Produkt</th><th>Data ważności</th><th className="num">Ilość szt.</th><th>Uwagi</th><th>Wynik</th>{editable && <th><span className="sr-only">Zaznacz</span></th>}</tr></thead>
         <tbody ref={tableRef}>{rows.map((it, i) => <CheckRow key={it.id} it={it} editable={editable} selected={sel.has(it.id)} onToggle={() => toggle(it.id)} onNext={() => focusNext(rows[i + 1]?.id)} onChanged={inv} />)}</tbody>
       </table></div> : <div className="sc-empty"><ClipboardCheck size={20} /><span>{s.total === 0 ? "Ta kontrola nie ma pozycji – na liście terminów nie było partii. Dopisz partie z półki albo usuń kontrolę." : filter === "todo" ? (isOpen ? "Wszystko sprawdzone – możesz zakończyć kontrolę." : "Brak niesprawdzonych pozycji.") : "Brak pozycji dla tych filtrów."}</span>{filter === "todo" && editable && s.total > 0 && <button className="button primary small" onClick={() => setFinishOpen(true)}><Flag size={14} />Zakończ kontrolę</button>}</div>}
     </section>

@@ -63,7 +63,7 @@ export default function Expiry() {
       </button>)}
     </div>
 
-    <div className="seg pm-tabs" role="tablist">
+    <div className="seg pm-tabs" role="group">
       {canEdit && <button className={tab === "przyjecie" ? "on" : ""} onClick={() => setTab("przyjecie")}><ScanBarcode size={14} />Przyjęcie</button>}
       <button className={tab === "lista" ? "on" : ""} onClick={() => setTab("lista")}><ListChecks size={14} />Lista partii{list.data && <em className="exp-tab-count">{list.data.batches.length}</em>}</button>
       <button className={tab === "kontrole" ? "on" : ""} onClick={() => setTab("kontrole")}><ClipboardCheck size={14} />Kontrole{openCheck && <em className="exp-tab-count open">w toku {openCheck.summary.checked}/{openCheck.summary.total}</em>}</button>
@@ -207,7 +207,7 @@ function Control({ batches, canEdit, status, setStatus }: { batches: Batch[]; ca
     <section className="sc-widget">
       <p className="exp-note small exp-list-help">{canEdit ? <>Wszystkie partie z terminami. Poprawiasz na bieżąco: ilość (Enter), datę i uwagę – kliknięciem. „Zeszło” albo ilość 0 usuwa partię. Comiesięczne sprawdzenie całej listy robisz w zakładce <b>Kontrole</b>.</> : "Wszystkie partie z terminami, od najkrótszego."}</p>
       {rows.length ? <div className="table-scroll"><table className="sales-table exp-table">
-        <thead><tr><th>Termin</th><th>Produkt</th><th>Data ważności</th><th className="num">Ilość szt.</th><th>Uwagi</th><th>Ostatnia kontrola</th>{canEdit && <th />}</tr></thead>
+        <thead><tr><th>Termin</th><th>Produkt</th><th>Data ważności</th><th className="num">Ilość szt.</th><th>Uwagi</th><th>Ostatnia kontrola</th>{canEdit && <th><span className="sr-only">Zaznacz</span></th>}</tr></thead>
         <tbody ref={tableRef}>{rows.map((b, i) => <ControlRow key={b.id} b={b} canEdit={canEdit} onNext={() => focusQty(rows[i + 1]?.id)} />)}</tbody>
       </table></div> : <div className="sc-empty"><ClipboardCheck size={20} /><span>{batches.length ? "Brak partii dla tych filtrów." : "Nie ma jeszcze żadnych partii – dodaj je w „Przyjęcie” albo wczytaj z arkusza."}</span></div>}
     </section>

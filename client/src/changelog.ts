@@ -1,6 +1,14 @@
 /** „Co nowego” – lista zmian w panelu (najnowsze na górze). Uzupełniana przy każdym wgraniu. */
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
+  { date: "2026-12-16", title: "Czytelniej i wygodniej", items: [
+    "Menu w grupach: Sprzedaż, Produkcja i zakupy, Magazyn, Obsługa klienta – po kliknięciu lista z krótkim opisem każdej strony.",
+    "Pulpit: powitanie i pasek „Na dziś” – wszystko, co czeka na działanie, od najpilniejszego. Kafelki „Wysłać na FBA” i „Zamówić do magazynu” wyróżnione.",
+    "Wiadomości: pasek platform (Amazon, eBay, Allegro, InPost, Temu, Erli, Inne) z liczbą nieprzeczytanych i przełącznik rynku: Niemcy / Polska.",
+    "Sprzedaż (pełny widok) i Menedżer produktów: tabela mieści się w oknie – pasek przewijania w bok zawsze widoczny, strzałki w lewo/prawo, kategoria i produkt zostają przy lewej krawędzi.",
+    "Czytelność: mocniejszy kontrast szarych opisów, większe najmniejsze napisy, na telefonie można powiększać stronę palcami i przyciski są większe.",
+    "Potwierdzenia (np. usuwanie) w okienku panelu zamiast systemowego okna przeglądarki. „Rejestr zgłoszeń” nazywa się teraz „Reklamacje”.",
+  ] },
   { date: "2026-12-15", title: "Konta i logowanie (pod serwer)", items: [
     "Panel na serwerze: logowanie loginem i hasłem. Dział (Biuro, Magazyn, Produkcja, Zakupy) przypisany do konta i sprawdzany na serwerze – nie da się go podmienić w przeglądarce.",
     "Uprawnienia: pracownik (swój dział), kierownik (wgląd we wszystko, przełącza działy), administrator (do tego konta, hasła, kopie bazy).",

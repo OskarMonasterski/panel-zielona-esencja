@@ -1,3 +1,4 @@
+import { usePanelName } from "@/pages/orders/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
 import { Link } from "wouter";
@@ -171,9 +172,12 @@ function WidgetTile({ cfg, span, editing, scale, gridRef, onResize, onDragStart,
   </section>;
 }
 
+type ActionItem = { title: string; count: number; note: string; level: string; href: string };
+
 /* ---------- Pulpit ---------- */
 export default function Dashboard() {
   const { loading, isAuthenticated } = useAuth();
+  const [panelName] = usePanelName();
   const utils = trpc.useUtils();
   const salesQuery = trpc.sales.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 5 * 60_000, refetchOnWindowFocus: true });
   const claimsQuery = trpc.dashboard.summary.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 60_000 });
@@ -238,8 +242,24 @@ export default function Dashboard() {
       { title: "Nowe reklamacje", count: c.kpis.newClaims, note: "do obsłużenia", level: c.kpis.newClaims ? "medium" : "", href: "/reklamacje" },
       { title: "Reklamacje po terminie", count: c.kpis.lateClaims, note: "otwarte dłużej niż 7 dni", level: c.kpis.lateClaims ? "high" : "", href: "/reklamacje" },
     ] : [] },
-  ].filter(Boolean) as Array<{ title: string; items: Array<{ title: string; count: number; note: string; level: string; href: string }> }>;
+  ].filter(Boolean) as Array<{ title: string; items: ActionItem[] }>;
   const actionCount = actionGroups.flatMap(g => g.items).filter(i => i.count > 0).length;
+  const x = extraQuery.data;
+  const auto: ActionItem[] = x ? [
+          (() => { const zak = (() => { try { return localStorage.getItem("panelRole") === "zakupy"; } catch { return false; } })(); return zak
+            ? { title: "Brak surowca zgłoszony przez produkcję", count: x.problems.length, note: "surowców – sprawdź i ustaw dostępność", level: x.problems.length ? "high" : "", href: "/sprzedaz?tab=surowce&filtr=produkcja" }
+            : { title: "Braki zgłoszone przez produkcję", count: x.problems.length, note: "pozycji – zdecyduj, co dalej", level: x.problems.length ? "high" : "", href: "/zamowienia" }; })(),
+          { title: "Przypomnienia o produktach", count: x.reminders.filter(r => r.overdue).length, note: "na dziś lub zaległe", level: x.reminders.some(r => r.overdue) ? "medium" : "", href: "/produkty" },
+          { title: "Nowe wiadomości od kupujących", count: x.messages.counts.nowa, note: "rozmów – odpowiedz", level: "medium", href: "/wiadomosci" },
+          { title: "Odpowiedzi do wysłania", count: x.messages.counts.doWyslania, note: "gotowych – wyślij i oznacz", level: "medium", href: "/wiadomosci?status=w_toku" },
+          { title: "Towar po terminie ważności", count: x.expiry.summary.exp.batches, note: "partii – do decyzji", level: "high", href: "/terminy?status=exp" },
+          { title: "Termin ważności w 7 dni", count: x.expiry.summary.d7.batches, note: "partii", level: "medium", href: "/terminy?status=d7" },
+          { title: x.expiry.checks.open ? "Kontrola terminów w toku" : `Kontrola terminów za ${new Date(`${x.expiry.checks.month}-01T00:00:00`).toLocaleDateString("pl-PL", { month: "long" })}`, count: x.expiry.checks.open ? x.expiry.checks.open.total - x.expiry.checks.open.checked : x.expiry.checks.reminder ? 1 : 0, note: x.expiry.checks.open ? `do sprawdzenia z ${x.expiry.checks.open.total}` : "kontrola do zrobienia", level: x.expiry.checks.reminder ? "medium" : "", href: x.expiry.checks.open ? `/terminy/kontrola/${x.expiry.checks.open.id}` : "/terminy?tab=kontrole" },
+        ].filter(a => a.count > 0) : [];
+  // „Na dziś” – wszystko, co czeka na działanie, w jednym pasku na górze (najpierw pilne).
+  const today = [...actionGroups.flatMap(g => g.items), ...auto].filter(a => a.count > 0).sort((a, b) => (b.level === "high" ? 2 : b.level === "medium" ? 1 : 0) - (a.level === "high" ? 2 : a.level === "medium" ? 1 : 0));
+  const hello = (() => { const h = new Date().getHours(); return h < 5 ? "Dobry wieczór" : h < 18 ? "Dzień dobry" : "Dobry wieczór"; })();
+  const firstName = (panelName || "").split(/\s+/)[0];
 
   const kpiTile = (id: KpiId) => {
     switch (id) {
@@ -329,17 +349,7 @@ export default function Dashboard() {
             </Link></li>)}</ul>}
         </div>)}
         {layout.actions.todos && <div className="sc-action-group"><div className="sc-action-group-title">Moje zadania</div><TodoList compact /></div>}
-        {(() => { const x = extraQuery.data; const auto = x ? [
-          (() => { const zak = (() => { try { return localStorage.getItem("panelRole") === "zakupy"; } catch { return false; } })(); return zak
-            ? { title: "Brak surowca zgłoszony przez produkcję", count: x.problems.length, note: "surowców – sprawdź i ustaw dostępność", level: x.problems.length ? "high" : "", href: "/sprzedaz?tab=surowce&filtr=produkcja" }
-            : { title: "Braki zgłoszone przez produkcję", count: x.problems.length, note: "pozycji – zdecyduj, co dalej", level: x.problems.length ? "high" : "", href: "/zamowienia" }; })(),
-          { title: "Przypomnienia o produktach", count: x.reminders.filter(r => r.overdue).length, note: "na dziś lub zaległe", level: x.reminders.some(r => r.overdue) ? "medium" : "", href: "/produkty" },
-          { title: "Nowe wiadomości od kupujących", count: x.messages.counts.nowa, note: "rozmów – odpowiedz", level: "medium", href: "/wiadomosci" },
-          { title: "Odpowiedzi do wysłania", count: x.messages.counts.doWyslania, note: "gotowych – wyślij i oznacz", level: "medium", href: "/wiadomosci?status=w_toku" },
-          { title: "Towar po terminie ważności", count: x.expiry.summary.exp.batches, note: "partii – do decyzji", level: "high", href: "/terminy?status=exp" },
-          { title: "Termin ważności w 7 dni", count: x.expiry.summary.d7.batches, note: "partii", level: "medium", href: "/terminy?status=d7" },
-          { title: x.expiry.checks.open ? "Kontrola terminów w toku" : `Kontrola terminów za ${new Date(`${x.expiry.checks.month}-01T00:00:00`).toLocaleDateString("pl-PL", { month: "long" })}`, count: x.expiry.checks.open ? x.expiry.checks.open.total - x.expiry.checks.open.checked : x.expiry.checks.reminder ? 1 : 0, note: x.expiry.checks.open ? `do sprawdzenia z ${x.expiry.checks.open.total}` : "kontrola do zrobienia", level: x.expiry.checks.reminder ? "medium" : "", href: x.expiry.checks.open ? `/terminy/kontrola/${x.expiry.checks.open.id}` : "/terminy?tab=kontrole" },
-        ].filter(a => a.count > 0) : [];
+        {(() => {
           return auto.length ? <div className="sc-action-group"><div className="sc-action-group-title">Zamówienia i produkty</div><ul className="sc-action-list">{auto.map(a => <li key={a.title}><Link href={a.href} className="sc-action"><span className="sc-action-title">{a.title}{a.level === "high" && <em className="sc-level high">PILNE</em>}{a.level === "medium" && <em className="sc-level medium">ŚREDNIE</em>}</span><span className="sc-action-note"><b>{a.count}</b> {a.note}</span></Link></li>)}</ul></div> : null; })()}
         {!actionGroups.length && !layout.actions.todos && <div className="sc-muted small">Wszystkie sekcje są wyłączone – włącz je w trybie „Dostosuj”.</div>}
       </> : <button className="sc-actions-rail" onClick={() => update({ ...layout, actions: { ...layout.actions, open: true } })} aria-label="Rozwiń panel Do zrobienia"><ChevronRight size={16} /><span>Do zrobienia</span>{actionCount > 0 && <span className="sc-pill-count">{actionCount}</span>}</button>}
@@ -360,7 +370,16 @@ export default function Dashboard() {
 
       {editing && <div className="kpi-picker"><span>Kafelki:</span>{(Object.keys(KPIS) as KpiId[]).map(id => <button key={id} className={`kpi-chip ${layout.kpis.includes(id) ? "on" : ""}`} onClick={() => toggleKpi(id)}>{layout.kpis.includes(id) ? <Check size={12} /> : <Plus size={12} />}{KPIS[id]}</button>)}</div>}
       <HolidayGreeting />
-      <div className="kpi-top">{layout.kpis.length > 0 ? <p className="kpi-help" title={DELTA_HELP}>ⓘ Strzałki pod liczbami: sprzedaż z ostatnich 30 dni dziś w porównaniu z tą samą sumą sprzed tygodnia (▲ więcej, ▼ mniej).</p> : <span />}{!editing && <button className="sc-chip" onClick={() => setEditing(true)}><LayoutGrid size={14} />Dostosuj pulpit</button>}</div>
+      <header className="dash-head">
+        <div><h1>{hello}{firstName ? `, ${firstName}` : ""}</h1><p>{new Date().toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" })} · Pulpit</p></div>
+        {!editing && <button className="sc-chip" onClick={() => setEditing(true)}><LayoutGrid size={14} />Dostosuj pulpit</button>}
+      </header>
+      <section className={`today-strip ${today.length ? "" : "clear"}`} aria-label="Na dziś">
+        <div className="today-title"><b>Na dziś</b><small>{today.length ? `${today.length} ${today.length === 1 ? "sprawa czeka" : today.length < 5 ? "sprawy czekają" : "spraw czeka"}` : "wszystko zrobione"}</small></div>
+        {today.length ? <div className="today-list">{today.map(a => <Link key={a.title} href={a.href} className={`today-item lv-${a.level || "low"}`}><b>{a.count}</b><span>{a.title}<small>{a.note}</small></span></Link>)}</div>
+          : <span className="today-ok">Nic pilnego – dobra robota.</span>}
+      </section>
+      {layout.kpis.length > 0 && <p className="kpi-help" title={DELTA_HELP}>ⓘ Strzałki pod liczbami: sprzedaż z 30 dni dziś vs tydzień temu (▲ więcej, ▼ mniej).</p>}
       {layout.kpis.length > 0 && <section className="sc-kpi-strip" style={{ gridTemplateColumns: `repeat(${Math.min(layout.kpis.length, 7)}, minmax(0, 1fr))` }} aria-label="Najważniejsze liczby">{(layout.kpis as KpiId[]).map(kpiTile)}</section>}
 
       <div className="sc-toolbar">

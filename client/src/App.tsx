@@ -19,6 +19,7 @@ import Messages from "./pages/Messages";
 import { useEffect } from "react";
 import { useAuth } from "./_core/hooks/useAuth";
 import { ForcedPasswordChange, LoginPage } from "./components/Login";
+import { ConfirmHost } from "./components/Confirm";
 
 /** Na serwerze z kontami: bez logowania – ekran logowania; po haśle tymczasowym – zmiana hasła. */
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -74,6 +75,7 @@ function App() {
       >
         <TooltipProvider>
           <Toaster />
+          <ConfirmHost />
           <AuthGate><AppShell><Router /></AppShell></AuthGate>
         </TooltipProvider>
       </ThemeProvider>

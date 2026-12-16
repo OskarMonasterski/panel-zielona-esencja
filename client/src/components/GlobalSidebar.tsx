@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "wouter";
-import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Pin, PinOff, Plus, Search, ShieldAlert, Sun, X, ClipboardList, Truck, CalendarClock, MessagesSquare } from "lucide-react";
+import { Link, useLocation, useSearch } from "wouter";
+import { Check, ChartLine, ChevronDown, CloudCog, LayoutDashboard, Menu, Moon, Package, Pencil, Pin, PinOff, Plus, Search, ShieldAlert, Sun, X, ClipboardList, Truck, CalendarClock, CalendarCheck, MessagesSquare, Factory, Warehouse, Headset, Wheat } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
 import { HelpMenu } from "@/components/TopbarExtras";
@@ -13,43 +13,56 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 
-/** Moduły panelu. `soon` = moduł w przygotowaniu (pokazywany w menu jako „wkrótce”). */
-export const MODULES = [
-  { href: "/", label: "Pulpit", icon: LayoutDashboard },
-  { href: "/sprzedaz", label: "Sprzedaż FBA / FBM", icon: ChartLine },
-  { href: "/zamowienia", label: "Zamówienia", icon: ClipboardList },
-  { href: "/wysylki", label: "Wysyłki FBA", icon: Truck },
-  { href: "/terminy", label: "Terminy ważności", icon: CalendarClock },
-  { href: "/produkty", label: "Menedżer produktów", icon: Package },
-  { href: "/wiadomosci", label: "Wiadomości", icon: MessagesSquare },
-  { href: "/reklamacje", label: "Rejestr zgłoszeń", icon: ShieldAlert },
-] as const;
+/**
+ * Menu w grupach (jak działy w sklepie): Pulpit, Sprzedaż, Produkcja i zakupy, Magazyn, Obsługa klienta.
+ * Ta sama lista zasila górny pasek (rozwijane grupy) i boczne menu.
+ */
+type NavItem = { href: string; label: string; desc: string; icon: typeof LayoutDashboard; wip?: boolean; add?: boolean };
+type NavGroup = { id: string; label: string; icon: typeof LayoutDashboard; href?: string; items: NavItem[] };
+export const NAV: NavGroup[] = [
+  { id: "pulpit", label: "Pulpit", icon: LayoutDashboard, href: "/", items: [] },
+  { id: "sprzedaz", label: "Sprzedaż", icon: ChartLine, items: [
+    { href: "/sprzedaz", label: "Sprzedaż FBA / FBM", desc: "Wszystkie produkty: sprzedaż, stany, zapas na ile dni", icon: ChartLine },
+    { href: "/sprzedaz?decyzja=wyslac", label: "Do wysłania na FBA", desc: "Produkty, które trzeba dosłać do Amazona", icon: Truck },
+    { href: "/sprzedaz?decyzja=zamowic", label: "Do zamówienia do magazynu", desc: "Produkty FBM, których zaraz zabraknie", icon: Package },
+  ] },
+  { id: "produkcja", label: "Produkcja i zakupy", icon: Factory, items: [
+    { href: "/zamowienia", label: "Zamówienia", desc: "Zamówienia towaru do produkcji – etapy, braki, wykonanie", icon: ClipboardList },
+    { href: "/sprzedaz?tab=surowce", label: "Surowce i zakupy", desc: "Stany surowca i co zamówić", icon: Wheat },
+  ] },
+  { id: "magazyn", label: "Magazyn", icon: Warehouse, items: [
+    { href: "/wysylki", label: "Wysyłki FBA", desc: "Pakowanie, MM, wyjazd do Amazona", icon: Truck },
+    { href: "/terminy", label: "Terminy ważności", desc: "Przyjęcie partii, lista, raport", icon: CalendarClock },
+    { href: "/terminy?tab=kontrole", label: "Kontrole terminów", desc: "Comiesięczne sprawdzenie półek", icon: CalendarCheck },
+    { href: "/produkty", label: "Menedżer produktów", desc: "Karty produktów, EAN, kategorie", icon: Package },
+  ] },
+  { id: "klienci", label: "Obsługa klienta", icon: Headset, items: [
+    { href: "/wiadomosci", label: "Wiadomości", desc: "Amazon, eBay i inne platformy w jednym miejscu", icon: MessagesSquare },
+    { href: "/reklamacje", label: "Reklamacje", desc: "Rejestr zgłoszeń i zwrotów", icon: ShieldAlert, wip: true },
+    { href: "/reklamacje?nowe=1", label: "Dodaj reklamację", desc: "Nowe zgłoszenie od klienta", icon: Plus, add: true },
+  ] },
+];
+const pathOf = (href: string) => href.split(/[?#]/)[0];
 
-const SHORTCUTS = [
-  { id: "pulpit", href: "/", label: "Pulpit" },
-  { id: "sprzedaz", href: "/sprzedaz", label: "Sprzedaż FBA / FBM" },
-  { id: "zamowienia", href: "/zamowienia", label: "Zamówienia" },
-  { id: "wysylki", href: "/wysylki", label: "Wysyłki FBA" },
-  { id: "terminy", href: "/terminy", label: "Terminy ważności" },
-  { id: "produkty", href: "/produkty", label: "Menedżer produktów" },
-  { id: "wiadomosci", href: "/wiadomosci", label: "Wiadomości" },
-  { id: "reklamacje", href: "/reklamacje", label: "Rejestr zgłoszeń" },
-  { id: "nowa", href: "/reklamacje?nowe=1", label: "Dodaj reklamację" },
-] as const;
-const DEFAULT_SHORTCUTS = SHORTCUTS.map(s => s.id) as string[];
-
-/** Zapamiętane skróty; nowe skróty (dodane w aktualizacjach) pojawiają się automatycznie. */
-function loadShortcuts(): string[] {
-  try {
-    const raw = localStorage.getItem("shortcuts");
-    const known: string[] = JSON.parse(localStorage.getItem("shortcutsKnown") ?? "null") ?? ["pulpit", "reklamacje", "nowa"];
-    const parsed = raw ? JSON.parse(raw) : null;
-    const selected: string[] = Array.isArray(parsed) ? parsed : DEFAULT_SHORTCUTS;
-    const added = DEFAULT_SHORTCUTS.filter(id => !known.includes(id));
-    return DEFAULT_SHORTCUTS.filter(id => selected.includes(id) || added.includes(id));
-  } catch {
-    return DEFAULT_SHORTCUTS;
-  }
+/** Jedna grupa na górnym pasku: klik (albo najechanie myszką) rozwija listę z opisami. */
+function NavGroupButton({ g, active, isItemActive }: { g: NavGroup; active: boolean; isItemActive: (h: string) => boolean }) {
+  const [open, setOpen] = useState(false);
+  const timer = useRef<number | null>(null);
+  const [location] = useLocation();
+  useEffect(() => { setOpen(false); }, [location]);
+  useEffect(() => { if (!open) return; const h = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [open]);
+  if (g.href) return <Link href={g.href} className={`shortcut nav-group ${active ? "active" : ""}`}>{g.label}</Link>;
+  const hover = (v: boolean) => { if (!window.matchMedia("(hover: hover)").matches) return; if (timer.current) window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setOpen(v), v ? 120 : 220); };
+  const Icon = g.icon;
+  return <div className="nav-group-wrap" onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
+    <button className={`shortcut nav-group ${active ? "active" : ""} ${open ? "open" : ""}`} onClick={() => setOpen(v => !v)} aria-expanded={open} aria-haspopup="true">{g.label}{g.items.some(i => i.wip) && <em className="wip-dot" title="Część w budowie" />}<ChevronDown size={13} className="nav-chev" /></button>
+    {open && <div className="nav-drop" role="menu">
+      <div className="nav-drop-head"><Icon size={15} />{g.label}</div>
+      {g.items.map(it => { const I = it.icon; return <Link key={it.href} href={it.href} role="menuitem" className={`nav-item ${isItemActive(it.href) ? "on" : ""} ${it.add ? "add" : ""}`}>
+        <span className="nav-item-ic"><I size={16} /></span><span className="nav-item-tx"><b>{it.label}{it.wip && <em className="wip-tag">w budowie</em>}</b><small>{it.desc}</small></span>
+      </Link>; })}
+    </div>}
+  </div>;
 }
 
 function GlobalSearch() {
@@ -137,9 +150,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { loading, isAuthenticated, user, mode } = useAuth();
   const [location] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [editShortcuts, setEditShortcuts] = useState(false);
-  const [shortcuts, setShortcuts] = useState<string[]>(loadShortcuts);
-  const editRef = useRef<HTMLDivElement>(null);
   const presenceQuery = trpc.team.presence.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: 30_000, refetchOnWindowFocus: true });
   const configQuery = trpc.sheets.getConfig.useQuery(undefined, { enabled: isAuthenticated });
   const heartbeat = trpc.team.heartbeat.useMutation();
@@ -151,12 +161,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(timer);
   }, [isAuthenticated]);
   useEffect(() => { setMenuOpen(false); }, [location]);
-  useEffect(() => { try { localStorage.setItem("shortcuts", JSON.stringify(shortcuts)); localStorage.setItem("shortcutsKnown", JSON.stringify(DEFAULT_SHORTCUTS)); } catch { /* brak dostępu do pamięci */ } }, [shortcuts]);
   if (loading || !isAuthenticated) return <>{children}</>;
 
   const online = (presenceQuery.data ?? []).filter(m => m.active);
   const sheetsReady = !!configQuery.data;
-  const isActive = (href: string) => href === "/" ? location === "/" : location.startsWith(href.split(/[?#]/)[0]);
+  const search = useSearch();
+  const isActive = (href: string) => href === "/" ? location === "/" : location.startsWith(pathOf(href));
+  // Pozycja z parametrem (np. ?tab=kontrole) jest aktywna tylko przy tym parametrze; bez parametru – gdy nie pasuje inna.
+  const isItemActive = (href: string) => {
+    const [p, q] = href.split("?");
+    if (!(p === "/" ? location === "/" : location === p || location.startsWith(p + "/"))) return false;
+    const cur = new URLSearchParams(search);
+    if (q) { const want = new URLSearchParams(q); return Array.from(want.entries()).every(([k, v]) => cur.get(k) === v); }
+    const siblings = NAV.flatMap(g => g.items).filter(it => it.href.startsWith(p + "?"));
+    return !siblings.some(it => { const want = new URLSearchParams(it.href.split("?")[1]); return Array.from(want.entries()).every(([k, v]) => cur.get(k) === v); });
+  };
   const initial = (user?.name || "Z").slice(0, 1).toUpperCase();
 
   return <div className={`app-shell ${barsHidden ? "bars-hidden" : ""} ${!autoHide ? "bars-pinned" : ""}`}>
@@ -180,30 +199,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
     </header>
 
-    <nav className="shortcut-bar" aria-label="Skróty">
+    <nav className="shortcut-bar" aria-label="Menu główne">
       <HolidayLights />
-      {SHORTCUTS.filter(s => shortcuts.includes(s.id)).map(s => <Link key={s.id} href={s.href} className={`shortcut ${isActive(s.href) && !s.href.includes("?") ? "active" : ""}`}>{s.id === "nowa" && <Plus size={13} />}{s.label}{s.href.startsWith("/reklamacje") && s.id === "reklamacje" && <em className="wip-tag">w budowie</em>}</Link>)}
+      {NAV.map(g => <NavGroupButton key={g.id} g={g} active={g.href ? isActive(g.href) : g.items.some(it => isItemActive(it.href))} isItemActive={isItemActive} />)}
       <span className="shortcut-spacer" />
       <button className={`shortcut-pin ${autoHide ? "" : "on"}`} onClick={() => { const v = !autoHide; setAutoHide(v); try { localStorage.setItem("barsAutoHide", v ? "1" : "0"); } catch { /* */ } }} aria-label={autoHide ? "Przypnij górny pasek" : "Chowaj górny pasek przy przewijaniu"} title={autoHide ? "Pasek chowa się przy przewijaniu w dół – kliknij, aby przypiąć" : "Pasek przypięty – kliknij, aby chował się przy przewijaniu"}>{autoHide ? <PinOff size={14} /> : <Pin size={14} />}<span>{autoHide ? "Przypnij pasek" : "Pasek przypięty"}</span></button>
-      <div className="shortcut-edit" ref={editRef}>
-        <button className="shortcut-edit-btn" onClick={() => setEditShortcuts(v => !v)} aria-label="Edytuj skróty" title="Edytuj skróty"><Pencil size={13} /></button>
-        {editShortcuts && <div className="shortcut-edit-menu">
-          <strong>Skróty na pasku</strong>
-          {SHORTCUTS.map(s => <label key={s.id}><input type="checkbox" checked={shortcuts.includes(s.id)} onChange={e => setShortcuts(cur => e.target.checked ? [...cur, s.id] : cur.filter(id => id !== s.id))} /><span>{s.label}</span>{shortcuts.includes(s.id) && <Check size={13} />}</label>)}
-          <button className="text-action" onClick={() => setEditShortcuts(false)}>Gotowe</button>
-        </div>}
-      </div>
     </nav>
 
     {menuOpen && <div className="menu-overlay" onClick={() => setMenuOpen(false)} />}
     <aside className={`menu-drawer ${menuOpen ? "open" : ""}`} aria-hidden={!menuOpen}>
       <div className="menu-drawer-head"><span className="topbar-brand"><span className="brand-leaf">●</span><span>Zielona <strong>Esencja</strong></span></span><button className="topbar-icon" onClick={() => setMenuOpen(false)} aria-label="Zamknij menu"><X size={18} /></button></div>
-      <div className="menu-section">MODUŁY</div>
-      <nav className="menu-list">{MODULES.map(m => {
-        const Icon = m.icon;
-        return "soon" in m && m.soon
-          ? <span key={m.href} className="menu-item soon"><Icon size={18} /><span>{m.label}</span><em>wkrótce</em></span>
-          : <Link key={m.href} href={m.href} className={`menu-item ${isActive(m.href) ? "active" : ""}`}><Icon size={18} /><span>{m.label}</span>{m.href === "/reklamacje" && <em className="wip-tag">w budowie</em>}</Link>;
+      <nav className="menu-list">{NAV.map(g => {
+        const GI = g.icon;
+        if (g.href) return <Link key={g.id} href={g.href} className={`menu-item ${isActive(g.href) ? "active" : ""}`}><GI size={18} /><span>{g.label}</span></Link>;
+        return <div key={g.id} className="menu-group"><div className="menu-section">{g.label.toUpperCase()}</div>
+          {g.items.map(it => { const I = it.icon; return <Link key={it.href} href={it.href} className={`menu-item ${isItemActive(it.href) ? "active" : ""}`}><I size={18} /><span>{it.label}</span>{it.wip && <em className="wip-tag">w budowie</em>}</Link>; })}
+        </div>;
       })}</nav>
       <div className="menu-section">ZESPÓŁ ONLINE · {online.length}</div>
       <div className="menu-team">{online.length ? online.map(m => <div key={m.id}><span className="presence-dot active" />{m.name || "Bez nazwy"}</div>) : <span>Nikt nie jest teraz zalogowany.</span>}</div>
@@ -215,6 +226,5 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <span>© {new Date().getFullYear()} Zielona Esencja</span><span className="dot">·</span><span>Panel stworzony przez <b>Oskara Monasterskiego</b></span><span className="dot">·</span><span>Wszelkie prawa zastrzeżone – kopiowanie bez zgody zabronione</span>
       <span className="sig" aria-hidden="true">{"\u200bZE-panel/OM\u200b"}</span>
     </footer>
-    <div className="app-watermark" aria-hidden="true">Zielona Esencja</div>
   </div>;
 }

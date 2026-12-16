@@ -1,3 +1,4 @@
+import { WideTable } from "@/components/WideTable";
 import { useEffect, useMemo, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
 import { useSearch } from "wouter";
@@ -130,7 +131,7 @@ function ProductCard({ id, raws, reasons, statuses, onClose }: { id: number; raw
         </header>
         <OrderBlock p={p} editable={false} reasons={reasons} />
         {p.issues.length > 0 && <div className="pc-issues"><AlertCircle size={14} />Do uzupełnienia: {p.issues.map(i => ISSUE[i]).join(", ")}</div>}
-        <div className="seg pc-tabs" role="tablist">{([["dane", "Dane"], ["sprzedaz", "Sprzedaż"], ["historia", "Historia zmian"]] as const).map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
+        <div className="seg pc-tabs" role="group">{([["dane", "Dane"], ["sprzedaz", "Sprzedaż"], ["historia", "Historia zmian"]] as const).map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>
 
         {tab === "dane" && (draft ? <>
           <ProductForm draft={draft} setDraft={setDraft} raws={raws} disabled={update.isPending} isNew={false} />
@@ -246,7 +247,7 @@ export default function Products() {
       </div>
     </header>
 
-    <div className="seg pm-tabs" role="tablist"><button className={tab === "produkty" ? "on" : ""} onClick={() => setTab("produkty")}><Package size={14} />Produkty</button><button className={tab === "surowce" ? "on" : ""} onClick={() => setTab("surowce")}><FlaskConical size={14} />Surowce</button></div>
+    <div className="seg pm-tabs" role="group"><button className={tab === "produkty" ? "on" : ""} onClick={() => setTab("produkty")}><Package size={14} />Produkty</button><button className={tab === "surowce" ? "on" : ""} onClick={() => setTab("surowce")}><FlaskConical size={14} />Surowce</button></div>
 
     {tab === "produkty" ? <>
       <div className="sales-filters">
@@ -260,7 +261,7 @@ export default function Products() {
         </select>
       </div>
       <section className="sc-widget sales-table-wrap">
-        {listQuery.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table pm-table m-cards">
+        {listQuery.isLoading ? <Skeleton /> : <WideTable label="Produkty"><table className="sales-table pm-table m-cards">
           <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt · nazwa DE · EAN")}<th>Kanały sprzedaży</th><th className="num">Waga 1 szt.</th><th className="num">Szt. w kartonie</th><th className="num">Kartonów na palecie</th><th>Surowiec</th>{th("sales", "Sprzedaż 30 dni (szt.)", "num")}{th("trend", "Trend 6 mies. · zmiana m/m")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.id} className={p.orderBlocked ? "blocked" : ""} onClick={() => setOpenId(p.id)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setOpenId(p.id); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
@@ -280,7 +281,7 @@ export default function Products() {
             <td className="num strong">{p.salesFba30 == null ? <span className="muted">—</span> : fmt(p.salesFba30 + (p.salesFbm30 ?? 0))}</td>
             <td><Spark values={p.spark} months={months} /></td>
           </tr>)}</tbody>
-        </table>{!filtered.length && <div className="sc-empty">Brak produktów dla wybranych filtrów.</div>}</div>}
+        </table>{!filtered.length && <div className="sc-empty">Brak produktów dla wybranych filtrów.</div>}</WideTable>}
       </section>
     </> : <RawConfigTab raws={raws} products={all} statuses={statuses} />}
 

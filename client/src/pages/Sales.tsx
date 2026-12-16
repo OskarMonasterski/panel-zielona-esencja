@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
 import { useSearch } from "wouter";
+import { WideTable } from "@/components/WideTable";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
@@ -229,7 +230,7 @@ export default function Sales() {
       </div>
     </header>
 
-    <div className="seg pm-tabs" role="tablist"><button className={tab === "produkty" ? "on" : ""} onClick={() => setTab("produkty")}><Package size={14} />Produkty</button><button className={tab === "surowce" ? "on" : ""} onClick={() => setTab("surowce")}><FlaskConical size={14} />Surowce i zakupy</button></div>
+    <div className="seg pm-tabs" role="group"><button className={tab === "produkty" ? "on" : ""} onClick={() => setTab("produkty")}><Package size={14} />Produkty</button><button className={tab === "surowce" ? "on" : ""} onClick={() => setTab("surowce")}><FlaskConical size={14} />Surowce i zakupy</button></div>
 
     {tab === "surowce" ? <RawMaterialsTab key={rawInit.key} raws={panelQuery.data?.rawMaterials ?? []} products={panelQuery.data?.products ?? []} statuses={statuses} initialQ={rawInit.q} initialFilter={rawInit.filter} /> : <>
     <div className="sales-filters">
@@ -246,7 +247,7 @@ export default function Sales() {
     <section className="sc-widget sales-table-wrap">
       {productsQuery.isLoading ? <Skeleton />
         : empty ? <div className="sales-empty"><strong>Brak danych sprzedaży</strong><p>Kliknij „Pobierz z arkusza”. Potrzebny jest klucz konta serwisowego Google z dostępem do arkusza „Braki”.</p>{st?.lastError && <p className="sales-error">Ostatni błąd: {st.lastError}</p>}<button className="button primary" onClick={() => sync.mutate()} disabled={sync.isPending}><RefreshCw size={15} className={sync.isPending ? "spin" : ""} />{sync.isPending ? "Pobieranie…" : "Pobierz z arkusza"}</button></div>
-        : <div className="table-scroll sticky-head"><table className={`sales-table m-cards ${compact ? "compact" : ""}`}>
+        : <WideTable label="Produkty – sprzedaż i stany"><table className={`sales-table m-cards ${compact ? "compact" : "full-view"}`}>
           <thead><tr><th title="Kategoria sprzedaży: A – najważniejsze … D – najmniejsza sprzedaż">Kategoria</th>{th("namePl", "Produkt", "", "nazwa DE · EAN")}{th("salesFba30", "Sprzedaż FBA", "num", "30 dni, szt.")}{th("salesFbm30", "Sprzedaż FBM", "num", "30 dni, szt.")}{th("salesTotal30", "Sprzedaż razem", "num", "30 dni, szt.")}{th("delta7", "Zmiana sprzedaży", "num", "od tygodnia")}{th("share", "Udział w sprzedaży", "num", "całej firmy")}{th("availFba", "Stan FBA", "num", "dostępne · w drodze")}{th("stockFbm", "Stan magazyn", "num", "nasz magazyn")}{th("coverageFbaWithInbound", "Zapas na FBA", "num", "na ile dni")}{th("coverageFbm", "Zapas w magazynie", "num", "na ile dni")}{th("fbaToShip", "Wysłać na FBA", "num", "szt.")}{th("fbmToOrder", "Zamówić do magazynu", "num", "szt.")}</tr></thead>
           <tbody>{filtered.map(p => <tr key={p.ean} onClick={() => setSelected(p)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setSelected(p); }}>
             <td className="cats"><CatPair fba={p.catFba} fbm={p.catFbm} /></td>
@@ -268,7 +269,7 @@ export default function Sales() {
             <td className="num">{p.fbaDecision === "Wysłać" ? <span className="decision act">{fmt(p.fbaToShip)}</span> : <span className="decision ok">Nie trzeba</span>}</td>
             <td className="num">{p.fbmDecision === "Zamówić" ? <span className="decision act">{fmt(p.fbmToOrder)}</span> : <span className="decision ok">Nie trzeba</span>}</td>
           </tr>)}</tbody>
-        </table></div>}
+        </table></WideTable>}
     </section>
     </>}
     {selected && <ProductDrawer product={selected} onClose={() => setSelected(null)} pp={panelByEan.get(selected.ean) ?? null} raw={(() => { const pp = panelByEan.get(selected.ean); return pp?.rawMaterialId ? rawById.get(pp.rawMaterialId) ?? null : null; })()} statuses={statuses} reasons={reasons} />}

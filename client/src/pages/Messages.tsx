@@ -1,3 +1,4 @@
+import { ask } from "@/components/Confirm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { toast } from "sonner";
@@ -12,9 +13,22 @@ import { AlertTriangle, ArrowLeft, Check, Copy, FileText, Inbox, Mail, MailOpen,
 type Out = inferRouterOutputs<AppRouter>["messages"];
 type Thread = Out["list"]["threads"][number];
 type Status = "nowa" | "w_toku" | "odpowiedziana" | "zamknieta";
-type Channel = "amazon" | "ebay" | "inne";
+type Channel = "amazon" | "ebay" | "allegro" | "inpost" | "temu" | "erli" | "inne";
+type Market = "DE" | "PL";
 
-export const CHANNEL: Record<Channel, string> = { amazon: "Amazon", ebay: "eBay", inne: "Inne" };
+/** Platformy na pasku u góry – w kolorach, z którymi się kojarzą (bez logotypów). */
+export const PLATFORMS: Array<{ id: Channel; label: string; hint: string }> = [
+  { id: "amazon", label: "Amazon", hint: "Seller Central" },
+  { id: "ebay", label: "eBay", hint: "wiadomości kupujących" },
+  { id: "allegro", label: "Allegro", hint: "dyskusje i wiadomości" },
+  { id: "inpost", label: "InPost", hint: "przesyłki i zgłoszenia" },
+  { id: "temu", label: "Temu", hint: "wiadomości kupujących" },
+  { id: "erli", label: "Erli", hint: "wiadomości kupujących" },
+  { id: "inne", label: "Inne", hint: "e-mail, telefon…" },
+];
+export const CHANNEL = Object.fromEntries(PLATFORMS.map(p => [p.id, p.label])) as Record<Channel, string>;
+const MARKET_LABEL: Record<Market, string> = { DE: "Niemcy", PL: "Polska" };
+const CHANNEL_OPTIONS = () => PLATFORMS.map(p => <option key={p.id} value={p.id}>{p.label}</option>);
 const STATUS: Record<Status, string> = { nowa: "Nowa", w_toku: "W toku", odpowiedziana: "Odpowiedziana", zamknieta: "Zamknięta" };
 const STATUS_ORDER: Status[] = ["nowa", "w_toku", "odpowiedziana", "zamknieta"];
 
@@ -46,27 +60,38 @@ export default function Messages() {
   const editor = can(["biuro"]);
   const sp = new URLSearchParams(search);
   const [status, setStatus] = useState<Status | "all">((sp.get("status") as Status) || "all");
-  const [channel, setChannel] = useState<Channel | "all">("all");
+  const [channel, setChannel] = useState<Channel | "all">((sp.get("kanal") as Channel) || "all");
+  const [market, setMarketState] = useState<Market | "all">(() => { try { const v = localStorage.getItem("msgMarket"); return v === "DE" || v === "PL" ? v : "all"; } catch { return "all"; } });
+  const setMarket = (m: Market | "all") => { setMarketState(m); try { localStorage.setItem("msgMarket", m); } catch { /* */ } };
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
   const [templates, setTemplates] = useState(false);
   const selected = params.id ? Number(params.id) : null;
 
-  const list = trpc.messages.list.useQuery({ status, channel, q: q.trim() }, { refetchInterval: 60_000 });
+  const list = trpc.messages.list.useQuery({ status, channel, market, q: q.trim() }, { refetchInterval: 60_000 });
+  const platforms = list.data?.platforms;
   const threads = list.data?.threads ?? [];
   const counts = list.data?.counts;
 
   return <main className={`sales-page msg-page ${selected ? "has-thread" : ""}`}>
     <header className="sales-head">
-      <div><h1>Wiadomości</h1><p>Rozmowy z kupującymi z Amazona i eBaya w jednym miejscu · odpowiada Biuro, pozostali mają podgląd</p></div>
+      <div><h1>Wiadomości</h1><p>Rozmowy z kupującymi ze wszystkich platform w jednym miejscu · odpowiada Biuro, pozostali mają podgląd</p></div>
       <div className="sales-head-actions">
+        <div className="seg msg-market" role="group" aria-label="Rynek">{(["all", "DE", "PL"] as const).map(m => <button key={m} className={market === m ? "on" : ""} aria-pressed={market === m} onClick={() => setMarket(m)}>{m === "all" ? "Oba rynki" : <><span className="mk-code">{m}</span>{MARKET_LABEL[m]}</>}</button>)}</div>
         <SignedAs />
         {editor && <button className="sc-chip" onClick={() => setTemplates(true)}><FileText size={14} />Szablony</button>}
         {editor && <button className="button primary small" onClick={() => setAdding(true)}><MessageSquarePlus size={14} />Dodaj wiadomość</button>}
       </div>
     </header>
 
-    <div className="msg-connect"><Plug size={15} /><span><b>Połączenie z Amazonem i eBayem – w przygotowaniu.</b> Na razie: wiadomość od kupującego wklejasz przez „Dodaj wiadomość”, odpowiedź piszesz tutaj, kopiujesz do Seller Central albo eBaya i klikasz „Oznacz jako wysłaną”. Po podłączeniu wiadomości będą się pojawiać same.</span></div>
+    <nav className="msg-platforms" aria-label="Platformy">
+      <button className={`msg-pf pf-all ${channel === "all" ? "on" : ""}`} aria-pressed={channel === "all"} onClick={() => setChannel("all")}><b>Wszystkie</b><small>{counts ? `${counts.nowa + counts.w_toku} otwartych` : "…"}</small></button>
+      {PLATFORMS.map(p => { const c = platforms?.[p.id]; return <button key={p.id} className={`msg-pf pf-${p.id} ${channel === p.id ? "on" : ""}`} aria-pressed={channel === p.id} onClick={() => setChannel(channel === p.id ? "all" : p.id)} title={p.hint}>
+        <b>{p.label}</b><small>{c?.open ? `${c.open} otwartych` : c?.total ? "wszystko obsłużone" : "brak rozmów"}</small>{c?.unread ? <em className="msg-pf-badge" aria-label={`${c.unread} nieprzeczytanych`}>{c.unread}</em> : null}
+      </button>; })}
+    </nav>
+
+    <div className="msg-connect"><Plug size={15} /><span><b>Połączenia z platformami – w przygotowaniu</b> (na serwerze podepniemy Amazona, eBaya i kolejne). Na razie: wiadomość od kupującego wklejasz przez „Dodaj wiadomość”, odpowiedź piszesz tutaj, kopiujesz na platformę i klikasz „Oznacz jako wysłaną”.</span></div>
 
     <div className="msg-layout">
       <aside className="msg-list-col">
@@ -77,7 +102,6 @@ export default function Messages() {
           </div>
           <div className="msg-filter-row">
             <div className="sales-search"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Szukaj: kupujący, zamówienie, temat…" />{q && <button className="sc-icon-btn" onClick={() => setQ("")} aria-label="Wyczyść"><X size={12} /></button>}</div>
-            <select value={channel} onChange={e => setChannel(e.target.value as Channel | "all")} aria-label="Kanał"><option value="all">Wszystkie kanały</option><option value="amazon">Amazon</option><option value="ebay">eBay</option><option value="inne">Inne</option></select>
           </div>
         </div>
         {list.isLoading ? <Skeleton /> : !threads.length ? <div className="sc-empty msg-empty"><Inbox size={22} /><span>{status === "all" && channel === "all" && !q ? "Nie ma jeszcze wiadomości." : "Brak rozmów dla wybranego filtra."}</span>{editor && status === "all" && !q && <button className="sc-chip" onClick={() => setAdding(true)}><Plus size={13} />Dodaj pierwszą</button>}</div>
@@ -89,14 +113,14 @@ export default function Messages() {
       </section>
     </div>
 
-    {adding && <AddDialog onClose={() => setAdding(false)} onCreated={id => { setAdding(false); navigate(`/wiadomosci/${id}`); }} />}
+    {adding && <AddDialog defaults={{ channel: channel === "all" ? "amazon" : channel, market: market === "all" ? "DE" : market }} onClose={() => setAdding(false)} onCreated={id => { setAdding(false); navigate(`/wiadomosci/${id}`); }} />}
     {templates && <TemplatesDialog onClose={() => setTemplates(false)} />}
   </main>;
 }
 
 function ThreadRow({ t, active, onOpen }: { t: Thread; active: boolean; onOpen: () => void }) {
   return <li><button className={`msg-row ${active ? "active" : ""} ${t.unread ? "unread" : ""}`} onClick={onOpen}>
-    <div className="msg-row-top"><ChannelChip channel={t.channel} /><b>{t.buyerName || "Kupujący"}</b>{t.unread && <i className="msg-dot" title="Nieprzeczytana" />}<time>{when(t.lastMessageAt)}</time></div>
+    <div className="msg-row-top"><ChannelChip channel={t.channel} />{t.marketplace && <span className="mk-code small">{t.marketplace}</span>}<b>{t.buyerName || "Kupujący"}</b>{t.unread && <i className="msg-dot" title="Nieprzeczytana" />}<time>{when(t.lastMessageAt)}</time></div>
     <div className="msg-row-sub">{t.subject || (t.orderNumber ? `Zamówienie ${t.orderNumber}` : "Bez tematu")}</div>
     <div className="msg-row-snip">{t.lastDirection === "out" && <span className="msg-you">Ty: </span>}{t.snippet}</div>
     <div className="msg-row-tags"><span className={`msg-st st-${t.status}`}>{STATUS[t.status as Status]}</span>{t.pending > 0 && <span className="msg-pending"><Send size={10} />do wysłania</span>}{t.assignedTo && <small>{t.assignedTo}</small>}</div>
@@ -137,10 +161,10 @@ function ThreadView({ id, editor, onBack }: { id: number; editor: boolean; onBac
         {editor ? <select className={`msg-st-select st-${t.status}`} value={t.status} onChange={e => update.mutate({ id: t.id, status: e.target.value as Status })} aria-label="Status rozmowy">{STATUS_ORDER.map(s => <option key={s} value={s}>{STATUS[s]}</option>)}</select> : <span className={`msg-st st-${t.status}`}>{STATUS[t.status as Status]}</span>}
         <button className="sc-icon-btn" title="Oznacz jako nieprzeczytaną" aria-label="Oznacz jako nieprzeczytaną" onClick={() => { markRead.mutate({ id: t.id, unread: true }); onBack(); }}><Mail size={15} /></button>
         {editor && <button className="sc-icon-btn" title="Zmień dane rozmowy" aria-label="Zmień dane rozmowy" onClick={() => setEditInfo(true)}><Pencil size={15} /></button>}
-        {editor && <button className="sc-icon-btn danger" title="Usuń rozmowę" aria-label="Usuń rozmowę" onClick={() => { if (window.confirm("Usunąć całą rozmowę z panelu? W Amazonie/eBayu nic się nie zmieni.")) removeThread.mutate({ id: t.id }); }}><Trash2 size={15} /></button>}
+        {editor && <button className="sc-icon-btn danger" title="Usuń rozmowę" aria-label="Usuń rozmowę" onClick={() => { void ask("Usunąć całą rozmowę z panelu? W Amazonie/eBayu nic się nie zmieni.", { danger: true, ok: "Usuń" }).then(ok => { if (ok) removeThread.mutate({ id: t.id }); }); }}><Trash2 size={15} /></button>}
       </div>
     </header>
-    {t.orderNumber && <div className="msg-order-link"><Link href={`/reklamacje?q=${encodeURIComponent(t.orderNumber)}`} className="sc-table-link plain">Sprawdź zamówienie {t.orderNumber} w Rejestrze zgłoszeń</Link></div>}
+    {t.orderNumber && <div className="msg-order-link"><Link href={`/reklamacje?q=${encodeURIComponent(t.orderNumber)}`} className="sc-table-link plain">Sprawdź zamówienie {t.orderNumber} w Reklamacjach</Link></div>}
 
     <div className="msg-bubbles">
       {msgs.map(m => <div key={m.id} className={`msg-b ${m.direction} ${m.sendStatus ?? ""}`}>
@@ -152,10 +176,10 @@ function ThreadView({ id, editor, onBack }: { id: number; editor: boolean; onBac
             <button className="sc-chip tiny" onClick={() => copy(m.body)}><Copy size={12} />Kopiuj</button>
             {editor && m.sendStatus !== "wyslana" && <button className="sc-chip tiny on" onClick={() => { const who = requireName(); if (who) markSent.mutate({ id: m.id, sent: true, who }); }}><Check size={12} />Oznacz jako wysłaną</button>}
             {editor && m.sendStatus === "wyslana" && <button className="link-btn" onClick={() => { const who = requireName(); if (who) markSent.mutate({ id: m.id, sent: false, who }); }}><Undo2 size={11} />cofnij</button>}
-            {editor && m.sendStatus !== "wyslana" && <button className="link-btn danger" onClick={() => { if (window.confirm("Usunąć tę odpowiedź?")) removeMsg.mutate({ id: m.id }); }}>usuń</button>}
+            {editor && m.sendStatus !== "wyslana" && <button className="link-btn danger" onClick={() => { void ask("Usunąć tę odpowiedź?", { danger: true, ok: "Usuń" }).then(ok => { if (ok) removeMsg.mutate({ id: m.id }); }); }}>usuń</button>}
           </span>
         </div>}
-        {m.direction !== "out" && editor && m.direction === "note" && <div className="msg-b-foot"><span /><button className="link-btn danger" onClick={() => { if (window.confirm("Usunąć notatkę?")) removeMsg.mutate({ id: m.id }); }}>usuń</button></div>}
+        {m.direction !== "out" && editor && m.direction === "note" && <div className="msg-b-foot"><span /><button className="link-btn danger" onClick={() => { void ask("Usunąć notatkę?", { danger: true, ok: "Usuń" }).then(ok => { if (ok) removeMsg.mutate({ id: m.id }); }); }}>usuń</button></div>}
       </div>)}
       <div ref={endRef} />
     </div>
@@ -200,17 +224,18 @@ function Composer({ thread, onIncoming }: { thread: { id: number; channel: strin
   </div>;
 }
 
-function AddDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (id: number) => void }) {
+function AddDialog({ defaults, onClose, onCreated }: { defaults: { channel: Channel; market: Market }; onClose: () => void; onCreated: (id: number) => void }) {
   const requireName = useRequireName();
   const utils = trpc.useUtils();
-  const [f, setF] = useState({ channel: "amazon" as Channel, buyerName: "", orderNumber: "", subject: "", product: "", body: "" });
+  const [f, setF] = useState({ channel: defaults.channel, marketplace: defaults.market as Market, buyerName: "", orderNumber: "", subject: "", product: "", body: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF(v => ({ ...v, [k]: e.target.value }));
   const create = trpc.messages.create.useMutation({ onSuccess: r => { toast.success("Dodano rozmowę"); utils.messages.invalidate(); utils.dashboardExtra.invalidate(); onCreated(r.id); }, onError: e => toast.error(e.message) });
-  const submit = () => { const who = requireName(); if (!who) return; create.mutate({ ...f, marketplace: null, who }); };
+  const submit = () => { const who = requireName(); if (!who) return; create.mutate({ ...f, who }); };
   return <Modal title="Dodaj wiadomość od kupującego" icon={<MessageSquarePlus size={17} />} onClose={onClose} wide>
-    <p className="sc-muted small">Wklej wiadomość z Seller Central albo z eBaya. Wystarczy treść – resztę możesz uzupełnić później.</p>
+    <p className="sc-muted small">Wklej wiadomość z platformy (Seller Central, eBay, Allegro…). Wystarczy treść – resztę możesz uzupełnić później.</p>
     <div className="dlg-grid">
-      <label>Kanał<select value={f.channel} onChange={set("channel")}><option value="amazon">Amazon</option><option value="ebay">eBay</option><option value="inne">Inne</option></select></label>
+      <label>Platforma<select value={f.channel} onChange={set("channel")}>{CHANNEL_OPTIONS()}</select></label>
+      <label>Rynek<select value={f.marketplace} onChange={set("marketplace")}><option value="DE">Niemcy (DE)</option><option value="PL">Polska (PL)</option></select></label>
       <label>Kupujący<input value={f.buyerName} onChange={set("buyerName")} placeholder="np. Anna Müller" /></label>
       <label>Numer zamówienia<input value={f.orderNumber} onChange={set("orderNumber")} placeholder="np. 302-1234567-1234567" /></label>
       <label>Temat<input value={f.subject} onChange={set("subject")} placeholder="np. Lieferung, Rücksendung…" /></label>
@@ -232,14 +257,15 @@ function IncomingDialog({ threadId, onClose }: { threadId: number; onClose: () =
   </Modal>;
 }
 
-function EditInfoDialog({ t, onClose }: { t: { id: number; channel: string; buyerName: string | null; orderNumber: string | null; subject: string | null; product: string | null; assignedTo: string | null }; onClose: () => void }) {
+function EditInfoDialog({ t, onClose }: { t: { id: number; channel: string; marketplace: string | null; buyerName: string | null; orderNumber: string | null; subject: string | null; product: string | null; assignedTo: string | null }; onClose: () => void }) {
   const utils = trpc.useUtils();
-  const [f, setF] = useState({ channel: t.channel as Channel, buyerName: t.buyerName ?? "", orderNumber: t.orderNumber ?? "", subject: t.subject ?? "", product: t.product ?? "", assignedTo: t.assignedTo ?? "" });
+  const [f, setF] = useState({ channel: t.channel as Channel, marketplace: (t.marketplace === "PL" ? "PL" : "DE") as Market, buyerName: t.buyerName ?? "", orderNumber: t.orderNumber ?? "", subject: t.subject ?? "", product: t.product ?? "", assignedTo: t.assignedTo ?? "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF(v => ({ ...v, [k]: e.target.value }));
   const update = trpc.messages.update.useMutation({ onSuccess: () => { toast.success("Zapisano"); utils.messages.invalidate(); onClose(); }, onError: e => toast.error(e.message) });
   return <Modal title="Dane rozmowy" icon={<Pencil size={17} />} onClose={onClose}>
     <div className="dlg-grid">
-      <label>Kanał<select value={f.channel} onChange={set("channel")}><option value="amazon">Amazon</option><option value="ebay">eBay</option><option value="inne">Inne</option></select></label>
+      <label>Platforma<select value={f.channel} onChange={set("channel")}>{CHANNEL_OPTIONS()}</select></label>
+      <label>Rynek<select value={f.marketplace} onChange={set("marketplace")}><option value="DE">Niemcy (DE)</option><option value="PL">Polska (PL)</option></select></label>
       <label>Kupujący<input value={f.buyerName} onChange={set("buyerName")} /></label>
       <label>Numer zamówienia<input value={f.orderNumber} onChange={set("orderNumber")} /></label>
       <label>Temat<input value={f.subject} onChange={set("subject")} /></label>
@@ -264,7 +290,7 @@ function TemplatesDialog({ onClose }: { onClose: () => void }) {
       <label className="dlg-label">Treść<textarea className="ord-notes" rows={8} value={edit.body} onChange={e => setEdit({ ...edit, body: e.target.value })} /></label>
       <div className="pc-actions"><button className="sc-chip" onClick={() => setEdit(null)}>Anuluj</button><button className="button primary small" disabled={!edit.title.trim() || !edit.body.trim() || save.isPending} onClick={() => save.mutate({ id: edit.id, title: edit.title.trim(), body: edit.body.trim(), lang: "de" })}><Check size={13} />Zapisz szablon</button></div>
     </div> : <>
-      <ul className="msg-tpls">{list.map(t => <li key={t.id}><div><b>{t.title}</b><p>{t.body}</p></div><span><button className="sc-icon-btn" onClick={() => setEdit({ id: t.id, title: t.title, body: t.body })} aria-label="Edytuj szablon"><Pencil size={14} /></button><button className="sc-icon-btn danger" onClick={() => { if (window.confirm(`Usunąć szablon „${t.title}”?`)) remove.mutate({ id: t.id }); }} aria-label="Usuń szablon"><Trash2 size={14} /></button></span></li>)}</ul>
+      <ul className="msg-tpls">{list.map(t => <li key={t.id}><div><b>{t.title}</b><p>{t.body}</p></div><span><button className="sc-icon-btn" onClick={() => setEdit({ id: t.id, title: t.title, body: t.body })} aria-label="Edytuj szablon"><Pencil size={14} /></button><button className="sc-icon-btn danger" onClick={() => { void ask(`Usunąć szablon „${t.title}”?`, { danger: true, ok: "Usuń" }).then(ok => { if (ok) remove.mutate({ id: t.id }); }); }} aria-label="Usuń szablon"><Trash2 size={14} /></button></span></li>)}</ul>
       <div className="pc-actions"><button className="sc-chip" onClick={() => setEdit({ title: "", body: "Hallo {imie},\n\n\n\nMit freundlichen Grüßen\nIhr Kundenservice" })}><Plus size={13} />Nowy szablon</button><button className="button primary small" onClick={onClose}>Gotowe</button></div>
     </>}
   </Modal>;

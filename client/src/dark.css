@@ -166,7 +166,7 @@ html.dark .dash-kpi-label { color: #9cb3a2; }
 html.dark .dash-kpi strong { color: #e4f3e0; }
 html.dark .dash-kpi-foot { color: #a4baa9; }
 html.dark .dash-kpi-eur { color: #93bdf3; }
-html.dark .dash-kpi-arrow { color: #6f8b77; }
+html.dark .dash-kpi-arrow { color: #7d9684; }
 html.dark .dash-kpi:hover .dash-kpi-arrow { color: #8fd94a; }
 html.dark .dash-kpi-main .dash-kpi-foot { color: #c6fcbc; }
 html.dark .dash-kpi-main .dash-kpi-arrow { color: #7bcf21; }
@@ -885,3 +885,62 @@ html.dark .user-head { border-color: #26392d; color: #e6efe7; }
 html.dark .acct-row { border-color: #26392d; } html.dark .acct-row select { border-color: #26392d; background: #0d1a13; color: #e6efe7; }
 html.dark .acct-tag { background: rgba(255,255,255,.08); color: #b6c9bb; } html.dark .acct-tag.admin { background: rgba(123,207,33,.16); color: #a6e36a; } html.dark .acct-tag.warn { background: rgba(245,166,35,.16); color: #f5c36b; } html.dark .acct-tag.bad { background: rgba(225,80,60,.18); color: #f3a59b; }
 html.dark .acct-secret { background: rgba(123,207,33,.08); }
+html.dark .bok-topbar h1.bok-title { color: #e4f3e0; } html.dark :focus-visible { outline-color: #7BCF21; }
+html.dark .nav-drop { border-color: #26392d; background: #12221a; } html.dark .nav-drop-head { border-color: #26392d; color: #8fd94a; }
+html.dark .nav-item { color: #e6efe7; } html.dark .nav-item:hover { background: rgba(123,207,33,.1); } html.dark .nav-item.on { background: rgba(123,207,33,.16); box-shadow: inset 3px 0 0 #7BCF21; }
+html.dark .nav-item-ic { background: rgba(123,207,33,.12); color: #8fd94a; } html.dark .nav-item-tx small { color: #a9bdae; }
+html.dark .msg-pf { border-color: #26392d; border-top-color: var(--pf); background: #12221a; color: #e6efe7; } html.dark .msg-pf small { color: #a9bdae; }
+html.dark .msg-pf.on { background: color-mix(in srgb, var(--pf) 18%, #12221a); }
+html.dark .pf-amazon { --pf: #5b8fd0; } html.dark .pf-inne { --pf: #8fa394; }
+html.dark .mk-code { background: #e6efe7; color: #102120; } html.dark .mk-code.small { background: rgba(255,255,255,.1); color: #c9d8cd; }
+html.dark .msg-ch.ch-allegro, html.dark .msg-ch.ch-temu { background: rgba(255,90,0,.16); color: #ffb48a; } html.dark .msg-ch.ch-inpost { background: rgba(255,205,0,.14); color: #ffe27a; } html.dark .msg-ch.ch-erli { background: rgba(123,63,228,.2); color: #cbb2ff; } html.dark .msg-ch.ch-amazon { background: rgba(91,143,208,.18); color: #a9c8ec; }
+html.dark .wide-hint { border-color: #26392d; background: #0f1d16; color: #b6c9bb; } html.dark .wide-hint kbd { border-color: #26392d; background: #12221a; }
+html.dark .table-scroll.fit { scrollbar-color: #3d5a45 #0f1d16; } html.dark .table-scroll.fit::-webkit-scrollbar-thumb { background: #3d5a45; border-color: #0f1d16; } html.dark .table-scroll.fit::-webkit-scrollbar-track { background: #0f1d16; }
+@media (min-width: 701px) { html.dark .sales-table.full-view td:nth-child(1), html.dark .sales-table.full-view td:nth-child(2) { background: #12221a; } html.dark .sales-table.full-view thead th:nth-child(1), html.dark .sales-table.full-view thead th:nth-child(2) { background: #15271d; } html.dark .sales-table.full-view tbody tr:hover td:nth-child(1), html.dark .sales-table.full-view tbody tr:hover td:nth-child(2) { background: #183022; } html.dark .sales-table.full-view td:nth-child(2) { box-shadow: 1px 0 0 #26392d; } }
+html.dark .wide-hint { border-color: #26392d; background: #0f1d16; color: #b6c9bb; } html.dark .wide-hint kbd { border-color: #26392d; background: #12221a; }
+html.dark .table-scroll.fit { scrollbar-color: #3d5a45 #0f1d16; } html.dark .table-scroll.fit::-webkit-scrollbar-thumb { background: #3d5a45; border-color: #0f1d16; } html.dark .table-scroll.fit::-webkit-scrollbar-track { background: #0f1d16; }
+@media (min-width: 701px) { html.dark .sales-table.full-view td:nth-child(1), html.dark .sales-table.full-view td:nth-child(2) { background: #12221a; } html.dark .sales-table.full-view thead th:nth-child(1), html.dark .sales-table.full-view thead th:nth-child(2) { background: #15271d; } html.dark .sales-table.full-view tbody tr:hover td:nth-child(1), html.dark .sales-table.full-view tbody tr:hover td:nth-child(2) { background: #183022; } html.dark .sales-table.full-view td:nth-child(2) { box-shadow: 1px 0 0 #26392d; } }
+html.dark .dash-head h1 { color: #e4f3e0; } html.dark .dash-head p, html.dark .kpi-help, html.dark .today-title small, html.dark .today-item small { color: #a9bdae; }
+html.dark .today-strip { border-color: #26392d; background: #12221a; } html.dark .today-title { border-color: #26392d; } html.dark .today-title b, html.dark .today-item > b { color: #e4f3e0; }
+html.dark .today-item { border-color: #26392d; color: #e6efe7; } html.dark .today-item.lv-high { border-left-color: #e5584d; background: rgba(229,88,77,.1); } html.dark .today-item.lv-high > b { color: #ff9f95; } html.dark .today-item.lv-medium { border-left-color: #e0a100; background: rgba(224,161,0,.08); }
+html.dark .sc-kpi.alert { border-color: #7a3b33 !important; background: linear-gradient(180deg, rgba(229,88,77,.12), #12221a 70%) !important; } html.dark .today-ok { color: #a6e36a; }
+html.dark .confirm-text { color: #e6efe7; } html.dark .confirm-ic { color: #ff9f95; }
+
+/* Tryb ciemny: stonowane (szare) teksty jaśniejsze – kontrast min. 4,5:1 (WCAG) */
+html.dark .acct-me small,
+html.dark .acct-secret small,
+html.dark .acct-who em,
+html.dark .acct-who small,
+html.dark .case-stack span,
+html.dark .dash-head p,
+html.dark .delta.flat,
+html.dark .dlg-grid label,
+html.dark .errlog small,
+html.dark .exp-action,
+html.dark .exp-field em,
+html.dark .exp-hits small,
+html.dark .exp-prod small,
+html.dark .exp-stock,
+html.dark .exp-tile small,
+html.dark .exp-tile span,
+html.dark .exp-who,
+html.dark .login-brand small,
+html.dark .login-help,
+html.dark .msg-b-meta time,
+html.dark .msg-row-snip,
+html.dark .msg-row-tags small,
+html.dark .msg-row-top time,
+html.dark .muted,
+html.dark .pc-history s,
+html.dark .sales-table small,
+html.dark .sc-table small,
+html.dark .sc-table td.muted,
+html.dark .set-check small,
+html.dark .set-row small,
+html.dark .small-cell,
+html.dark .st-zamknieta.msg-st,
+html.dark .today-title small,
+html.dark .user-head small,
+html.dark .widget-sub,
+html.dark small.prod-ean { color: #a9bdae; }
+html.dark .label-btn.missing { color: #a9bdae; } html.dark .msg-pf.on small { color: #d5e3d8; } html.dark .msg-placeholder span { color: #a9bdae; }

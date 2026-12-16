@@ -1,3 +1,4 @@
+import { ask } from "@/components/Confirm";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -217,11 +218,11 @@ function Accounts() {
           <span className="acct-tags">{u.access === "admin" && <span className="acct-tag admin">administrator</span>}{u.access === "manager" && <span className="acct-tag admin">kierownik</span>}{!u.active && <span className="acct-tag">wyłączone</span>}{u.mustChangePassword && u.active && <span className="acct-tag warn">czeka na pierwsze logowanie</span>}{u.locked && <span className="acct-tag bad">zablokowane po błędnych hasłach</span>}</span></div>
         <select value={u.role} onChange={e => update.mutate({ id: u.id, role: e.target.value as typeof form.role })} aria-label={`Dział – ${u.name}`}>{ROLES.map(r => <option key={r.id} value={r.id}>{r.label}</option>)}</select>
         <div className="acct-actions">
-          <button className="sc-chip tiny" title="Wygeneruj nowe hasło tymczasowe (np. gdy ktoś zapomniał). Zdejmuje blokadę." onClick={() => { if (window.confirm(`Nadać nowe hasło tymczasowe dla „${u.name}”? Obecne przestanie działać.`)) reset.mutate({ id: u.id }); }}><KeyRound size={12} />Nowe hasło</button>
+          <button className="sc-chip tiny" title="Wygeneruj nowe hasło tymczasowe (np. gdy ktoś zapomniał). Zdejmuje blokadę." onClick={() => { void ask(`Nadać nowe hasło tymczasowe dla „${u.name}”? Obecne przestanie działać.`, { ok: "Nadaj nowe hasło" }).then(ok => { if (ok) reset.mutate({ id: u.id }); }); }}><KeyRound size={12} />Nowe hasło</button>
           {!u.self && <select className="acct-access" value={u.access} onChange={e => update.mutate({ id: u.id, access: e.target.value as Access })} aria-label={`Uprawnienia – ${u.name}`}>{ACCESS_OPTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
           {u.sessions > 0 && <button className="sc-chip tiny" title="Wyloguj tę osobę na wszystkich komputerach i telefonach" onClick={() => logoutAll.mutate({ id: u.id })}><LogOut size={12} />Wyloguj</button>}
           {!u.self && <button className="sc-chip tiny" onClick={() => update.mutate({ id: u.id, active: !u.active })}>{u.active ? "Wyłącz" : "Włącz"}</button>}
-          {!u.self && <button className="link-btn danger" onClick={() => { if (window.confirm(`Usunąć konto „${u.name}”? Historia „kto zrobił” zostanie.`)) remove.mutate({ id: u.id }); }}>usuń</button>}
+          {!u.self && <button className="link-btn danger" onClick={() => { void ask(`Usunąć konto „${u.name}”? Historia „kto zrobił” zostanie.`, { danger: true, ok: "Usuń" }).then(ok => { if (ok) remove.mutate({ id: u.id }); }); }}>usuń</button>}
         </div>
       </div>)}</div>
     </section>

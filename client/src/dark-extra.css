@@ -59,6 +59,6 @@ html.dark .rem-chip { background: #2e2342; color: #cdb6f2; }
 html.dark .dlg-product { background: #1b2620; color: #c9dccb; }
 html.dark .dlg-product b { color: #e6efe7; }
 html.dark .confirm-box.ok { background: #142a1a; border-color: #2d5a32; color: #c9dccb; }
-html.dark .app-watermark { color: rgba(198,252,188,.05); }
+html.dark .app-shell::after { color: rgba(198,252,188,.05); }
 html.dark .todo-check { background: transparent; border-color: #4f6b55; }
 html.dark .todo-check.on { background: #5cae1f; border-color: #5cae1f; }

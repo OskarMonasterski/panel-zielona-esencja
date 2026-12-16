@@ -60,7 +60,7 @@ export default function Shipments() {
       {(overdue.data?.length ?? 0) > 0 && <Link href={`/wysylki/${overdue.data![0].id}`} className="ship-overdue"><AlertTriangle size={15} /><span><b>{overdue.data!.length}</b> {overdue.data!.length === 1 ? "wysyłka z minionego dnia nie wyjechała" : "wysyłek z minionych dni nie wyjechało"}</span><small>{overdue.data!.map(o => o.title).join(", ")}</small></Link>}
     </div>
 
-    <div className="seg pm-tabs" role="tablist">
+    <div className="seg pm-tabs" role="group">
       <button className={tab === "plan" ? "on" : ""} onClick={() => setTab("plan")}><CalendarDays size={14} />Plan wyjazdów</button>
       <button className={tab === "archiwum" ? "on" : ""} onClick={() => setTab("archiwum")}><Archive size={14} />Archiwum</button>
     </div>

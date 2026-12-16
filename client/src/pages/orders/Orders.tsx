@@ -25,7 +25,7 @@ export default function Orders() {
       <div className="sales-head-actions"><SignedAs /></div>
     </header>
     <NamesDatalist />
-    <div className="seg pm-tabs" role="tablist">
+    <div className="seg pm-tabs" role="group">
       <button className={tab === "zamowienia" ? "on" : ""} onClick={() => setTab("zamowienia")}><ClipboardList size={14} />Lista zamówień</button>
       <button className={tab === "produkcja" ? "on" : ""} onClick={() => setTab("produkcja")}><Factory size={14} />Do produkcji – wszystkie pozycje</button>
       <button className={tab === "surowiec" ? "on" : ""} onClick={() => setTab("surowiec")}><FlaskConical size={14} />Surowiec potrzebny na zamówienia</button>
@@ -135,7 +135,7 @@ function RawNeeds() {
     </div>
     <section className="sc-widget sales-table-wrap">
       {q.isLoading ? <Skeleton /> : <div className="table-scroll sticky-head"><table className="sales-table raw-needs m-cards">
-        <thead><tr><th>Surowiec</th><th className="num">Sprzedaż 30 dni<small className="th-sub">produkty z surowca</small></th><th className="num">Potrzeba<small className="th-sub">na wszystkie otwarte zamówienia</small></th><th className="num">w tym u produkcji<small className="th-sub">bez szkiców</small></th><th className="num">Na stanie</th><th className="num">Brakuje</th><th>Dostępność (zakupy)</th><th>Na co potrzebne</th><th /></tr></thead>
+        <thead><tr><th>Surowiec</th><th className="num">Sprzedaż 30 dni<small className="th-sub">produkty z surowca</small></th><th className="num">Potrzeba<small className="th-sub">na wszystkie otwarte zamówienia</small></th><th className="num">w tym u produkcji<small className="th-sub">bez szkiców</small></th><th className="num">Na stanie</th><th className="num">Brakuje</th><th>Dostępność (zakupy)</th><th>Na co potrzebne</th><th><span className="sr-only">Zaznacz</span></th></tr></thead>
         <tbody>{rows.map(r => <tr key={r.rawId} className="no-click">
           <td><span className="raw-name">{r.name}</span>{r.problems.length > 0 && <div className="prod-problem-box">{r.problems.map((pp, i) => <div key={i}><AlertOctagon size={12} /><span><b>Brak zgłoszony przez produkcję:</b> {pp.reason}{pp.qty ? ` – ${fmt(pp.qty)} szt.` : ""}<small>{pp.productName} · {pp.orderTitle}{pp.by ? ` · ${pp.by}` : ""}</small></span></div>)}</div>}</td>
           <td className="num">{(() => { const so = salesByRaw.get(r.rawId); return so ? <><b>{fmt(so.szt)} szt.</b><small className="prod-ean">≈ {fmt(so.kg, 0)} kg</small></> : <span className="muted">—</span>; })()}</td>

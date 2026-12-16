@@ -466,7 +466,9 @@ export const errorLog = sqliteTable("errorLog", {
 }, t => [uniqueIndex("errorLog_dedupe").on(t.dedupeKey)]);
 
 /* ---------- Centrum wiadomości (Amazon, eBay…) ---------- */
-export const MSG_CHANNELS = ["amazon", "ebay", "inne"] as const;
+export const MSG_CHANNELS = ["amazon", "ebay", "allegro", "inpost", "temu", "erli", "inne"] as const;
+/** Rynek rozmowy: Niemcy albo Polska (pole marketplace). */
+export const MSG_MARKETS = ["DE", "PL"] as const;
 export const MSG_STATUSES = ["nowa", "w_toku", "odpowiedziana", "zamknieta"] as const;
 /** Rozmowa z kupującym. externalId – identyfikator z Amazona/eBaya (przy pobieraniu przez API), żeby nie dublować. */
 export const msgThreads = sqliteTable("msgThreads", {
