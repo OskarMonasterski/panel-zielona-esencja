@@ -2,6 +2,8 @@
 
 Wewnętrzny panel operacyjny Zielonej Esencji. Autor: **Oskar Monasterski**.
 
+Wdrożenie na serwer, przeprowadzka bazy, aktualizacje: [`docs/WDROZENIE.md`](docs/WDROZENIE.md).
+
 Moduły: Pulpit · Sprzedaż FBA/FBM (z arkusza Google „Braki”) · Surowce i zakupy · Zamówienia do produkcji ·
 Wysyłki FBA · Terminy ważności (partie, kontrole) · Menedżer produktów · Wiadomości (Amazon, eBay, Allegro…,
 rynki DE/PL) · Reklamacje (w budowie).
@@ -60,7 +62,7 @@ konto administratora z `.env`.
 
 ## Dane
 
-* Baza: plik SQLite (`DATABASE_FILE`). Kopie: folder `kopie/` obok bazy (codziennie, trzymane 30 dni) i ręcznie
+* Baza: plik SQLite (`DATABASE_FILE`). Kopie: folder `kopie/` obok bazy (codziennie, 14 ostatnich) i ręcznie
   w Ustawienia → Kopie zapasowe.
 * Klucz konta serwisowego Google (Arkusze) jest zapisany w bazie, zaszyfrowany (`JWT_SECRET`).
 * Pliki dla przeglądarki (`/api/kopie`, `/api/pliki`) wymagają zalogowania; kopie bazy – administratora.
