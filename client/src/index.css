@@ -13219,3 +13219,14 @@ html.touring .app-shell .topbar, html.touring .app-shell .shortcut-bar { transfo
 html.dark .tour-card { background: #16241a; color: #e6efe7; }
 html.dark .tour-card p { color: #b5c6ba; }
 html.dark .tour-dots i { background: #2a3d2e; }
+
+/* Wiadomości: usuwanie platformy z paska (krzyżyk po najechaniu; tylko gdy brak rozmów) */
+.msg-pf-wrap { position: relative; display: grid; }
+.msg-pf-wrap > .msg-pf { height: 100%; }
+.msg-pf-rm { position: absolute; top: 9px; right: 7px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #8a9a8f; opacity: 0; cursor: pointer; transition: opacity .15s; }
+.msg-pf-wrap:hover .msg-pf-rm, .msg-pf-rm:focus-visible { opacity: 1; }
+.msg-pf-rm:hover { background: #fde4e1; color: #b3261e; }
+@media (hover: none) { .msg-pf-rm { opacity: .7; } }
+.pf-restore { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 12px; font-size: 13px; }
+.pf-restore small { opacity: .7; }
+html.dark .msg-pf-rm:hover { background: #3a1d1b; color: #f2a29a; }

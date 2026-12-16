@@ -14,7 +14,14 @@ import { router } from "./_core/trpc";
 import { customerProcedure as protectedProcedure } from "./access";
 import { getDb } from "./db";
 import { roleFrom, type Role } from "./products";
-import { BUILTIN_PLATFORMS, DEFAULT_TEMPLATES, fillTemplate, platformId, replyWarnings, type Platform } from "./messagesLogic";
+import {
+  BUILTIN_PLATFORMS,
+  DEFAULT_TEMPLATES,
+  fillTemplate,
+  platformId,
+  replyWarnings,
+  type Platform,
+} from "./messagesLogic";
 import { getOpt, setOpt } from "./products";
 
 /**
@@ -38,7 +45,10 @@ function requireEditor(role: Role) {
 const whoReq = z.string().trim().min(1, "Wpisz swoje imię w „Podpisujesz się jako”").max(80);
 const txt = (max: number) => z.string().trim().max(max).nullable().optional();
 const body = z.string().trim().min(1, "Wpisz treść").max(8000);
-const channel = z.string().trim().regex(/^[a-z0-9-]{2,30}$/, "Nieznana platforma");
+const channel = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9-]{2,30}$/, "Nieznana platforma");
 const status = z.enum(MSG_STATUSES);
 const market = z.enum(MSG_MARKETS);
 
@@ -91,7 +101,11 @@ export async function messageCounts() {
 /** Platformy: wbudowane + dodane w panelu. Rynek rozmowy wynika z platformy. */
 export async function listPlatforms(): Promise<Platform[]> {
   const custom = await getOpt<Platform[]>("messages.platforms", []);
-  return [...BUILTIN_PLATFORMS, ...custom.map(p => ({ ...p, custom: true }))];
+  const hidden = await getOpt<string[]>("messages.hiddenPlatforms", []);
+  return [
+    ...BUILTIN_PLATFORMS.filter(p => !hidden.includes(p.id)),
+    ...custom.map(p => ({ ...p, custom: true })),
+  ];
 }
 async function marketOf(ch: string): Promise<"DE" | "PL"> {
   return (await listPlatforms()).find(p => p.id === ch)?.market ?? "PL";
@@ -270,14 +284,12 @@ export const messagesRouter = router({
           unread: false,
         })
         .returning({ id: msgThreads.id });
-      await d
-        .insert(msgMessages)
-        .values({
-          threadId: t.id,
-          direction: "in",
-          body: input.body,
-          author: input.buyerName || null,
-        });
+      await d.insert(msgMessages).values({
+        threadId: t.id,
+        direction: "in",
+        body: input.body,
+        author: input.buyerName || null,
+      });
       return { id: t.id };
     }),
 
@@ -443,26 +455,76 @@ export const messagesRouter = router({
   platforms: protectedProcedure.query(() => listPlatforms()),
   /** Nowa platforma (np. Kaufland, Empik) – nazwa, rynek, kolor. */
   addPlatform: protectedProcedure
-    .input(z.object({ label: z.string().trim().min(2).max(30), market: market, color: z.string().regex(/^#[0-9a-fA-F]{6}$/) }))
+    .input(
+      z.object({
+        label: z.string().trim().min(2).max(30),
+        market: market,
+        color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+      })
+    )
     .mutation(async ({ ctx, input }) => {
       requireEditor(roleFrom(ctx.req));
       const id = platformId(input.label);
-      if (id.length < 2) throw new TRPCError({ code: "BAD_REQUEST", message: "Wpisz nazwę platformy." });
+      if (id.length < 2)
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Wpisz nazwę platformy." });
       const all = await listPlatforms();
-      if (all.some(p => p.id === id)) throw new TRPCError({ code: "CONFLICT", message: `Platforma „${input.label}” już jest.` });
+      if (all.some(p => p.id === id))
+        throw new TRPCError({ code: "CONFLICT", message: `Platforma „${input.label}” już jest.` });
       const custom = await getOpt<Platform[]>("messages.platforms", []);
-      await setOpt("messages.platforms", [...custom, { id, label: input.label, market: input.market, color: input.color }]);
+      await setOpt("messages.platforms", [
+        ...custom,
+        { id, label: input.label, market: input.market, color: input.color },
+      ]);
       return { id };
     }),
-  removePlatform: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
-    requireEditor(roleFrom(ctx.req));
-    const d = await db();
-    const n = Number((await d.select({ n: sql<number>`count(*)` }).from(msgThreads).where(eq(msgThreads.channel, input.id)))[0]?.n ?? 0);
-    if (n) throw new TRPCError({ code: "BAD_REQUEST", message: `Na tej platformie są rozmowy (${n}) – najpierw je usuń albo przenieś.` });
-    const custom = await getOpt<Platform[]>("messages.platforms", []);
-    await setOpt("messages.platforms", custom.filter(p => p.id !== input.id));
-    return { ok: true };
+  /** Usunięcie platformy z paska. Wbudowaną (np. Temu) tylko ukrywamy – da się ją przywrócić. */
+  removePlatform: protectedProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      requireEditor(roleFrom(ctx.req));
+      const d = await db();
+      const n = Number(
+        (
+          await d
+            .select({ n: sql<number>`count(*)` })
+            .from(msgThreads)
+            .where(eq(msgThreads.channel, input.id))
+        )[0]?.n ?? 0
+      );
+      if (n)
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `Na tej platformie są rozmowy (${n}) – najpierw je usuń albo przenieś na inną platformę.`,
+        });
+      if (BUILTIN_PLATFORMS.some(p => p.id === input.id)) {
+        const hidden = await getOpt<string[]>("messages.hiddenPlatforms", []);
+        if (!hidden.includes(input.id))
+          await setOpt("messages.hiddenPlatforms", [...hidden, input.id]);
+      } else {
+        const custom = await getOpt<Platform[]>("messages.platforms", []);
+        await setOpt(
+          "messages.platforms",
+          custom.filter(p => p.id !== input.id)
+        );
+      }
+      return { ok: true };
+    }),
+  /** Usunięte platformy wbudowane – do przywrócenia. */
+  hiddenPlatforms: protectedProcedure.query(async () => {
+    const hidden = await getOpt<string[]>("messages.hiddenPlatforms", []);
+    return BUILTIN_PLATFORMS.filter(p => hidden.includes(p.id));
   }),
+  restorePlatform: protectedProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      requireEditor(roleFrom(ctx.req));
+      const hidden = await getOpt<string[]>("messages.hiddenPlatforms", []);
+      await setOpt(
+        "messages.hiddenPlatforms",
+        hidden.filter(h => h !== input.id)
+      );
+      return { ok: true };
+    }),
   warnings: protectedProcedure
     .input(z.object({ body: z.string().max(8000), channel }))
     .query(({ input }) => replyWarnings(input.body, input.channel)),
@@ -572,18 +634,16 @@ export const messagesRouter = router({
         for (const m of it.messages) {
           if (known.has(m.externalId)) continue;
           const at = m.at ? new Date(m.at) : new Date();
-          await d
-            .insert(msgMessages)
-            .values({
-              threadId: t.id,
-              direction: m.direction,
-              body: m.body,
-              author: m.author || null,
-              externalId: m.externalId,
-              at,
-              sendStatus: m.direction === "out" ? "wyslana" : null,
-              sentAt: m.direction === "out" ? at : null,
-            });
+          await d.insert(msgMessages).values({
+            threadId: t.id,
+            direction: m.direction,
+            body: m.body,
+            author: m.author || null,
+            externalId: m.externalId,
+            at,
+            sendStatus: m.direction === "out" ? "wyslana" : null,
+            sentAt: m.direction === "out" ? at : null,
+          });
           messagesNew++;
           if (m.direction === "in") gotIncoming = true;
           if (at > lastAt) lastAt = at;

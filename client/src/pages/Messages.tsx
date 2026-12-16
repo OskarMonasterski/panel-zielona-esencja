@@ -40,7 +40,10 @@ type Market = "DE" | "PL";
 /** Platformy: wbudowane (Niemcy: Amazon, eBay; Polska: Allegro, InPost, Temu, Erli) + dodane w panelu. */
 type Platform = { id: string; label: string; market: Market; color: string; custom?: boolean };
 const MARKET_LABEL: Record<Market, string> = { DE: "Niemcy", PL: "Polska" };
-const MARKET_HINT: Record<Market, string> = { DE: "Amazon, eBay", PL: "Allegro, InPost, Temu, Erli…" };
+const MARKET_HINT: Record<Market, string> = {
+  DE: "Amazon, eBay",
+  PL: "Allegro, InPost, Temu, Erli…",
+};
 const LEGACY: Record<string, string> = { inne: "Inne" };
 function usePlatforms() {
   const q = trpc.messages.platforms.useQuery(undefined, { staleTime: 5 * 60_000 });
@@ -134,7 +137,10 @@ export function ChannelChip({ channel }: { channel: string }) {
   const list = usePlatforms();
   const p = list.find(x => x.id === channel);
   return (
-    <span className={`msg-ch ch-${channel}`} style={p?.custom ? ({ "--pf": p.color } as React.CSSProperties) : undefined}>
+    <span
+      className={`msg-ch ch-${channel}`}
+      style={p?.custom ? ({ "--pf": p.color } as React.CSSProperties) : undefined}
+    >
       {p?.label ?? LEGACY[channel] ?? channel}
     </span>
   );
@@ -184,6 +190,15 @@ function MessagesInner() {
   const allPlatforms = usePlatforms();
   const shownPlatforms = allPlatforms.filter(p => market === "all" || p.market === market);
   const [addPlatform, setAddPlatform] = useState(false);
+  const utilsPf = trpc.useUtils();
+  const removePf = trpc.messages.removePlatform.useMutation({
+    onSuccess: (_r, v) => {
+      toast.success("Usunięto platformę z paska");
+      if (channel === v.id) setChannel("all");
+      utilsPf.messages.invalidate();
+    },
+    onError: e => toast.error(e.message),
+  });
   const threads = list.data?.threads ?? [];
   const counts = list.data?.counts;
 
@@ -245,31 +260,63 @@ function MessagesInner() {
         {shownPlatforms.map((p, idx) => {
           const c = platforms?.[p.id];
           return (
-            <button
-              key={p.id}
-              className={`msg-pf pf-${p.id} ${p.custom ? "pf-custom" : ""} ${channel === p.id ? "on" : ""} ${market === "all" && idx > 0 && shownPlatforms[idx - 1].market !== p.market ? "pf-split" : ""}`}
-              style={p.custom ? ({ "--pf": p.color, "--pf-bg": `${p.color}1f` } as React.CSSProperties) : undefined}
-              aria-pressed={channel === p.id}
-              onClick={() => setChannel(channel === p.id ? "all" : p.id)}
-              title={`${p.label} · rynek: ${MARKET_LABEL[p.market]}`}
-            >
-              <b>
-                {p.label}
-                {market === "all" && <span className="mk-code small">{p.market}</span>}
-              </b>
-              <small>
-                {c?.open ? `${c.open} otwartych` : c?.total ? "wszystko obsłużone" : "brak rozmów"}
-              </small>
-              {c?.unread ? (
-                <em className="msg-pf-badge" aria-label={`${c.unread} nieprzeczytanych`}>
-                  {c.unread}
-                </em>
-              ) : null}
-            </button>
+            <div key={p.id} className="msg-pf-wrap">
+              <button
+                className={`msg-pf pf-${p.id} ${p.custom ? "pf-custom" : ""} ${channel === p.id ? "on" : ""} ${market === "all" && idx > 0 && shownPlatforms[idx - 1].market !== p.market ? "pf-split" : ""}`}
+                style={
+                  p.custom
+                    ? ({ "--pf": p.color, "--pf-bg": `${p.color}1f` } as React.CSSProperties)
+                    : undefined
+                }
+                aria-pressed={channel === p.id}
+                onClick={() => setChannel(channel === p.id ? "all" : p.id)}
+                title={`${p.label} · rynek: ${MARKET_LABEL[p.market]}`}
+              >
+                <b>
+                  {p.label}
+                  {market === "all" && <span className="mk-code small">{p.market}</span>}
+                </b>
+                <small>
+                  {c?.open
+                    ? `${c.open} otwartych`
+                    : c?.total
+                      ? "wszystko obsłużone"
+                      : "brak rozmów"}
+                </small>
+                {c?.unread ? (
+                  <em className="msg-pf-badge" aria-label={`${c.unread} nieprzeczytanych`}>
+                    {c.unread}
+                  </em>
+                ) : null}
+              </button>
+              {editor && !c?.total && (
+                <button
+                  className="msg-pf-rm"
+                  title={`Usuń platformę ${p.label}`}
+                  aria-label={`Usuń platformę ${p.label}`}
+                  onClick={() => {
+                    void ask(
+                      p.custom
+                        ? `Usunąć platformę „${p.label}” z paska?`
+                        : `Usunąć „${p.label}” z paska? Wbudowaną platformę przywrócisz w „+ Platforma”.`,
+                      { danger: true, ok: "Usuń" }
+                    ).then(ok => {
+                      if (ok) removePf.mutate({ id: p.id });
+                    });
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
           );
         })}
         {editor && (
-          <button className="msg-pf pf-add" onClick={() => setAddPlatform(true)} title="Dodaj platformę, np. Kaufland, Empik">
+          <button
+            className="msg-pf pf-add"
+            onClick={() => setAddPlatform(true)}
+            title="Dodaj platformę, np. Kaufland, Empik"
+          >
             <b>
               <Plus size={14} /> Platforma
             </b>
@@ -374,7 +421,12 @@ function MessagesInner() {
         />
       )}
       {templates && <TemplatesDialog onClose={() => setTemplates(false)} />}
-    {addPlatform && <AddPlatformDialog market={market === "all" ? "PL" : market} onClose={() => setAddPlatform(false)} />}
+      {addPlatform && (
+        <AddPlatformDialog
+          market={market === "all" ? "PL" : market}
+          onClose={() => setAddPlatform(false)}
+        />
+      )}
     </main>
   );
 }
@@ -1194,10 +1246,30 @@ function TemplatesDialog({ onClose }: { onClose: () => void }) {
 }
 
 /** Nowa platforma (np. Kaufland, Empik) – nazwa, rynek i kolor kafelka. */
-const SWATCHES = ["#e53935", "#d81b60", "#8e24aa", "#3949ab", "#1e88e5", "#00897b", "#43a047", "#f4511e", "#6d4c41", "#546e7a"];
+const SWATCHES = [
+  "#e53935",
+  "#d81b60",
+  "#8e24aa",
+  "#3949ab",
+  "#1e88e5",
+  "#00897b",
+  "#43a047",
+  "#f4511e",
+  "#6d4c41",
+  "#546e7a",
+];
 function AddPlatformDialog({ market, onClose }: { market: Market; onClose: () => void }) {
   const utils = trpc.useUtils();
   const [f, setF] = useState({ label: "", market, color: SWATCHES[4] });
+  const hidden = trpc.messages.hiddenPlatforms.useQuery();
+  const restore = trpc.messages.restorePlatform.useMutation({
+    onSuccess: () => {
+      toast.success("Przywrócono platformę");
+      utils.messages.invalidate();
+      onClose();
+    },
+    onError: e => toast.error(e.message),
+  });
   const add = trpc.messages.addPlatform.useMutation({
     onSuccess: () => {
       toast.success(`Dodano platformę „${f.label.trim()}”`);
@@ -1208,11 +1280,36 @@ function AddPlatformDialog({ market, onClose }: { market: Market; onClose: () =>
   });
   return (
     <Modal title="Dodaj platformę" icon={<Plus size={17} />} onClose={onClose}>
-      <p className="sc-muted small">Platforma pojawi się na pasku w Wiadomościach – na wybranym rynku. Połączenie z jej API dopniemy później.</p>
+      <p className="sc-muted small">
+        Platforma pojawi się na pasku w Wiadomościach – na wybranym rynku. Połączenie z jej API
+        dopniemy później.
+      </p>
+      {(hidden.data ?? []).length > 0 && (
+        <div className="pf-restore">
+          <span>Przywróć usuniętą:</span>
+          {(hidden.data ?? []).map(h => (
+            <button
+              key={h.id}
+              className="sc-chip"
+              onClick={() => restore.mutate({ id: h.id })}
+              disabled={restore.isPending}
+            >
+              <Undo2 size={13} />
+              {h.label} <small>{h.market}</small>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="dlg-grid">
         <label className="span2">
           Nazwa
-          <input value={f.label} onChange={e => setF({ ...f, label: e.target.value })} placeholder="np. Kaufland, Empik, Ceneo" autoFocus maxLength={30} />
+          <input
+            value={f.label}
+            onChange={e => setF({ ...f, label: e.target.value })}
+            placeholder="np. Kaufland, Empik, Ceneo"
+            autoFocus
+            maxLength={30}
+          />
         </label>
         <label>
           Rynek
@@ -1225,14 +1322,28 @@ function AddPlatformDialog({ market, onClose }: { market: Market; onClose: () =>
           <span>Kolor</span>
           <div>
             {SWATCHES.map(c => (
-              <button key={c} type="button" className={f.color === c ? "on" : ""} style={{ background: c }} onClick={() => setF({ ...f, color: c })} aria-label={`Kolor ${c}`} aria-pressed={f.color === c} />
+              <button
+                key={c}
+                type="button"
+                className={f.color === c ? "on" : ""}
+                style={{ background: c }}
+                onClick={() => setF({ ...f, color: c })}
+                aria-label={`Kolor ${c}`}
+                aria-pressed={f.color === c}
+              />
             ))}
           </div>
         </div>
       </div>
       <div className="pc-actions">
-        <button className="sc-chip" onClick={onClose}>Anuluj</button>
-        <button className="button primary small" disabled={f.label.trim().length < 2 || add.isPending} onClick={() => add.mutate({ label: f.label.trim(), market: f.market, color: f.color })}>
+        <button className="sc-chip" onClick={onClose}>
+          Anuluj
+        </button>
+        <button
+          className="button primary small"
+          disabled={f.label.trim().length < 2 || add.isPending}
+          onClick={() => add.mutate({ label: f.label.trim(), market: f.market, color: f.color })}
+        >
           <Check size={13} />
           Dodaj
         </button>
