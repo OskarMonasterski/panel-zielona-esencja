@@ -13179,3 +13179,22 @@ html.dark .sc-empty {
 html.dark .qty-line, html.dark .ship-table small.qty-sum, html.dark .label-kind { color: #a9bdae; }
 html.dark .qty-line b, html.dark .qty-sum b { color: #e6efe7; }
 html.dark .label-line + .label-line { border-top-color: #2a3d2e; }
+
+/* Instrukcja */
+.guide-page h1 { display: flex; align-items: center; gap: 8px; }
+.guide-tabs { margin-bottom: 14px; }
+.guide-sec { padding: 18px 22px; margin-bottom: 14px; }
+.guide-sec h2 { margin: 0 0 10px; font-size: 17px; font-weight: 800; }
+.guide-sec li::marker { color: #1a791f; font-weight: 800; }
+.guide-sec ol { margin: 0; padding-left: 22px; list-style: decimal; display: grid; gap: 10px; }
+.guide-sec li b { font-size: 14px; }
+.guide-sec li p { margin: 3px 0 0; color: #4d5f53; font-size: 13.5px; line-height: 1.5; max-width: 900px; }
+.guide-go { color: #1a791f; font-weight: 700; white-space: nowrap; }
+.guide-foot { color: #6b7a70; font-size: 13px; }
+html.dark .guide-sec li p { color: #b5c6ba; }
+html.dark .guide-go { color: #8fd65a; }
+@media print {
+  .topbar, .shortcut-bar, .guide-tabs, .sales-head-actions, .holiday-lights, .snowfall, .sc-actions, .rail-toggle, footer, .guide-go { display: none !important; }
+  .guide-sec { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; }
+  body, .app-shell, main { background: #fff !important; }
+}

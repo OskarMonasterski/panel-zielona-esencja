@@ -1,3 +1,4 @@
+import { BookOpen } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
@@ -18,6 +19,7 @@ const readName = () => {
 /** „Pomoc” na górnym pasku: Co nowego, Zgłoś błąd lub pomysł, Dziennik błędów. Kropka – są nieprzeczytane zmiany. */
 export function HelpMenu() {
   const [menu, setMenu] = useState(false);
+  const [, navigate] = useLocation();
   const [dialog, setDialog] = useState<"news" | "bug" | null>(null);
   const [seen, setSeen] = useState(() => {
     try {
@@ -63,6 +65,19 @@ export function HelpMenu() {
       </button>
       {menu && (
         <div className="help-dropdown" role="menu">
+          <button
+            role="menuitem"
+            onClick={() => {
+              setMenu(false);
+              navigate("/instrukcja");
+            }}
+          >
+            <BookOpen size={15} />
+            <span>
+              <b>Instrukcja</b>
+              <small>jak korzystać z panelu – dla Twojego działu</small>
+            </span>
+          </button>
           <button role="menuitem" onClick={openNews}>
             <Gift size={15} />
             <span>

@@ -7,6 +7,7 @@ export const CHANGELOG: ChangeEntry[] = [
     items: [
       "Magazyn widzi tylko Magazyn (wysyłki, terminy, produkty) – także na Pulpicie i w „Do zrobienia”. Produkcja – tylko Zamówienia i Surowce (stany kg). Zakupy – wszystko oprócz Obsługi klienta. Biuro – wszystko.",
       "Wysyłka: ilość w jednej kolumnie („10 kart. × 18 szt. = 180 szt. na Amazon”), obie etykiety w jednej kolumnie – każda z własnym „wydrukowane” (także FBA).",
+      "Pomoc → Instrukcja: instrukcja obsługi dla Twojego działu (Biuro, Magazyn, Produkcja, Zakupy) – z przyciskiem „Drukuj”.",
     ],
   },
   {

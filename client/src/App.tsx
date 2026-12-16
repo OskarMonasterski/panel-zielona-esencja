@@ -19,6 +19,7 @@ import ShipmentDetail from "./pages/ShipmentDetail";
 import Expiry from "./pages/Expiry";
 import ExpiryCheckPage from "./pages/ExpiryCheck";
 import Messages from "./pages/Messages";
+import GuidePage from "./pages/Guide";
 import { useEffect } from "react";
 import { useAuth } from "./_core/hooks/useAuth";
 import { ForcedPasswordChange, LoginPage } from "./components/Login";
@@ -83,6 +84,7 @@ function Router() {
       <Route path={"/wiadomosci"} component={Messages} />
       <Route path={"/wiadomosci/:id"} component={Messages} />
       <Route path={"/terminy/kontrola/:id"} component={ExpiryCheckPage} />
+      <Route path={"/instrukcja"} component={GuidePage} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
