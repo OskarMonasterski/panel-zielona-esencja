@@ -343,10 +343,11 @@ function UiStylePicker() {
   return (
     <section className="set-sec">
       <h4>Styl wyglądu</h4>
-      <p className="set-help">„Szkło” – nowocześniej: półprzezroczyste karty na kolorowym tle, jak w nowych telefonach. Działa w jasnym i ciemnym trybie. Tylko dla tej przeglądarki.</p>
+      <p className="set-help">„Szkło” – półprzezroczyste karty na kolorowym tle, jak w nowych telefonach. „Esencja” – nasz styl: spokojne tło, wyraźne karty, równe cyfry w tabelach, pilne rzeczy naprawdę się wyróżniają. Oba działają w jasnym i ciemnym trybie. Tylko dla tej przeglądarki.</p>
       <div className="style-pick">
         <button className={style === "classic" ? "on" : ""} aria-pressed={style === "classic"} onClick={() => pick("classic")}><span className="style-prev classic" /><b>Klasyczny</b></button>
-        <button className={style === "glass" ? "on" : ""} aria-pressed={style === "glass"} onClick={() => pick("glass")}><span className="style-prev glass" /><b>Szkło</b><em>nowe</em></button>
+        <button className={style === "glass" ? "on" : ""} aria-pressed={style === "glass"} onClick={() => pick("glass")}><span className="style-prev glass" /><b>Szkło</b></button>
+        <button className={style === "esencja" ? "on" : ""} aria-pressed={style === "esencja"} onClick={() => pick("esencja")}><span className="style-prev esencja"><i /><i /><i /></span><b>Esencja</b><em>nowe</em></button>
       </div>
     </section>
   );

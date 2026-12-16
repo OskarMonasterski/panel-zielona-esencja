@@ -1,0 +1,108 @@
+/*
+ * Styl „Esencja” (Ustawienia → Wygląd → Styl wyglądu). Włączany klasą html.esencja.
+ * Zasada: czytelność przede wszystkim.
+ *  – spokojne, ciepłe tło i białe karty z miękkim cieniem zamiast ramek (wyraźne granice bez „kratki”),
+ *  – cyfry o równej szerokości (kolumny liczb stoją równo pod sobą),
+ *  – paski co drugi wiersz i podświetlenie całego wiersza w tabelach,
+ *  – kolor tylko tam, gdzie coś znaczy; pilne rzeczy z czerwonym akcentem z lewej,
+ *  – ciemny tryb w głębokiej butelkowej zieleni.
+ */
+
+/* ---------- Tło i karty ---------- */
+html.esencja body,
+html.esencja .app-shell {
+  background: #f3f2ee;
+}
+html.esencja :is(.sc-widget, .today-strip, .msg-list-col, .msg-thread-col, .no-access-card, .wide-table) {
+  border-color: transparent !important;
+  border-radius: 16px !important;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(16, 33, 32, 0.06),
+    0 6px 20px rgba(16, 33, 32, 0.05);
+}
+html.esencja .sc-widget { padding: 18px 20px 20px; }
+html.esencja .sc-widget h3 { font-size: 17px; }
+html.esencja .sc-widget header { margin-bottom: 14px; }
+html.esencja .widget-sub { font-size: 12px; opacity: 0.85; }
+
+/* Kafelki liczb: jedna biała listwa z cieniem */
+html.esencja .sc-kpi-strip {
+  border-color: transparent !important;
+  border-radius: 16px !important;
+  box-shadow:
+    0 1px 2px rgba(16, 33, 32, 0.06),
+    0 6px 20px rgba(16, 33, 32, 0.05);
+  overflow: hidden;
+}
+html.esencja .sc-kpi b,
+html.esencja .sc-kpi strong { letter-spacing: -0.02em; }
+html.esencja .sc-kpi.alert {
+  border: 0 !important;
+  background: #fff !important;
+  box-shadow: inset 4px 0 0 #c8372d !important;
+}
+
+/* „Na dziś”: pilne – czerwony akcent, reszta spokojna */
+html.esencja .today-item { border: 0; border-radius: 12px; background: #f6f6f2; box-shadow: inset 4px 0 0 #b9c9bc; }
+html.esencja .today-item.lv-high { background: #fff4f2; box-shadow: inset 4px 0 0 #c8372d; }
+html.esencja .today-item.lv-medium { background: #fffaee; box-shadow: inset 4px 0 0 #e0a100; }
+
+/* ---------- Liczby i tabele ---------- */
+html.esencja :is(.num, .sc-kpi, .today-item > b, .catw-stats b, .ship-stats b, td) { font-variant-numeric: tabular-nums; }
+html.esencja :is(.sc-table, .sales-table) tbody tr:nth-child(even) td { background: #fafaf7; }
+html.esencja :is(.sc-table, .sales-table) tbody tr:hover td { background: #eef6ea !important; }
+html.esencja :is(.sc-table, .sales-table) th {
+  background: #fff;
+  color: #4f6556;
+  border-bottom: 2px solid #e8ece6;
+}
+html.esencja :is(.sc-table, .sales-table) td { border-bottom-color: #f0f2ee; }
+html.esencja .sales-table.full-view tbody tr:nth-child(even) td:nth-child(1),
+html.esencja .sales-table.full-view tbody tr:nth-child(even) td:nth-child(2) { background: #fafaf7; }
+
+/* ---------- Górny pasek: zielony akcent przy aktywnym module ---------- */
+html.esencja .shortcut.active,
+html.esencja .shortcut.nav-group.active {
+  background: transparent;
+  box-shadow: inset 0 -3px 0 #7bcf21;
+  border-radius: 6px 6px 0 0;
+}
+html.esencja .shortcut.nav-group.open { background: rgba(255, 255, 255, 0.1); }
+
+/* ---------- Przyciski i pola ---------- */
+html.esencja .sc-chip { border-color: #e1e6df; background: #fff; box-shadow: 0 1px 2px rgba(16, 33, 32, 0.05); }
+html.esencja .seg { border-color: #e1e6df; background: #efefea; }
+html.esencja .seg > button.on { background: #fff; box-shadow: 0 1px 3px rgba(16, 33, 32, 0.12); }
+html.esencja .button.primary { border-radius: 10px; box-shadow: 0 2px 6px rgba(26, 121, 31, 0.25); }
+html.esencja .modal-card { border: 0 !important; border-radius: 18px !important; box-shadow: 0 30px 80px rgba(0, 30, 15, 0.25); }
+
+/* ---------- Ciemny tryb: butelkowa zieleń ---------- */
+html.esencja.dark body,
+html.esencja.dark .app-shell { background: #0b1d15; }
+html.esencja.dark :is(.sc-widget, .today-strip, .msg-list-col, .msg-thread-col, .no-access-card, .wide-table, .sc-kpi-strip) {
+  background: #12281e;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+html.esencja.dark .sc-kpi.alert { background: #12281e !important; box-shadow: inset 4px 0 0 #e5584d !important; }
+html.esencja.dark .today-item { background: #173126; box-shadow: inset 4px 0 0 #3d5a45; }
+html.esencja.dark .today-item.lv-high { background: rgba(229, 88, 77, 0.12); box-shadow: inset 4px 0 0 #e5584d; }
+html.esencja.dark .today-item.lv-medium { background: rgba(224, 161, 0, 0.1); box-shadow: inset 4px 0 0 #e0a100; }
+html.esencja.dark :is(.sc-table, .sales-table) th { background: #12281e; color: #a9bdae; border-bottom-color: #1f3a2c; }
+html.esencja.dark :is(.sc-table, .sales-table) tbody tr:nth-child(even) td { background: #152d22; }
+html.esencja.dark :is(.sc-table, .sales-table) tbody tr:hover td { background: #1b3a2b !important; }
+html.esencja.dark :is(.sc-table, .sales-table) td { border-bottom-color: #1a3327; }
+html.esencja.dark .sales-table.full-view td:nth-child(1),
+html.esencja.dark .sales-table.full-view td:nth-child(2) { background: #12281e; }
+html.esencja.dark .sales-table.full-view tbody tr:nth-child(even) td:nth-child(1),
+html.esencja.dark .sales-table.full-view tbody tr:nth-child(even) td:nth-child(2) { background: #152d22; }
+html.esencja.dark .sc-chip { border-color: #24402f; background: #12281e; }
+html.esencja.dark .seg { border-color: #24402f; background: #0f2219; }
+html.esencja.dark .seg > button.on { background: #1d3a2b; }
+
+/* Podgląd w Ustawieniach */
+.style-prev.esencja { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 18px 7px 7px; background: linear-gradient(#003420 0 14px, #f3f2ee 14px); }
+.style-prev.esencja::after { content: ""; position: absolute; left: 10px; top: 11px; width: 26px; height: 3px; border-radius: 2px; background: #7bcf21; }
+.style-prev.esencja i { display: block; border-radius: 5px; background: #fff; box-shadow: 0 1px 3px rgba(16, 33, 32, 0.15); }
+.style-prev.esencja i:first-child { grid-column: 1 / -1; box-shadow: inset 3px 0 0 #c8372d, 0 1px 3px rgba(16, 33, 32, 0.15); }
+html.esencja .sc-widget .wide-table { border-radius: 0 !important; box-shadow: none !important; background: transparent; }

@@ -11,6 +11,7 @@ import { reportApiError, startErrorReporting } from "./lib/errorReport";
 import "./index.css";
 import "./dark.css";
 import "./glass.css";
+import "./esencja.css";
 import "./dark-extra.css";
 
 const queryClient = new QueryClient();

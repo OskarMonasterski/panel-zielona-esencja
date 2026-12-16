@@ -3,6 +3,14 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   {
     date: "2026-12-16",
+    title: "Styl „Esencja” i poprawka stylu „Szkło”",
+    items: [
+      "Ustawienia → Wygląd → Styl wyglądu: nowy styl „Esencja” – spokojne tło, karty z cieniem zamiast ramek, równe cyfry w tabelach, paski co drugi wiersz, pilne rzeczy z czerwonym akcentem; ciemny tryb w butelkowej zieleni.",
+      "Styl „Szkło”: okna (np. Ustawienia, Zgłoś błąd) otwierają się normalnie na środku ekranu i dają się zamknąć.",
+    ],
+  },
+  {
+    date: "2026-12-16",
     title: "Pakowanie z licznikiem, platformy wg rynków, widżety kategorii, styl „Szkło”",
     items: [
       "Wysyłki: licznik czasu pakowania przy produkcie (Start / Stop – zatrzymuje się sam po spakowaniu wszystkich kartonów) i podpowiedź „powinno zająć ok. …” ze średniej z 90 dni.",
