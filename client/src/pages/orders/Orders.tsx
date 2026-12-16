@@ -32,7 +32,6 @@ import {
   ProgressBar,
   ProgressLegend,
   RawInfo,
-  SignedAs,
   StageChip,
   STAGE_LABEL,
   usePanelName,
@@ -60,7 +59,6 @@ export default function Orders() {
           </p>
         </div>
         <div className="sales-head-actions">
-          <SignedAs />
         </div>
       </header>
       <NamesDatalist />

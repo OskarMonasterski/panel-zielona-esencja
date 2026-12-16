@@ -1,3 +1,4 @@
+import { useRole } from "@/hooks/useRole";
 import { usePanelName } from "@/pages/orders/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
@@ -567,6 +568,10 @@ type ActionItem = { title: string; count: number; note: string; level: string; h
 export default function Dashboard() {
   const { loading, isAuthenticated } = useAuth();
   const [panelName] = usePanelName();
+  const { role: dashRole } = useRole();
+  // Widżety z danymi klientów (reklamacje, wiadomości) – tylko Biuro.
+  const customerOk = dashRole === "biuro";
+  const CUSTOMER_WIDGETS = ["claims", "messages"];
   const utils = trpc.useUtils();
   const salesQuery = trpc.sales.summary.useQuery(undefined, {
     enabled: isAuthenticated,
@@ -1480,7 +1485,7 @@ export default function Dashboard() {
             }}
             aria-label="Najważniejsze liczby"
           >
-            {(layout.kpis as KpiId[]).map(kpiTile)}
+            {(layout.kpis as KpiId[]).filter(id => customerOk || id !== "claims").map(kpiTile)}
           </section>
         )}
 
@@ -1514,7 +1519,7 @@ export default function Dashboard() {
 
         <div className="sc-widgets" ref={gridRef}>
           {layout.widgets
-            .filter(w => w.visible)
+            .filter(w => w.visible && (customerOk || !CUSTOMER_WIDGETS.includes(w.id)))
             .map(w => {
               const meta = WIDGETS[w.id as WidgetId];
               const link = widgetLink[w.id as WidgetId];

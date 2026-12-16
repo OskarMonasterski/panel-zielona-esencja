@@ -1,3 +1,4 @@
+import { NoModuleAccess } from "@/components/NoModuleAccess";
 import { ask } from "@/components/Confirm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
@@ -7,7 +8,7 @@ import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { Skeleton } from "@/components/Skeleton";
-import { SignedAs, useRequireName } from "@/pages/orders/shared";
+import { useRequireName } from "@/pages/orders/shared";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -134,6 +135,12 @@ export function ChannelChip({ channel }: { channel: string }) {
 }
 
 export default function Messages() {
+  const { role: accessRole } = useRole();
+  if (accessRole !== "biuro") return <NoModuleAccess module="Wiadomości" />;
+  return <MessagesInner />;
+}
+
+function MessagesInner() {
   const params = useParams<{ id?: string }>();
   const search = useSearch();
   const [, navigate] = useLocation();
@@ -201,7 +208,6 @@ export default function Messages() {
               </button>
             ))}
           </div>
-          <SignedAs />
           {editor && (
             <button className="sc-chip" onClick={() => setTemplates(true)}>
               <FileText size={14} />

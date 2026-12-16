@@ -10,6 +10,7 @@ import {
   products,
   rawMaterials,
   salesHistory,
+  shipmentItems,
   salesMonthly,
   type ProductRow,
   type RawMaterialRow,
@@ -56,7 +57,7 @@ export function roleFrom(req: {
   }
   return picked ?? "biuro";
 }
-function requireRole(role: Role, allowed: Role[], what: string) {
+export function requireRole(role: Role, allowed: Role[], what: string) {
   if (!allowed.includes(role))
     throw new TRPCError({ code: "FORBIDDEN", message: `Rola „${role}” nie może: ${what}.` });
 }
@@ -516,6 +517,31 @@ export const productsRouter = router({
       await d.update(products).set({ status: input.status }).where(eq(products.id, input.id));
       await logChanges("product", input.id, before ?? {}, { status: input.status }, role);
       return { ok: true };
+    }),
+
+  /**
+   * Usunięcie produktu z Menedżera. Tylko gdy nie ma go w żadnym zamówieniu ani wysyłce
+   * (inaczej historia by się rozjechała) – wtedy podpowiadamy archiwizację.
+   * Sprzedaż z arkusza zostaje (to dane z arkusza „Braki”), znika karta, przypomnienia i historia zmian.
+   */
+  remove: protectedProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      const role = roleFrom(ctx.req);
+      requireRole(role, ["biuro"], "usuwać produktów");
+      const d = await db();
+      const p = (await d.select().from(products).where(eq(products.id, input.id)).limit(1))[0];
+      if (!p) return { ok: true };
+      const inOrders = (await d.select({ id: orderLines.id }).from(orderLines).where(eq(orderLines.productId, p.id))).length;
+      const inShipments = (await d.select({ id: shipmentItems.id }).from(shipmentItems).where(eq(shipmentItems.productId, p.id))).length;
+      if (inOrders || inShipments) {
+        const parts = [inOrders && `${inOrders} poz. zamówień`, inShipments && `${inShipments} poz. wysyłek`].filter(Boolean).join(" i ");
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Produkt jest użyty w historii (${parts}) – nie można go usunąć. Zarchiwizuj go: zniknie z list, a historia zostanie.` });
+      }
+      await d.delete(productReminders).where(eq(productReminders.productId, p.id));
+      await d.delete(productChanges).where(and(eq(productChanges.entity, "product"), eq(productChanges.entityId, p.id)));
+      await d.delete(products).where(eq(products.id, p.id));
+      return { ok: true, name: p.namePl };
     }),
 
   updateRaw: protectedProcedure

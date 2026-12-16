@@ -1,3 +1,4 @@
+import { canSeeCustomerData } from "./access";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray, isNull, lte } from "drizzle-orm";
@@ -258,7 +259,7 @@ export const bugsRouter = router({
 
 /** Dane do nowych widżetów pulpitu – jedno zapytanie. */
 export const dashboardExtraRouter = router({
-  get: protectedProcedure.query(async () => {
+  get: protectedProcedure.query(async ({ ctx: trpcCtx }) => {
     const d = await db();
     const ctx = await computeOrders();
     const summaries = ctx.allOrders.filter(o => !o.archivedAt).map(o => orderSummaryFor(o, ctx));
@@ -515,7 +516,8 @@ export const dashboardExtraRouter = router({
     };
 
     // Centrum wiadomości: nowe rozmowy i odpowiedzi czekające na wysłanie
-    const mc = await messageCounts();
+    const customer = canSeeCustomerData(roleFrom(trpcCtx.req));
+    const mc = customer ? await messageCounts() : { nowa: 0, w_toku: 0, odpowiedziana: 0, zamknieta: 0, doWyslania: 0 };
     const mdb = await getDb();
     const latest = mdb
       ? await mdb

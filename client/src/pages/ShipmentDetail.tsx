@@ -7,7 +7,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
-import { SignedAs, usePanelName, useRequireName } from "@/pages/orders/shared";
+import { usePanelName, useRequireName } from "@/pages/orders/shared";
 import { fmt, longDay, SHIP_STATUS } from "@/pages/Shipments";
 import { useProductInfo } from "@/pages/orders/ProductInfo";
 import {
@@ -196,7 +196,6 @@ export default function ShipmentDetail() {
           </p>
         </div>
         <div className="sales-head-actions">
-          <SignedAs />
           {sent
             ? canPack && (
                 <button className="sc-chip" onClick={() => undo.mutate({ id, who: name || null })}>

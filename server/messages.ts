@@ -10,7 +10,8 @@ import {
   msgThreads,
   type MsgThreadRow,
 } from "../drizzle/schema";
-import { protectedProcedure, router } from "./_core/trpc";
+import { router } from "./_core/trpc";
+import { customerProcedure as protectedProcedure } from "./access";
 import { getDb } from "./db";
 import { roleFrom, type Role } from "./products";
 import { DEFAULT_TEMPLATES, fillTemplate, replyWarnings } from "./messagesLogic";

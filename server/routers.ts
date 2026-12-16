@@ -24,6 +24,8 @@ import { batchesRouter } from "./batches";
 import { expiryChecksRouter } from "./expiryChecks";
 import { messagesRouter } from "./messages";
 import { accountsRouter } from "./accounts";
+import { canSeeCustomerData, customerProcedure } from "./access";
+import { roleFrom } from "./products";
 import { errorLogRouter } from "./errorLog";
 import {
   bugsRouter,
@@ -177,7 +179,7 @@ export const appRouter = router({
   system: systemRouter,
   auth: accountsRouter,
   tickets: router({
-    list: protectedProcedure
+    list: customerProcedure
       .input(
         z
           .object({
@@ -194,8 +196,8 @@ export const appRouter = router({
           : { error: null };
         return { items: await listTickets(ctx.user.id, input), refreshError: refresh.error };
       }),
-    refresh: protectedProcedure.mutation(({ ctx }) => refreshTicketsFromSheets(ctx.user.id)),
-    create: protectedProcedure.input(ticketFields).mutation(async ({ ctx, input }) => {
+    refresh: customerProcedure.mutation(({ ctx }) => refreshTicketsFromSheets(ctx.user.id)),
+    create: customerProcedure.input(ticketFields).mutation(async ({ ctx, input }) => {
       const ticket = await createTicket({
         userId: ctx.user.id,
         ...normalizeTicket(input),
@@ -203,7 +205,7 @@ export const appRouter = router({
       } as any);
       return syncTicket(ctx.user.id, ticket);
     }),
-    update: protectedProcedure
+    update: customerProcedure
       .input(ticketFields.partial().extend({ id: z.number().int().positive() }))
       .mutation(async ({ ctx, input }) => {
         const { id, ...draft } = input;
@@ -220,7 +222,7 @@ export const appRouter = router({
         if (!ticket) throw new Error("Nie znaleziono zgłoszenia");
         return syncTicket(ctx.user.id, ticket);
       }),
-    remove: protectedProcedure
+    remove: customerProcedure
       .input(z.object({ id: z.number().int().positive() }))
       .mutation(({ ctx, input }) => deleteTicket(input.id, ctx.user.id)),
   }),

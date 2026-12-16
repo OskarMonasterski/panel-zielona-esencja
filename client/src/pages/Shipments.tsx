@@ -6,7 +6,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
-import { SignedAs, usePanelName } from "@/pages/orders/shared";
+import { usePanelName } from "@/pages/orders/shared";
 import {
   AlertOctagon,
   AlertTriangle,
@@ -108,7 +108,6 @@ export default function Shipments() {
           <h1>Wysyłki FBA</h1>
         </div>
         <div className="sales-head-actions">
-          <SignedAs />
           {isBiuro && (
             <button
               className="button primary small"

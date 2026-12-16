@@ -49,7 +49,6 @@ import {
   ProgressBar,
   ProgressLegend,
   RawInfo,
-  SignedAs,
   StageChip,
   STAGE_LABEL,
   STAGE_ORDER,
@@ -542,7 +541,9 @@ function DeleteDialog({ order, onClose }: { order: OrderData; onClose: () => voi
             PDF. Zakończone zamówienia przenieś raczej do archiwum.
           </div>
           <label className="dlg-label">
-            Wpisz <b>USUŃ</b>, aby potwierdzić
+            <span>
+              Aby potwierdzić, wpisz słowo <b>USUŃ</b>
+            </span>
             <input
               className="dlg-input"
               value={typed}
@@ -1316,7 +1317,6 @@ export default function OrderDetail() {
           </p>
         </div>
         <div className="sales-head-actions">
-          <SignedAs />
           <button
             className="sc-chip print-btn"
             onClick={() =>

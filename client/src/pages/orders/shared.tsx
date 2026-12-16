@@ -258,9 +258,7 @@ export function useRequireName() {
   const [name] = usePanelName();
   return () => {
     if (name.trim()) return name.trim();
-    toast.error(
-      "Najpierw wpisz swoje imię w polu „Wpisz swoje imię” u góry – zapisze się przy tej czynności."
-    );
+    // Okienko „Kto to robi?” (NamePrompt) – tylko na laptopie; na serwerze imię jest z konta.
     window.dispatchEvent(new Event("panel-name-needed"));
     return null;
   };

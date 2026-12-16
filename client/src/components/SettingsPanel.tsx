@@ -138,7 +138,7 @@ function SettingsPanel({
   const nav = NAV.map(g => ({
     ...g,
     items: g.items.flatMap(([k, l, I]): Array<[Tab, string, typeof Palette]> => {
-      if (k === "imie" && login) return [["imie", "Twoje konto", UserRound]];
+      if (k === "imie") return login ? [["imie", "Twoje konto", UserRound]] : [];
       if (k === "autostart" && login) return [];
       if (k === "kopie" && !admin) return [];
       if (k === "kopie" && login)

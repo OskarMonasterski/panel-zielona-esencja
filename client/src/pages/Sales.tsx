@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
 import { useSearch } from "wouter";
 import { WideTable } from "@/components/WideTable";
+import { PlanParamsButton } from "@/components/PlanParams";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
@@ -650,6 +651,7 @@ export default function Sales() {
           </p>
         </div>
         <div className="sales-head-actions">
+          <PlanParamsButton />
           <button className="sc-chip" onClick={exportCsv} disabled={!filtered.length}>
             <Download size={14} />
             Eksport CSV

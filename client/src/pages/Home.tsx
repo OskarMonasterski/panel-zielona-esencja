@@ -1,3 +1,5 @@
+import { useRole } from "@/hooks/useRole";
+import { NoModuleAccess } from "@/components/NoModuleAccess";
 import { ask } from "@/components/Confirm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearch } from "wouter";
@@ -1024,5 +1026,7 @@ export function TicketModule({
 }
 
 export default function Home() {
+  const { role } = useRole();
+  if (role !== "biuro") return <NoModuleAccess module="Reklamacje" />;
   return <TicketModule />;
 }

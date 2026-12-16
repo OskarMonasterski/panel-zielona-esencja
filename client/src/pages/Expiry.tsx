@@ -6,7 +6,7 @@ import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { Skeleton } from "@/components/Skeleton";
-import { SignedAs, useRequireName } from "@/pages/orders/shared";
+import { useRequireName } from "@/pages/orders/shared";
 import { ChecksTab } from "@/pages/ExpiryCheck";
 import {
   CalendarClock,
@@ -102,7 +102,6 @@ export default function Expiry() {
         </div>
         <div className="sales-head-actions">
           {canEdit && <SheetSync />}
-          {canEdit && <SignedAs />}
         </div>
       </header>
 

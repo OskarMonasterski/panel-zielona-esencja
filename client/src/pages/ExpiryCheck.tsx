@@ -6,7 +6,7 @@ import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
 import { Skeleton } from "@/components/Skeleton";
-import { SignedAs, useRequireName } from "@/pages/orders/shared";
+import { useRequireName } from "@/pages/orders/shared";
 import { ExpiryPill } from "@/pages/Expiry";
 import {
   ArrowLeft,
@@ -364,7 +364,6 @@ export default function ExpiryCheckPage() {
           </p>
         </div>
         <div className="sales-head-actions">
-          {editable && <SignedAs />}
           {editable && (
             <button className="button primary small" onClick={() => setFinishOpen(true)}>
               <Flag size={14} />

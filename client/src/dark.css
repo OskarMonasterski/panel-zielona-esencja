@@ -3584,3 +3584,6 @@ html.dark .msg-pf.on small {
 html.dark .msg-placeholder span {
   color: #a9bdae;
 }
+html.dark .plan-group { border-color: #26392d; } html.dark .plan-group h4 { color: #8fd94a; } html.dark .plan-row small, html.dark .plan-input em, html.dark .plan-sum { color: #a9bdae; } html.dark .plan-sum { border-color: #26392d; }
+html.dark .plan-input input { border-color: #26392d; background: #0d1a13; color: #e6efe7; } html.dark .plan-preview { background: #0f1d16; color: #b6c9bb; }
+html.dark .no-access-card { border-color: #26392d; background: #12221a; } html.dark .no-access-card h1 { color: #e4f3e0; } html.dark .no-access-card p { color: #a9bdae; }

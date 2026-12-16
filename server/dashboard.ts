@@ -1,3 +1,5 @@
+import { canSeeCustomerData } from "./access";
+import { roleFrom } from "./products";
 import { protectedProcedure, router } from "./_core/trpc";
 import { listTickets } from "./db";
 
@@ -117,7 +119,8 @@ export function buildDashboardSummary(input: { tickets: TicketLike[] }, now = ne
 
 export const dashboardRouter = router({
   summary: protectedProcedure.query(async ({ ctx }) => {
-    const tickets = await listTickets(ctx.user.id);
+    // Reklamacje (dane klientów) tylko dla Biura – inne działy widzą Pulpit bez nich.
+    const tickets = canSeeCustomerData(roleFrom(ctx.req)) ? await listTickets(ctx.user.id) : [];
     return buildDashboardSummary({ tickets: tickets as TicketLike[] });
   }),
 });

@@ -1,3 +1,4 @@
+import { ask } from "@/components/Confirm";
 import { WideTable } from "@/components/WideTable";
 import { useEffect, useMemo, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
@@ -406,6 +407,14 @@ function ProductCard({
     },
     onError: e => toast.error(e.message),
   });
+  const remove = trpc.products.remove.useMutation({
+    onSuccess: r => {
+      toast.success(r.name ? `Usunięto „${r.name}”` : "Usunięto produkt");
+      utils.products.invalidate();
+      onClose();
+    },
+    onError: e => toast.error(e.message, { duration: 8000 }),
+  });
   const p = q.data;
   const editable = can(["biuro"]);
   useEffect(() => {
@@ -550,6 +559,22 @@ function ProductCard({
                             Przywróć
                           </button>
                         )}
+                        <button
+                          className="sc-chip danger"
+                          onClick={() =>
+                            void ask(`Usunąć produkt „${p.namePl}” z Menedżera?`, {
+                              danger: true,
+                              ok: "Usuń produkt",
+                              detail:
+                                "Zniknie karta produktu, przypomnienia i historia zmian. Produktu użytego w zamówieniach albo wysyłkach nie da się usunąć – wtedy zarchiwizuj go.",
+                            }).then(ok => {
+                              if (ok) remove.mutate({ id });
+                            })
+                          }
+                        >
+                          <Trash2 size={14} />
+                          Usuń
+                        </button>
                         <button
                           className="button primary small"
                           onClick={() => setDraft(toDraft(p as unknown as Product))}

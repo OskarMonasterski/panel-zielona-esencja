@@ -881,9 +881,13 @@ export function RawMaterialsTab({
                             <span
                               key={p.id}
                               className={`raw-prod ${p.orderBlocked ? "blocked" : ""}`}
-                              title={
-                                p.orderBlocked ? `Nie zamawiamy: ${p.orderBlockReason ?? ""}` : ""
-                              }
+                              title={[
+                                p.nameDe ? `DE: ${p.nameDe}` : "",
+                                p.ean ? `EAN ${p.ean}` : "",
+                                p.orderBlocked ? `Nie zamawiamy: ${p.orderBlockReason ?? ""}` : "",
+                              ]
+                                .filter(Boolean)
+                                .join("\n")}
                             >
                               {nameOf(p)}
                               <b>

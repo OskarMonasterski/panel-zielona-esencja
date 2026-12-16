@@ -3,6 +3,18 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   {
     date: "2026-12-16",
+    title: "Zasady zamawiania, usuwanie produktu, dostęp do danych klientów",
+    items: [
+      "Sprzedaż → „Zasady zamawiania”: ile dni zapasu (kiedy wysyłać na FBA i zamawiać do magazynu) ustawiasz na stronie – panel od razu przelicza. Magazyn: zamawiamy przy zapasie poniżej 30 dni (wcześniej 45).",
+      "Menedżer produktów: przycisk „Usuń” w karcie produktu (gdy produkt nie był w zamówieniach ani wysyłkach – inaczej archiwizacja).",
+      "Wiadomości i Reklamacje (dane klientów) widzi tylko Biuro – inne działy nie mają ich w menu ani na Pulpicie, serwer też odmawia.",
+      "Podpis: zniknęło pole „Podpisujesz się jako” z nagłówków i ustawień. Panel pyta „Kto to robi?” tylko przy czynności, która wymaga podpisu (spakował, złożył zamówienie…). Na serwerze imię jest z konta.",
+      "Surowce: po najechaniu na produkt widać nazwę niemiecką i EAN.",
+      "Usuwanie zamówienia: czytelniejszy napis „Aby potwierdzić, wpisz słowo USUŃ”.",
+    ],
+  },
+  {
+    date: "2026-12-16",
     title: "Czytelniej i wygodniej",
     items: [
       "Menu w grupach: Sprzedaż, Produkcja i zakupy, Magazyn, Obsługa klienta – po kliknięciu lista z krótkim opisem każdej strony.",

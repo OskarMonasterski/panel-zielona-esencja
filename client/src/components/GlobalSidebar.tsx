@@ -1,3 +1,4 @@
+import { usePanelName } from "@/pages/orders/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import {
@@ -50,6 +51,7 @@ type NavItem = {
   icon: typeof LayoutDashboard;
   wip?: boolean;
   add?: boolean;
+  roles?: string[];
 };
 type NavGroup = {
   id: string;
@@ -58,6 +60,8 @@ type NavGroup = {
   href?: string;
   items: NavItem[];
 };
+/** Dane klientów (wiadomości, reklamacje) widzi tylko Biuro – jak na serwerze. */
+const CUSTOMER = ["biuro"];
 export const NAV: NavGroup[] = [
   { id: "pulpit", label: "Pulpit", icon: LayoutDashboard, href: "/", items: [] },
   {
@@ -145,12 +149,14 @@ export const NAV: NavGroup[] = [
         label: "Wiadomości",
         desc: "Amazon, eBay i inne platformy w jednym miejscu",
         icon: MessagesSquare,
+        roles: CUSTOMER,
       },
       {
         href: "/reklamacje",
         label: "Reklamacje",
         desc: "Rejestr zgłoszeń i zwrotów",
         icon: ShieldAlert,
+        roles: CUSTOMER,
         wip: true,
       },
       {
@@ -158,6 +164,7 @@ export const NAV: NavGroup[] = [
         label: "Dodaj reklamację",
         desc: "Nowe zgłoszenie od klienta",
         icon: Plus,
+        roles: CUSTOMER,
         add: true,
       },
     ],
@@ -259,9 +266,10 @@ function GlobalSearch() {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const { role: searchRole } = useRole();
   const ticketsQuery = trpc.tickets.list.useQuery(
     { recordType: "reklamacja" },
-    { enabled: open || query.length > 0, staleTime: 15_000 }
+    { enabled: (open || query.length > 0) && searchRole === "biuro", staleTime: 15_000, retry: false }
   );
   const productsQuery = trpc.sales.products.useQuery(undefined, {
     enabled: open || query.length > 0,
@@ -476,6 +484,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   });
   const barsHidden = useAutoHideBars(autoHide);
   const { loading, isAuthenticated, user, mode } = useAuth();
+  const [panelName] = usePanelName();
+  const { role: navRole } = useRole();
+  // Menu bez modułów, do których dział nie ma dostępu (np. Wiadomości i Reklamacje – tylko Biuro).
+  const nav = NAV.map(g => ({ ...g, items: g.items.filter(it => !it.roles || it.roles.includes(navRole)) })).filter(
+    g => g.href || g.items.length
+  );
   const [location] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const presenceQuery = trpc.team.presence.useQuery(undefined, {
@@ -573,16 +587,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {mode === "login" && user ? (
             <UserMenu name={user.name} login={user.login} role={user.role} admin={user.admin} />
           ) : (
-            <span className="topbar-avatar" title={user?.name || ""}>
-              {initial}
-            </span>
+            <button
+              className="topbar-avatar as-btn"
+              title="Podpis przy czynnościach – kliknij, żeby zmienić"
+              aria-label="Zmień podpis"
+              onClick={() => window.dispatchEvent(new Event("panel-name-edit"))}
+            >
+              {(panelName || initial).slice(0, 1).toUpperCase()}
+            </button>
           )}
         </div>
       </header>
 
       <nav className="shortcut-bar" aria-label="Menu główne">
         <HolidayLights />
-        {NAV.map(g => (
+        {nav.map(g => (
           <NavGroupButton
             key={g.id}
             g={g}
@@ -632,7 +651,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
         <nav className="menu-list">
-          {NAV.map(g => {
+          {nav.map(g => {
             const GI = g.icon;
             if (g.href)
               return (

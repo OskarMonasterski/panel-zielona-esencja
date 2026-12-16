@@ -23,6 +23,8 @@ import {
   type SalesParams,
 } from "./salesLogic";
 import { describeError, logError } from "./errorLog";
+import { requireRole, roleFrom } from "./products";
+import { TRPCError } from "@trpc/server";
 
 /** Domyślny arkusz „Braki” (aktualizowany codziennie o 7:30). */
 export const DEFAULT_SALES_SHEET = "ID_ARKUSZA_GOOGLE";
@@ -45,13 +47,33 @@ async function setSetting(key: string, value: string) {
     .onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } });
 }
 
-export async function getSalesParams(): Promise<SalesParams> {
+/** Parametry z arkusza „Braki” (zakładka Ustawienia). */
+async function getSheetParams(): Promise<SalesParams> {
   const raw = await getSetting("sales.params");
   try {
     return raw ? { ...DEFAULT_PARAMS, ...JSON.parse(raw) } : DEFAULT_PARAMS;
   } catch {
     return DEFAULT_PARAMS;
   }
+}
+
+/**
+ * Zasady zamawiania ustawione w panelu (Sprzedaż → Zasady zamawiania). Mają pierwszeństwo przed arkuszem;
+ * puste pole = wartość z arkusza. Od 16.12: magazyn (FBM) zamawiamy przy zapasie poniżej 30 dni.
+ */
+export type PlanOverride = Partial<Pick<SalesParams, "fbaThresholdDays" | "fbaTargetDays" | "fbmReorderDays" | "fbmTargetDays">>;
+const DEFAULT_OVERRIDE: PlanOverride = { fbmReorderDays: 30 };
+async function getPlanOverride(): Promise<PlanOverride> {
+  const raw = await getSetting("sales.planOverride");
+  if (!raw) return DEFAULT_OVERRIDE;
+  try { return JSON.parse(raw) as PlanOverride; } catch { return DEFAULT_OVERRIDE; }
+}
+
+export async function getSalesParams(): Promise<SalesParams> {
+  const sheet = await getSheetParams();
+  const o = await getPlanOverride();
+  const clean = Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === "number" && v > 0));
+  return { ...sheet, ...clean };
 }
 
 /** Konfiguracja odczytu: ID arkusza + klucz konta serwisowego (własny albo ten z Reklamacji). */
@@ -352,7 +374,27 @@ export const dashboardLayoutRouter = router({
   }),
 });
 
+const planField = z.number().int().min(1).max(365).nullable();
 export const salesRouter = router({
+  /** Zasady zamawiania: z arkusza, ustawione w panelu i obowiązujące. */
+  planParams: protectedProcedure.query(async () => ({
+    sheet: await getSheetParams(),
+    panel: await getPlanOverride(),
+    effective: await getSalesParams(),
+  })),
+  savePlanParams: protectedProcedure
+    .input(z.object({ fbaThresholdDays: planField, fbaTargetDays: planField, fbmReorderDays: planField, fbmTargetDays: planField }))
+    .mutation(async ({ ctx, input }) => {
+      requireRole(roleFrom(ctx.req), ["biuro"], "zmieniać zasad zamawiania");
+      if (input.fbaThresholdDays && input.fbaTargetDays && input.fbaTargetDays < input.fbaThresholdDays)
+        throw new TRPCError({ code: "BAD_REQUEST", message: "FBA: „wysyłamy na” musi być co najmniej tyle, co próg wysyłki." });
+      if (input.fbmReorderDays && input.fbmTargetDays && input.fbmTargetDays < input.fbmReorderDays)
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Magazyn: „zamawiamy na” musi być co najmniej tyle, co próg zamówienia." });
+      const o = Object.fromEntries(Object.entries(input).filter(([, v]) => v != null));
+      await setSetting("sales.planOverride", JSON.stringify(o));
+      return { ok: true, effective: await getSalesParams() };
+    }),
+
   summary: protectedProcedure.query(async () =>
     buildSalesSummary(await loadHistory(), await getSalesParams())
   ),
