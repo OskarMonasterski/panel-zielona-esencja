@@ -9,18 +9,39 @@ type PrintLine = {
   notes: string | null;
   producedQty: number;
   stage: string;
-  product: { ean: string; namePl: string; nameDe: string | null; unitWeightG: number | null } | null;
+  product: {
+    ean: string;
+    namePl: string;
+    nameDe: string | null;
+    unitWeightG: number | null;
+  } | null;
   raw: { name: string; stockKg: number | null } | null;
   orderTitle?: string;
 };
 
-const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
-const num = (n: number | null | undefined, d = 0) => n == null ? "" : n.toLocaleString("pl-PL", { maximumFractionDigits: d });
-const day = (iso: string | null) => iso ? new Date(`${iso}T00:00:00`).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" }) : "";
+const esc = (s: unknown) =>
+  String(s ?? "").replace(
+    /[&<>"]/g,
+    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!
+  );
+const num = (n: number | null | undefined, d = 0) =>
+  n == null ? "" : n.toLocaleString("pl-PL", { maximumFractionDigits: d });
+const day = (iso: string | null) =>
+  iso
+    ? new Date(`${iso}T00:00:00`).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" })
+    : "";
 
-export function printProductionSheet(opts: { title: string; subtitle?: string; lines: PrintLine[]; showOrder?: boolean; who?: string | null }) {
+export function printProductionSheet(opts: {
+  title: string;
+  subtitle?: string;
+  lines: PrintLine[];
+  showOrder?: boolean;
+  who?: string | null;
+}) {
   const { title, subtitle, lines, showOrder, who } = opts;
-  const rows = lines.map((l, i) => `<tr class="${l.priority ? "urgent" : ""}">
+  const rows = lines
+    .map(
+      (l, i) => `<tr class="${l.priority ? "urgent" : ""}">
       <td class="c">${i + 1}</td>
       <td class="prod">${l.priority ? '<span class="pilne">PILNE</span> ' : ""}<b>${esc(l.product?.namePl ?? "—")}</b>${showOrder && l.orderTitle ? `<small>${esc(l.orderTitle)}</small>` : ""}</td>
       <td class="ean">${esc(l.product?.ean ?? "")}</td>
@@ -28,9 +49,17 @@ export function printProductionSheet(opts: { title: string; subtitle?: string; l
       <td class="box"></td>
       <td class="box"></td>
       <td class="box"></td>
-    </tr>`).join("");
+    </tr>`
+    )
+    .join("");
   const sum = lines.reduce((s, l) => s + Math.max(0, l.total - (l.producedQty ?? 0)), 0);
-  const now = new Date().toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const now = new Date().toLocaleString("pl-PL", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   const html = `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
     @page { size: A4 landscape; margin: 10mm; }
     * { box-sizing: border-box; }
@@ -62,10 +91,18 @@ export function printProductionSheet(opts: { title: string; subtitle?: string; l
     <footer><span>Wydrukowano ${now}${who ? ` · ${esc(who)}` : ""}</span><span>Po zrobieniu wpiszcie ilości w panelu (Zamówienia).</span></footer>
   </body></html>`;
   const frame = document.createElement("iframe");
-  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  frame.style.cssText =
+    "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
   document.body.appendChild(frame);
   const doc = frame.contentDocument!;
-  doc.open(); doc.write(html); doc.close();
-  const go = () => { frame.contentWindow!.focus(); frame.contentWindow!.print(); setTimeout(() => frame.remove(), 60_000); };
-  if (doc.readyState === "complete") setTimeout(go, 150); else frame.onload = go;
+  doc.open();
+  doc.write(html);
+  doc.close();
+  const go = () => {
+    frame.contentWindow!.focus();
+    frame.contentWindow!.print();
+    setTimeout(() => frame.remove(), 60_000);
+  };
+  if (doc.readyState === "complete") setTimeout(go, 150);
+  else frame.onload = go;
 }

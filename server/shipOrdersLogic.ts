@@ -3,7 +3,13 @@
  * Bierzemy pozycje tego samego produktu, które czekają na magazynie (Przyjęte / Spakowane) i mają ilość na FBA,
  * od najstarszego zamówienia, dopóki starcza sztuk z wysyłki. Nic nie dzieli się samo.
  */
-export type WaitingLine = { id: number; orderId: number; productId: number; qtyFba: number; stage: string };
+export type WaitingLine = {
+  id: number;
+  orderId: number;
+  productId: number;
+  qtyFba: number;
+  stage: string;
+};
 export const WAITING_STAGES = ["przyjete", "spakowane"];
 
 export function linesToShip(shipped: Map<number, number>, lines: WaitingLine[]): WaitingLine[] {

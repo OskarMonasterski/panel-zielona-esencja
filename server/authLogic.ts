@@ -18,8 +18,10 @@ export function verifyPassword(password: string, stored: string | null | undefin
 export function passwordProblem(p: string, login?: string) {
   if (p.length < 10) return "Hasło musi mieć co najmniej 10 znaków.";
   if (p.length > 200) return "Hasło jest za długie.";
-  if (!/[a-ząćęłńóśźż]/i.test(p) || !/\d/.test(p)) return "Hasło musi mieć litery i co najmniej jedną cyfrę.";
-  if (login && p.toLowerCase().includes(login.toLowerCase())) return "Hasło nie może zawierać loginu.";
+  if (!/[a-ząćęłńóśźż]/i.test(p) || !/\d/.test(p))
+    return "Hasło musi mieć litery i co najmniej jedną cyfrę.";
+  if (login && p.toLowerCase().includes(login.toLowerCase()))
+    return "Hasło nie może zawierać loginu.";
   if (/^(.)\1+$/.test(p)) return "Hasło nie może składać się z jednego powtórzonego znaku.";
   return null;
 }
@@ -32,9 +34,15 @@ export function tempPassword() {
   return s.slice(0, 4) + "-" + s.slice(4, 8) + "-" + s.slice(8) + "7";
 }
 /** Klucz sesji: losowy w ciasteczku, w bazie tylko skrót (wyciek bazy nie daje dostępu). */
-export function newSessionToken() { return randomBytes(32).toString("base64url"); }
-export function sessionId(token: string) { return createHash("sha256").update(token).digest("base64url"); }
-export function normLogin(s: string) { return s.trim().toLowerCase().normalize("NFC"); }
+export function newSessionToken() {
+  return randomBytes(32).toString("base64url");
+}
+export function sessionId(token: string) {
+  return createHash("sha256").update(token).digest("base64url");
+}
+export function normLogin(s: string) {
+  return s.trim().toLowerCase().normalize("NFC");
+}
 export function parseCookies(header: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!header) return out;
@@ -43,7 +51,11 @@ export function parseCookies(header: string | undefined): Record<string, string>
     if (i < 0) continue;
     const k = part.slice(0, i).trim();
     if (!k) continue;
-    try { out[k] = decodeURIComponent(part.slice(i + 1).trim()); } catch { out[k] = part.slice(i + 1).trim(); }
+    try {
+      out[k] = decodeURIComponent(part.slice(i + 1).trim());
+    } catch {
+      out[k] = part.slice(i + 1).trim();
+    }
   }
   return out;
 }

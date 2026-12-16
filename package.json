@@ -10,7 +10,8 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
-    "db:push": "drizzle-kit generate && drizzle-kit migrate"
+    "db:push": "drizzle-kit generate && drizzle-kit migrate",
+    "build:laptop": "vite build && esbuild server/_core/index.ts --platform=node --bundle --format=esm --target=node22 --outfile=build/server.mjs --external:vite --external:'*/vite.config' --external:@libsql/client --external:libsql \"--banner:js=import { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);\""
   },
   "dependencies": {
     "@libsql/client": "0.15",
@@ -69,5 +70,6 @@
     "overrides": {
       "tailwindcss>nanoid": "3.3.7"
     }
-  }
+  },
+  "description": "Panel operacyjny Zielonej Esencji – sprzedaż FBA/FBM, zamówienia do produkcji, wysyłki, terminy ważności, wiadomości, reklamacje."
 }

@@ -7,7 +7,11 @@ import { useMemo } from "react";
  * - mode „login” (serwer): konto z loginem i hasłem, dział (rola) przypisany do konta.
  */
 export function useAuth() {
-  const meQuery = trpc.auth.me.useQuery(undefined, { retry: false, refetchOnWindowFocus: true, staleTime: 60_000 });
+  const meQuery = trpc.auth.me.useQuery(undefined, {
+    retry: false,
+    refetchOnWindowFocus: true,
+    staleTime: 60_000,
+  });
   return useMemo(() => {
     const user = meQuery.data?.user ?? null;
     return {

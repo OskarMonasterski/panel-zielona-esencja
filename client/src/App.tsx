@@ -28,13 +28,32 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (mode !== "login" || !user) return;
     try {
-      if (localStorage.getItem("panelName") !== user.name) { localStorage.setItem("panelName", user.name); window.dispatchEvent(new Event("panel-name")); }
-      if (!user.admin && !user.manager && user.role && localStorage.getItem("panelRole") !== user.role) { localStorage.setItem("panelRole", user.role); window.dispatchEvent(new Event("panel-role")); }
-    } catch { /* */ }
+      if (localStorage.getItem("panelName") !== user.name) {
+        localStorage.setItem("panelName", user.name);
+        window.dispatchEvent(new Event("panel-name"));
+      }
+      if (
+        !user.admin &&
+        !user.manager &&
+        user.role &&
+        localStorage.getItem("panelRole") !== user.role
+      ) {
+        localStorage.setItem("panelRole", user.role);
+        window.dispatchEvent(new Event("panel-role"));
+      }
+    } catch {
+      /* */
+    }
   }, [mode, user?.name, user?.role, user?.admin, user?.manager]);
-  if (loading) return <div className="login-page"><div className="login-loading">Ładowanie panelu…</div></div>;
+  if (loading)
+    return (
+      <div className="login-page">
+        <div className="login-loading">Ładowanie panelu…</div>
+      </div>
+    );
   if (mode === "login" && !user) return <LoginPage />;
-  if (mode === "login" && user?.mustChangePassword) return <ForcedPasswordChange name={user.name} />;
+  if (mode === "login" && user?.mustChangePassword)
+    return <ForcedPasswordChange name={user.name} />;
   return <>{children}</>;
 }
 
@@ -69,14 +88,15 @@ function Router() {
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        switchable
-      >
+      <ThemeProvider defaultTheme="light" switchable>
         <TooltipProvider>
           <Toaster />
           <ConfirmHost />
-          <AuthGate><AppShell><Router /></AppShell></AuthGate>
+          <AuthGate>
+            <AppShell>
+              <Router />
+            </AppShell>
+          </AuthGate>
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>

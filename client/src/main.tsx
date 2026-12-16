@@ -31,10 +31,15 @@ const queryClient = new QueryClient();
 })();
 
 queryClient.getQueryCache().subscribe(event => {
-  if (event.type === "updated" && event.action.type === "error") reportApiError(event.query.state.error, `zapytanie ${event.query.queryKey.flat().slice(0, 2).join(".")}`);
+  if (event.type === "updated" && event.action.type === "error")
+    reportApiError(
+      event.query.state.error,
+      `zapytanie ${event.query.queryKey.flat().slice(0, 2).join(".")}`
+    );
 });
 queryClient.getMutationCache().subscribe(event => {
-  if (event.type === "updated" && event.action.type === "error") reportApiError(event.mutation.state.error, "zapis");
+  if (event.type === "updated" && event.action.type === "error")
+    reportApiError(event.mutation.state.error, "zapis");
 });
 
 const trpcClient = trpc.createClient({
@@ -44,7 +49,11 @@ const trpcClient = trpc.createClient({
       transformer: superjson,
       headers() {
         // Podgląd ról (biuro / magazyn / produkcja / zakupy) – do czasu kont użytkowników.
-        try { return { "x-panel-role": localStorage.getItem("panelRole") || "biuro" }; } catch { return {}; }
+        try {
+          return { "x-panel-role": localStorage.getItem("panelRole") || "biuro" };
+        } catch {
+          return {};
+        }
       },
       fetch(input, init) {
         return globalThis.fetch(input, {
@@ -57,16 +66,35 @@ const trpcClient = trpc.createClient({
 });
 
 /** Podpis autorów (widoczny w konsoli przeglądarki). */
-console.info("%cZielona Esencja – panel operacyjny%c\n© 2026 Zielona Esencja · autor: Oskar Monasterski · ZE-panel/OM\nKopiowanie bez zgody zabronione.", "color:#1A791F;font-weight:800;font-size:14px", "color:#5d7564");
-(window as unknown as Record<string, unknown>).__ZE_PANEL__ = Object.freeze({ autorzy: ["Oskar Monasterski"], firma: "Zielona Esencja", rok: 2026 });
+console.info(
+  "%cZielona Esencja – panel operacyjny%c\n© 2026 Zielona Esencja · autor: Oskar Monasterski · ZE-panel/OM\nKopiowanie bez zgody zabronione.",
+  "color:#1A791F;font-weight:800;font-size:14px",
+  "color:#5d7564"
+);
+(window as unknown as Record<string, unknown>).__ZE_PANEL__ = Object.freeze({
+  autorzy: ["Oskar Monasterski"],
+  firma: "Zielona Esencja",
+  rok: 2026,
+});
 
 /** Ekran startowy: pokazywany raz na sesję, co najmniej ~1,6 s (żeby animacja się dokończyła), potem płynnie znika. */
 (() => {
   const el = document.getElementById("splash");
-  if (!el || document.documentElement.classList.contains("no-splash")) { el?.remove(); return; }
+  if (!el || document.documentElement.classList.contains("no-splash")) {
+    el?.remove();
+    return;
+  }
   const minMs = 1600;
   const elapsed = performance.now();
-  const hide = () => { el.classList.add("hide"); try { sessionStorage.setItem("splashShown", "1"); } catch { /* */ } setTimeout(() => el.remove(), 700); };
+  const hide = () => {
+    el.classList.add("hide");
+    try {
+      sessionStorage.setItem("splashShown", "1");
+    } catch {
+      /* */
+    }
+    setTimeout(() => el.remove(), 700);
+  };
   el.addEventListener("click", hide);
   setTimeout(hide, Math.max(300, minMs - elapsed));
 })();

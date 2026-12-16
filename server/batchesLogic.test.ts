@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { daysLeft, daysText, expiryStatus, parseExpiry, checkedThisMonth, formatDateTyping } from "../shared/expiry";
+import {
+  daysLeft,
+  daysText,
+  expiryStatus,
+  parseExpiry,
+  checkedThisMonth,
+  formatDateTyping,
+} from "../shared/expiry";
 import { parseImportText, sheetValuesToText, spreadsheetIdFrom } from "./batchesLogic";
 
 describe("terminy – wpisywanie daty", () => {
@@ -27,7 +34,11 @@ describe("terminy – wpisywanie daty", () => {
 
 describe("terminy – pole daty", () => {
   it("dokłada kropki przy pisaniu", () => {
-    const typing = (keys: string) => { let v = ""; for (const k of keys) v = formatDateTyping(v + k); return v; };
+    const typing = (keys: string) => {
+      let v = "";
+      for (const k of keys) v = formatDateTyping(v + k);
+      return v;
+    };
     expect(typing("31122026")).toBe("31.12.2026");
     expect(typing("31.12.2026")).toBe("31.12.2026");
     expect(typing("1.2.2027")).toBe("01.02.2027");
@@ -65,11 +76,27 @@ describe("terminy – statusy", () => {
 
 describe("terminy – import z arkusza", () => {
   it("bez nagłówka: EAN, nazwa, termin, ilość, uwagi; sumuje duplikaty", () => {
-    const r = parseImportText("4255751101438\tBabka 500g\t31.12.2026\t24\n4255751101438\tBabka 500g\t31.12.2026\t6\tpromka\n\n4255751101186\tGluten\t12.2027\t");
+    const r = parseImportText(
+      "4255751101438\tBabka 500g\t31.12.2026\t24\n4255751101438\tBabka 500g\t31.12.2026\t6\tpromka\n\n4255751101186\tGluten\t12.2027\t"
+    );
     expect(r.problems).toEqual([]);
     expect(r.rows).toEqual([
-      { line: 1, ean: "4255751101438", name: "Babka 500g", expDate: "2026-12-31", qty: 30, note: "promka" },
-      { line: 4, ean: "4255751101186", name: "Gluten", expDate: "2027-12-31", qty: null, note: null },
+      {
+        line: 1,
+        ean: "4255751101438",
+        name: "Babka 500g",
+        expDate: "2026-12-31",
+        qty: 30,
+        note: "promka",
+      },
+      {
+        line: 4,
+        ean: "4255751101186",
+        name: "Gluten",
+        expDate: "2027-12-31",
+        qty: null,
+        note: null,
+      },
     ]);
   });
   it("arkusz „Daty ważności”: kolumny po nagłówku, uwagi z kilku kolumn, wiersze bez daty pominięte", () => {
@@ -88,13 +115,29 @@ describe("terminy – import z arkusza", () => {
     expect(r.problems).toEqual([]);
     expect(r.noDate).toBe(1);
     expect(r.rows).toEqual([
-      { line: 3, ean: "4255751105566", name: null, expDate: "2027-01-17", qty: null, note: "30 szt. z krótkim terminem reszta z 24.05.2027 · promka do 31.12 - potem RW · pilnować dluższych terminów" },
+      {
+        line: 3,
+        ean: "4255751105566",
+        name: null,
+        expDate: "2027-01-17",
+        qty: null,
+        note: "30 szt. z krótkim terminem reszta z 24.05.2027 · promka do 31.12 - potem RW · pilnować dluższych terminów",
+      },
       { line: 4, ean: "4255751103982", name: null, expDate: "2027-03-16", qty: null, note: null },
-      { line: 5, ean: "4255751107102", name: null, expDate: "2026-08-31", qty: null, note: "Ilość zrobionmych RW: 5 · zrobione RW" },
+      {
+        line: 5,
+        ean: "4255751107102",
+        name: null,
+        expDate: "2026-08-31",
+        qty: null,
+        note: "Ilość zrobionmych RW: 5 · zrobione RW",
+      },
     ]);
   });
   it("zgłasza złe wiersze ze średnikiem", () => {
-    const r = parseImportText("4255751101438;Babka;32.12.2026;5\n4255751101186;Gluten;31.12.2026;pięć");
+    const r = parseImportText(
+      "4255751101438;Babka;32.12.2026;5\n4255751101186;Gluten;31.12.2026;pięć"
+    );
     expect(r.rows).toEqual([]);
     expect(r.problems.map(p => [p.line, p.reason])).toEqual([
       [1, "nie rozpoznaję daty „32.12.2026”"],
@@ -105,14 +148,49 @@ describe("terminy – import z arkusza", () => {
 
 describe("terminy – odczyt z Google Sheets API", () => {
   it("wartości z API czyta tak samo jak wklejony tekst", () => {
-    const values = [["Lista produktów wg terminów ważności — rosnąco "], ["Lp.", "Kod (EAN)", "Data ważności", "Ilość zrobionmych RW  ", "Informacja czy ściągnięte ze stanu ", "Uwagi", "E.K"],
-      ["50", "4255751104668", "24.01.2027", "", "", "", "promka przedlużona do 10.01.2027 - potem RW\ni nie zamawiamy"], ["5", "4255751106495", "-", "", "", "Nie ma na stanie"], [], ["Legenda"]];
+    const values = [
+      ["Lista produktów wg terminów ważności — rosnąco "],
+      [
+        "Lp.",
+        "Kod (EAN)",
+        "Data ważności",
+        "Ilość zrobionmych RW  ",
+        "Informacja czy ściągnięte ze stanu ",
+        "Uwagi",
+        "E.K",
+      ],
+      [
+        "50",
+        "4255751104668",
+        "24.01.2027",
+        "",
+        "",
+        "",
+        "promka przedlużona do 10.01.2027 - potem RW\ni nie zamawiamy",
+      ],
+      ["5", "4255751106495", "-", "", "", "Nie ma na stanie"],
+      [],
+      ["Legenda"],
+    ];
     const r = parseImportText(sheetValuesToText(values));
     expect(r.noDate).toBe(1);
-    expect(r.rows).toEqual([{ line: 3, ean: "4255751104668", name: null, expDate: "2027-01-24", qty: null, note: "promka przedlużona do 10.01.2027 - potem RW i nie zamawiamy" }]);
+    expect(r.rows).toEqual([
+      {
+        line: 3,
+        ean: "4255751104668",
+        name: null,
+        expDate: "2027-01-24",
+        qty: null,
+        note: "promka przedlużona do 10.01.2027 - potem RW i nie zamawiamy",
+      },
+    ]);
   });
   it("ID arkusza z linku", () => {
-    expect(spreadsheetIdFrom("https://docs.google.com/spreadsheets/d/1lwlSxnVHNEeFAuscofbxjFf1kcHmxrj_QfQjdH18HwA/edit?gid=0")).toBe("1lwlSxnVHNEeFAuscofbxjFf1kcHmxrj_QfQjdH18HwA");
+    expect(
+      spreadsheetIdFrom(
+        "https://docs.google.com/spreadsheets/d/1lwlSxnVHNEeFAuscofbxjFf1kcHmxrj_QfQjdH18HwA/edit?gid=0"
+      )
+    ).toBe("1lwlSxnVHNEeFAuscofbxjFf1kcHmxrj_QfQjdH18HwA");
     expect(spreadsheetIdFrom(" abc123456789 ")).toBe("abc123456789");
   });
 });
@@ -122,7 +200,16 @@ describe("kontrole terminów", () => {
   it("tytuł i podsumowanie", () => {
     expect(checkTitle("2026-12")).toBe("Kontrola – grudzień 2026");
     expect(checkTitle("2027-01", 2)).toBe("Kontrola – styczeń 2027 (2)");
-    expect(checkSummary(["ok", "ok", "zeszlo", null, "dodano", "korekta", "nowa_data"])).toEqual({ total: 7, checked: 6, ok: 2, korekta: 1, zeszlo: 1, nowa_data: 1, dodano: 1, niesprawdzone: 1 });
+    expect(checkSummary(["ok", "ok", "zeszlo", null, "dodano", "korekta", "nowa_data"])).toEqual({
+      total: 7,
+      checked: 6,
+      ok: 2,
+      korekta: 1,
+      zeszlo: 1,
+      nowa_data: 1,
+      dodano: 1,
+      niesprawdzone: 1,
+    });
   });
   it("przypomnienie od 20. dnia, gdy nie ma zakończonej kontroli", () => {
     expect(needsReminder(19, false)).toBe(false);

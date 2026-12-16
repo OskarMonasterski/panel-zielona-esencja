@@ -5,10 +5,21 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { createClient } from "@libsql/client";
 import fs from "node:fs";
 import path from "node:path";
-import { InsertSheetsConfig, InsertTicket, InsertUser, sheetsConfigs, teamMembers, tickets, users } from "../drizzle/schema";
+import {
+  InsertSheetsConfig,
+  InsertTicket,
+  InsertUser,
+  sheetsConfigs,
+  teamMembers,
+  tickets,
+  users,
+} from "../drizzle/schema";
 
 let dbInstance: ReturnType<typeof drizzle> | null = null;
-const secretKey = () => createHash("sha256").update(process.env.JWT_SECRET ?? "fallback-project-key").digest();
+const secretKey = () =>
+  createHash("sha256")
+    .update(process.env.JWT_SECRET ?? "fallback-project-key")
+    .digest();
 
 function encryptSecret(value: string) {
   const iv = randomBytes(12);
@@ -23,7 +34,10 @@ function decryptSecret(value: string) {
   try {
     const decipher = createDecipheriv("aes-256-gcm", secretKey(), Buffer.from(ivRaw, "base64"));
     decipher.setAuthTag(Buffer.from(tagRaw, "base64"));
-    return Buffer.concat([decipher.update(Buffer.from(dataRaw, "base64")), decipher.final()]).toString("utf8");
+    return Buffer.concat([
+      decipher.update(Buffer.from(dataRaw, "base64")),
+      decipher.final(),
+    ]).toString("utf8");
   } catch {
     return value;
   }
@@ -31,7 +45,9 @@ function decryptSecret(value: string) {
 
 /** Folder z danymi (baza i wgrane pliki, np. listy przewozowe PDF). */
 export function dataDir() {
-  return path.dirname(path.resolve(process.env.DATABASE_FILE || path.join(process.cwd(), "data", "bok.db")));
+  return path.dirname(
+    path.resolve(process.env.DATABASE_FILE || path.join(process.cwd(), "data", "bok.db"))
+  );
 }
 
 let dbReady: Promise<ReturnType<typeof drizzle> | null> | null = null;
@@ -42,11 +58,14 @@ export async function getDb() {
   if (!dbReady) {
     dbReady = (async () => {
       try {
-        const file = path.resolve(process.env.DATABASE_FILE || path.join(process.cwd(), "data", "bok.db"));
+        const file = path.resolve(
+          process.env.DATABASE_FILE || path.join(process.cwd(), "data", "bok.db")
+        );
         fs.mkdirSync(path.dirname(file), { recursive: true });
         const client = createClient({ url: `file:${file}` });
         const db = drizzle(client);
-        const migrationsFolder = process.env.MIGRATIONS_DIR || path.join(process.cwd(), "drizzle-sqlite");
+        const migrationsFolder =
+          process.env.MIGRATIONS_DIR || path.join(process.cwd(), "drizzle-sqlite");
         await migrate(db, { migrationsFolder });
         dbInstance = db;
         return db;
@@ -74,7 +93,10 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   }
   values.role = user.role ?? "user";
   updateSet.role = values.role;
-  await db.insert(users).values(values).onConflictDoUpdate({ target: users.openId, set: updateSet });
+  await db
+    .insert(users)
+    .values(values)
+    .onConflictDoUpdate({ target: users.openId, set: updateSet });
 }
 
 export async function getUserByOpenId(openId: string) {
@@ -85,10 +107,17 @@ export async function getUserByOpenId(openId: string) {
 
 export type TicketFilter = { month?: number; year?: number; recordType?: "reklamacja" | "zwrot" };
 
-export function filterTicketsForWorkspace<T extends { ticketDate: string | null; recordType: string; syncStatus?: string }>(rows: T[], filter?: TicketFilter) {
+export function filterTicketsForWorkspace<
+  T extends { ticketDate: string | null; recordType: string; syncStatus?: string },
+>(rows: T[], filter?: TicketFilter) {
   return rows.filter(ticket => {
     const [year, month] = (ticket.ticketDate ?? "").split("-");
-    return ticket.syncStatus !== "usunięte" && (!filter?.year || Number(year) === filter.year) && (!filter?.month || Number(month) === filter.month) && (!filter?.recordType || ticket.recordType === filter.recordType);
+    return (
+      ticket.syncStatus !== "usunięte" &&
+      (!filter?.year || Number(year) === filter.year) &&
+      (!filter?.month || Number(month) === filter.month) &&
+      (!filter?.recordType || ticket.recordType === filter.recordType)
+    );
   });
 }
 
@@ -105,17 +134,33 @@ export async function getTicketById(id: number, _userId?: number) {
   return (await db.select().from(tickets).where(eq(tickets.id, id)).limit(1))[0];
 }
 
-export async function findTicketBySheetReference(_userId: number, sheetTab: string, sheetRow: number) {
+export async function findTicketBySheetReference(
+  _userId: number,
+  sheetTab: string,
+  sheetRow: number
+) {
   const db = await getDb();
   if (!db) return undefined;
-  return (await db.select().from(tickets).where(and(eq(tickets.sheetTab, sheetTab), eq(tickets.sheetRow, sheetRow))).limit(1))[0];
+  return (
+    await db
+      .select()
+      .from(tickets)
+      .where(and(eq(tickets.sheetTab, sheetTab), eq(tickets.sheetRow, sheetRow)))
+      .limit(1)
+  )[0];
 }
 
 export async function createTicket(data: InsertTicket) {
   const db = await getDb();
   if (!db) throw new Error("Baza danych jest niedostępna");
   const result = await db.insert(tickets).values(data);
-  return (await db.select().from(tickets).where(eq(tickets.id, Number(result.lastInsertRowid))).limit(1))[0];
+  return (
+    await db
+      .select()
+      .from(tickets)
+      .where(eq(tickets.id, Number(result.lastInsertRowid)))
+      .limit(1)
+  )[0];
 }
 
 export async function updateTicket(id: number, _userId: number, data: Partial<InsertTicket>) {
@@ -138,26 +183,52 @@ export async function listTeamMembers(_userId?: number) {
   return db.select().from(teamMembers).orderBy(teamMembers.createdAt);
 }
 
-export async function addTeamMember(userId: number, rawName: string, currentProfileName?: string | null) {
+export async function addTeamMember(
+  userId: number,
+  rawName: string,
+  currentProfileName?: string | null
+) {
   const db = await getDb();
   if (!db) throw new Error("Baza danych jest niedostępna");
   const name = rawName.trim();
   if (!name) throw new Error("Podaj imię i nazwisko użytkownika.");
   const members = await listTeamMembers(userId);
   const currentProfile = currentProfileName?.trim() || null;
-  const matchesCurrentProfile = currentProfile?.toLocaleLowerCase("pl-PL") === name.toLocaleLowerCase("pl-PL");
-  if (matchesCurrentProfile || members.some(member => member.name.toLocaleLowerCase("pl-PL") === name.toLocaleLowerCase("pl-PL"))) throw new Error("Taki profil już istnieje.");
-  if (members.length + (currentProfile ? 1 : 0) >= 4) throw new Error("Zespół może obejmować maksymalnie 4 profile.");
+  const matchesCurrentProfile =
+    currentProfile?.toLocaleLowerCase("pl-PL") === name.toLocaleLowerCase("pl-PL");
+  if (
+    matchesCurrentProfile ||
+    members.some(
+      member => member.name.toLocaleLowerCase("pl-PL") === name.toLocaleLowerCase("pl-PL")
+    )
+  )
+    throw new Error("Taki profil już istnieje.");
+  if (members.length + (currentProfile ? 1 : 0) >= 4)
+    throw new Error("Zespół może obejmować maksymalnie 4 profile.");
   const result = await db.insert(teamMembers).values({ userId, name });
-  return (await db.select().from(teamMembers).where(eq(teamMembers.id, Number(result.lastInsertRowid))).limit(1))[0];
+  return (
+    await db
+      .select()
+      .from(teamMembers)
+      .where(eq(teamMembers.id, Number(result.lastInsertRowid)))
+      .limit(1)
+  )[0];
 }
 
 export async function getSheetsConfig(userId: number) {
   const db = await getDb();
   if (!db) return undefined;
-  const row = (await db.select().from(sheetsConfigs).where(eq(sheetsConfigs.userId, userId)).limit(1))[0];
+  const row = (
+    await db.select().from(sheetsConfigs).where(eq(sheetsConfigs.userId, userId)).limit(1)
+  )[0];
   const sharedRow = row ?? (await db.select().from(sheetsConfigs).limit(1))[0];
-  return sharedRow ? { ...sharedRow, spreadsheetId: normalizeSpreadsheetId(sharedRow.spreadsheetId), credentialJson: decryptSecret(sharedRow.credentialJson) } : undefined;
+  return sharedRow
+    ? {
+        ...sharedRow,
+        spreadsheetId: normalizeSpreadsheetId(sharedRow.spreadsheetId),
+        credentialJson: decryptSecret(sharedRow.credentialJson),
+      }
+    : undefined;
 }
 
 /** Przyjmuje samo ID albo pełny link do arkusza Google i zwraca ID. */
@@ -169,27 +240,44 @@ export async function touchUserPresence(userId: number) {
   const db = await getDb();
   if (!db) return undefined;
   await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, userId));
-  return (await db.select({ id: users.id, name: users.name, lastSignedIn: users.lastSignedIn }).from(users).where(eq(users.id, userId)).limit(1))[0];
+  return (
+    await db
+      .select({ id: users.id, name: users.name, lastSignedIn: users.lastSignedIn })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+  )[0];
 }
 
 export async function listTeamPresence() {
   const db = await getDb();
   if (!db) return [];
-  return db.select({ id: users.id, name: users.name, lastSignedIn: users.lastSignedIn }).from(users).orderBy(users.name);
+  return db
+    .select({ id: users.id, name: users.name, lastSignedIn: users.lastSignedIn })
+    .from(users)
+    .orderBy(users.name);
 }
 
 export async function saveSheetsConfig(data: InsertSheetsConfig) {
   const db = await getDb();
   if (!db) throw new Error("Baza danych jest niedostępna");
-  const normalized = { ...data, spreadsheetId: normalizeSpreadsheetId(data.spreadsheetId), sheetName: data.sheetName || "Automatycznie", credentialJson: encryptSecret(data.credentialJson) };
-  await db.insert(sheetsConfigs).values(normalized).onConflictDoUpdate({
-    target: sheetsConfigs.userId,
-    set: {
-      spreadsheetId: normalized.spreadsheetId,
-      sheetName: normalized.sheetName,
-      credentialType: normalized.credentialType,
-      credentialJson: normalized.credentialJson,
-    },
-  });
+  const normalized = {
+    ...data,
+    spreadsheetId: normalizeSpreadsheetId(data.spreadsheetId),
+    sheetName: data.sheetName || "Automatycznie",
+    credentialJson: encryptSecret(data.credentialJson),
+  };
+  await db
+    .insert(sheetsConfigs)
+    .values(normalized)
+    .onConflictDoUpdate({
+      target: sheetsConfigs.userId,
+      set: {
+        spreadsheetId: normalized.spreadsheetId,
+        sheetName: normalized.sheetName,
+        credentialType: normalized.credentialType,
+        credentialJson: normalized.credentialJson,
+      },
+    });
   return getSheetsConfig(data.userId);
 }

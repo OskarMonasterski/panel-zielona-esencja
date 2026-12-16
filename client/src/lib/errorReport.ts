@@ -8,18 +8,45 @@ import { TRPCClientError } from "@trpc/client";
 const sent = new Map<string, number>();
 let busy = false;
 
-function who() { try { return localStorage.getItem("panelName") || null; } catch { return null; } }
-function role() { try { return localStorage.getItem("panelRole") || "biuro"; } catch { return "biuro"; } }
+function who() {
+  try {
+    return localStorage.getItem("panelName") || null;
+  } catch {
+    return null;
+  }
+}
+function role() {
+  try {
+    return localStorage.getItem("panelRole") || "biuro";
+  } catch {
+    return "biuro";
+  }
+}
 
 export function reportError(message: string, detail?: string | null) {
   const key = message.slice(0, 200);
   if (Date.now() - (sent.get(key) ?? 0) < 60_000 || busy) return;
   sent.set(key, Date.now());
   busy = true;
-  const body = JSON.stringify({ json: { message: message.slice(0, 2000), detail: detail?.slice(0, 8000) ?? null, page: location.pathname + location.search, who: who() } });
-  fetch("/api/trpc/errors.report", { method: "POST", headers: { "content-type": "application/json", "x-panel-role": role() }, body })
-    .catch(() => { /* serwer niedostępny – trudno */ })
-    .finally(() => { busy = false; });
+  const body = JSON.stringify({
+    json: {
+      message: message.slice(0, 2000),
+      detail: detail?.slice(0, 8000) ?? null,
+      page: location.pathname + location.search,
+      who: who(),
+    },
+  });
+  fetch("/api/trpc/errors.report", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-panel-role": role() },
+    body,
+  })
+    .catch(() => {
+      /* serwer niedostępny – trudno */
+    })
+    .finally(() => {
+      busy = false;
+    });
 }
 
 /** Błąd zapytania do serwera: do dziennika tylko awarie serwera i zerwane połączenia. */
@@ -36,11 +63,17 @@ export function reportApiError(error: unknown, where: string) {
 export function startErrorReporting() {
   window.addEventListener("error", e => {
     if (!e.message || /ResizeObserver loop/.test(e.message)) return;
-    reportError(e.message, e.error instanceof Error ? e.error.stack ?? null : `${e.filename}:${e.lineno}:${e.colno}`);
+    reportError(
+      e.message,
+      e.error instanceof Error ? (e.error.stack ?? null) : `${e.filename}:${e.lineno}:${e.colno}`
+    );
   });
   window.addEventListener("unhandledrejection", e => {
     const r = e.reason;
     if (r instanceof TRPCClientError) return; // obsłużone w reportApiError
-    reportError(r instanceof Error ? r.message : String(r), r instanceof Error ? r.stack ?? null : null);
+    reportError(
+      r instanceof Error ? r.message : String(r),
+      r instanceof Error ? (r.stack ?? null) : null
+    );
   });
 }

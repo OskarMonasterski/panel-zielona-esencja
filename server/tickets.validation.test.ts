@@ -28,7 +28,9 @@ describe("ticketFields", () => {
   });
 
   it("akceptuje rozszerzalne wartości list wyboru bez blokowania pracy zespołu", () => {
-    expect(ticketFields.safeParse({ channel: "Nowy marketplace", status: "Do weryfikacji" }).success).toBe(true);
+    expect(
+      ticketFields.safeParse({ channel: "Nowy marketplace", status: "Do weryfikacji" }).success
+    ).toBe(true);
   });
 
   it("przepuszcza rekordy wszystkich użytkowników i filtruje tylko po module", () => {

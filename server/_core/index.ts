@@ -68,21 +68,31 @@ async function startServer() {
     res.setHeader("Referrer-Policy", "same-origin");
     next();
   });
-  app.get("/api/version", (_req, res) => { res.set("Cache-Control", "no-store"); res.json({ version: currentVersion() }); });
-  // Konta: pole „kto” (who) w zapisach zawsze = imię zalogowanej osoby – nie da się podpisać za kogoś innego.
-  if (ENV.loginMode) app.use("/api/trpc", async (req, _res, next) => {
-    try {
-      if (req.method === "POST" && req.body && typeof req.body === "object") {
-        const u = await userFromSession(req);
-        if (u) {
-          const name = u.name || u.login || "";
-          const fix = (o: unknown) => { const j = (o as { json?: Record<string, unknown> } | null)?.json; if (j && typeof j === "object" && typeof j.who === "string") j.who = name; };
-          if ("json" in req.body) fix(req.body); else for (const v of Object.values(req.body)) fix(v);
-        }
-      }
-    } catch { /* bez wpływu na zapytanie */ }
-    next();
+  app.get("/api/version", (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json({ version: currentVersion() });
   });
+  // Konta: pole „kto” (who) w zapisach zawsze = imię zalogowanej osoby – nie da się podpisać za kogoś innego.
+  if (ENV.loginMode)
+    app.use("/api/trpc", async (req, _res, next) => {
+      try {
+        if (req.method === "POST" && req.body && typeof req.body === "object") {
+          const u = await userFromSession(req);
+          if (u) {
+            const name = u.name || u.login || "";
+            const fix = (o: unknown) => {
+              const j = (o as { json?: Record<string, unknown> } | null)?.json;
+              if (j && typeof j === "object" && typeof j.who === "string") j.who = name;
+            };
+            if ("json" in req.body) fix(req.body);
+            else for (const v of Object.values(req.body)) fix(v);
+          }
+        }
+      } catch {
+        /* bez wpływu na zapytanie */
+      }
+      next();
+    });
   // tRPC API
   app.use(
     "/api/trpc",
@@ -93,7 +103,11 @@ async function startServer() {
       onError({ error, path, req }) {
         if (error.code !== "INTERNAL_SERVER_ERROR") return;
         const d = describeError(error.cause ?? error);
-        void logError("serwer", d.message, { detail: d.detail, page: `/api/trpc/${path ?? "?"}`, role: String(req.headers["x-panel-role"] ?? "") || null });
+        void logError("serwer", d.message, {
+          detail: d.detail,
+          page: `/api/trpc/${path ?? "?"}`,
+          role: String(req.headers["x-panel-role"] ?? "") || null,
+        });
       },
     })
   );
@@ -117,7 +131,10 @@ async function startServer() {
     const local = (await getUserByOpenId("local-team"))?.id;
     if (local) return local;
     const d = await getDb();
-    return d ? (await d.select({ userId: sheetsConfigs.userId }).from(sheetsConfigs).limit(1))[0]?.userId ?? null : null;
+    return d
+      ? ((await d.select({ userId: sheetsConfigs.userId }).from(sheetsConfigs).limit(1))[0]
+          ?.userId ?? null)
+      : null;
   });
   await ensureAdminAccount().catch(e => console.warn("[konta]", e));
   startReminderScheduler();

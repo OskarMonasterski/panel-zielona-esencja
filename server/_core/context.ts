@@ -19,7 +19,12 @@ async function getLocalUser(): Promise<User | null> {
   let user = await db.getUserByOpenId(LOCAL_OPEN_ID);
   // Stara nazwa konta wspólnego („Zespół BOK”) → nowa, raz przy pierwszym uruchomieniu po aktualizacji.
   if (!user || user.name === "Zespół BOK") {
-    await db.upsertUser({ openId: LOCAL_OPEN_ID, name: process.env.LOCAL_USER_NAME || "Zespół Zielona Esencja", loginMethod: "local", role: "admin" });
+    await db.upsertUser({
+      openId: LOCAL_OPEN_ID,
+      name: process.env.LOCAL_USER_NAME || "Zespół Zielona Esencja",
+      loginMethod: "local",
+      role: "admin",
+    });
     user = await db.getUserByOpenId(LOCAL_OPEN_ID);
   }
   return user ?? null;
@@ -52,7 +57,7 @@ export async function createContext(opts: CreateExpressContextOptions): Promise<
     } else if (isLocalMode()) user = await getLocalUser();
     else {
       const raw = opts.req.headers[ENV.authUserHeader];
-      user = await getProxyUser(Array.isArray(raw) ? raw[0] ?? "" : raw ?? "");
+      user = await getProxyUser(Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? ""));
     }
   } catch {
     user = null;

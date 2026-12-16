@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { hashPassword, lockMinutes, parseCookies, passwordProblem, sessionId, tempPassword, verifyPassword } from "./authLogic";
+import {
+  hashPassword,
+  lockMinutes,
+  parseCookies,
+  passwordProblem,
+  sessionId,
+  tempPassword,
+  verifyPassword,
+} from "./authLogic";
 
 describe("hasła", () => {
   it("hash i weryfikacja", () => {
@@ -19,7 +27,14 @@ describe("hasła", () => {
   });
 });
 describe("sesje i blokada", () => {
-  it("skrót sesji stały dla tego samego klucza", () => expect(sessionId("abc")).toBe(sessionId("abc")));
-  it("ciasteczka", () => expect(parseCookies("a=1; panel_sess=x%2By; b")).toEqual({ a: "1", panel_sess: "x+y" }));
-  it("blokada rośnie od 5 prób", () => { expect(lockMinutes(4)).toBe(0); expect(lockMinutes(5)).toBe(1); expect(lockMinutes(7)).toBe(4); expect(lockMinutes(30)).toBe(60); });
+  it("skrót sesji stały dla tego samego klucza", () =>
+    expect(sessionId("abc")).toBe(sessionId("abc")));
+  it("ciasteczka", () =>
+    expect(parseCookies("a=1; panel_sess=x%2By; b")).toEqual({ a: "1", panel_sess: "x+y" }));
+  it("blokada rośnie od 5 prób", () => {
+    expect(lockMinutes(4)).toBe(0);
+    expect(lockMinutes(5)).toBe(1);
+    expect(lockMinutes(7)).toBe(4);
+    expect(lockMinutes(30)).toBe(60);
+  });
 });

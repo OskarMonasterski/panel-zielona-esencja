@@ -13,7 +13,8 @@ export const EXPIRY_ORDER: ExpiryStatus[] = ["exp", "d7", "d30", "d60", "ok"];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** Data lokalna jako RRRR-MM-DD (bez przesunięcia strefy, które daje toISOString). */
-export const isoLocal = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const isoLocal = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 function make(y: number, m: number, d: number): string | null {
   const x = new Date(y, m - 1, d);
@@ -22,7 +23,8 @@ function make(y: number, m: number, d: number): string | null {
   return isoLocal(x);
 }
 const year = (s: string) => (s.length === 2 ? 2000 + Number(s) : Number(s));
-const endOfMonth = (y: number, m: number) => (m >= 1 && m <= 12 ? make(y, m, new Date(y, m, 0).getDate()) : null);
+const endOfMonth = (y: number, m: number) =>
+  m >= 1 && m <= 12 ? make(y, m, new Date(y, m, 0).getDate()) : null;
 
 /**
  * Termin wpisany skrótem → RRRR-MM-DD albo null.
@@ -34,7 +36,8 @@ export function parseExpiry(input: string | null | undefined): string | null {
   if (!s) return null;
   let m: RegExpMatchArray | null;
   if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return make(+m[1], +m[2], +m[3]);
-  if ((m = s.match(/^(\d{1,2})[.\/\- ](\d{1,2})[.\/\- ](\d{2}|\d{4})$/))) return make(year(m[3]), +m[2], +m[1]);
+  if ((m = s.match(/^(\d{1,2})[.\/\- ](\d{1,2})[.\/\- ](\d{2}|\d{4})$/)))
+    return make(year(m[3]), +m[2], +m[1]);
   if ((m = s.match(/^(\d{1,2})[.\/\- ](\d{2}|\d{4})$/))) return endOfMonth(year(m[2]), +m[1]);
   if (!/^\d+$/.test(s)) return null;
   if (s.length === 8) return make(+s.slice(4), +s.slice(2, 4), +s.slice(0, 2));
@@ -82,7 +85,11 @@ export function daysText(days: number): string {
 }
 
 /** RRRR-MM-DD → DD.MM.RRRR */
-export const plDate = (iso: string) => { const [y, m, d] = iso.split("-"); return `${d}.${m}.${y}`; };
+export const plDate = (iso: string) => {
+  const [y, m, d] = iso.split("-");
+  return `${d}.${m}.${y}`;
+};
 
 /** Czy partia była sprawdzana w miesiącu podanego dnia (RRRR-MM-DD). */
-export const checkedThisMonth = (checkedDay: string | null | undefined, today: string) => !!checkedDay && checkedDay.slice(0, 7) === today.slice(0, 7);
+export const checkedThisMonth = (checkedDay: string | null | undefined, today: string) =>
+  !!checkedDay && checkedDay.slice(0, 7) === today.slice(0, 7);

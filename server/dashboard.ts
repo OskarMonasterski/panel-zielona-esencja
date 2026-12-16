@@ -31,7 +31,8 @@ export function ticketDay(ticket: Pick<TicketLike, "ticketDate" | "createdAt">) 
   return new Date(ticket.createdAt);
 }
 
-export const isOpenTicket = (ticket: Pick<TicketLike, "status">) => !ticket.status || OPEN_TICKET_STATUSES.includes(ticket.status);
+export const isOpenTicket = (ticket: Pick<TicketLike, "status">) =>
+  !ticket.status || OPEN_TICKET_STATUSES.includes(ticket.status);
 
 export function parseAmount(value: string | null) {
   if (!value) return 0;
@@ -44,9 +45,17 @@ export function buildDashboardSummary(input: { tickets: TicketLike[] }, now = ne
   const claims = input.tickets.filter(t => t.recordType !== "zwrot");
   const month = now.getMonth();
   const year = now.getFullYear();
-  const inMonth = (ticket: TicketLike) => { const day = ticketDay(ticket); return day.getMonth() === month && day.getFullYear() === year; };
+  const inMonth = (ticket: TicketLike) => {
+    const day = ticketDay(ticket);
+    return day.getMonth() === month && day.getFullYear() === year;
+  };
   const monthClaims = claims.filter(inMonth);
-  const sum = (currency: string) => Math.round(monthClaims.filter(t => t.currency === currency).reduce((total, t) => total + parseAmount(t.amount), 0) * 100) / 100;
+  const sum = (currency: string) =>
+    Math.round(
+      monthClaims
+        .filter(t => t.currency === currency)
+        .reduce((total, t) => total + parseAmount(t.amount), 0) * 100
+    ) / 100;
   const startOfToday = new Date(year, month, now.getDate()).getTime();
 
   const open = claims
@@ -84,7 +93,10 @@ export function buildDashboardSummary(input: { tickets: TicketLike[] }, now = ne
   const activity = claims
     .map(t => ({
       key: `t-${t.id}`,
-      action: Math.abs(new Date(t.updatedAt).getTime() - new Date(t.createdAt).getTime()) < 5_000 ? "dodano" as const : "zmieniono" as const,
+      action:
+        Math.abs(new Date(t.updatedAt).getTime() - new Date(t.createdAt).getTime()) < 5_000
+          ? ("dodano" as const)
+          : ("zmieniono" as const),
       title: t.orderNumber || t.claimNumber || t.product || `Zgłoszenie #${t.id}`,
       detail: t.status || "Nowe",
       who: t.author,
@@ -93,7 +105,14 @@ export function buildDashboardSummary(input: { tickets: TicketLike[] }, now = ne
     .sort((a, b) => b.at.getTime() - a.at.getTime())
     .slice(0, 10);
 
-  return { kpis, statusCounts, todoTickets: open.slice(0, 8), todoTotal: open.length, activity, generatedAt: now };
+  return {
+    kpis,
+    statusCounts,
+    todoTickets: open.slice(0, 8),
+    todoTotal: open.length,
+    activity,
+    generatedAt: now,
+  };
 }
 
 export const dashboardRouter = router({

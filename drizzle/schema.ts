@@ -3,33 +3,50 @@ import { integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlit
 // SQLite (lokalna baza). Kolumny dziesiętne trzymamy jako tekst, tak jak zwracał je MySQL.
 const ts = (name: string) => integer(name, { mode: "timestamp" });
 
-export const users = sqliteTable("users", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  openId: text("openId").notNull().unique(),
-  name: text("name"),
-  email: text("email"),
-  loginMethod: text("loginMethod"),
-  role: text("role", { enum: ["user", "manager", "admin"] }).default("user").notNull(),
-  createdAt: ts("createdAt").$defaultFn(() => new Date()).notNull(),
-  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull(),
-  lastSignedIn: ts("lastSignedIn").$defaultFn(() => new Date()).notNull(),
-  /* Konta z logowaniem (panel na serwerze). Lokalnie (laptop) nieużywane. */
-  login: text("login"),
-  passwordHash: text("passwordHash"),
-  panelRole: text("panelRole", { enum: ["biuro", "magazyn", "produkcja", "zakupy"] }),
-  active: integer("active", { mode: "boolean" }).notNull().default(true),
-  mustChangePassword: integer("mustChangePassword", { mode: "boolean" }).notNull().default(false),
-  failedLogins: integer("failedLogins").notNull().default(0),
-  lockedUntil: ts("lockedUntil"),
-}, t => [uniqueIndex("users_login").on(t.login)]);
+export const users = sqliteTable(
+  "users",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    openId: text("openId").notNull().unique(),
+    name: text("name"),
+    email: text("email"),
+    loginMethod: text("loginMethod"),
+    role: text("role", { enum: ["user", "manager", "admin"] })
+      .default("user")
+      .notNull(),
+    createdAt: ts("createdAt")
+      .$defaultFn(() => new Date())
+      .notNull(),
+    updatedAt: ts("updatedAt")
+      .$defaultFn(() => new Date())
+      .$onUpdate(() => new Date())
+      .notNull(),
+    lastSignedIn: ts("lastSignedIn")
+      .$defaultFn(() => new Date())
+      .notNull(),
+    /* Konta z logowaniem (panel na serwerze). Lokalnie (laptop) nieużywane. */
+    login: text("login"),
+    passwordHash: text("passwordHash"),
+    panelRole: text("panelRole", { enum: ["biuro", "magazyn", "produkcja", "zakupy"] }),
+    active: integer("active", { mode: "boolean" }).notNull().default(true),
+    mustChangePassword: integer("mustChangePassword", { mode: "boolean" }).notNull().default(false),
+    failedLogins: integer("failedLogins").notNull().default(0),
+    lockedUntil: ts("lockedUntil"),
+  },
+  t => [uniqueIndex("users_login").on(t.login)]
+);
 
 /** Sesje logowania: w przeglądarce ciasteczko z losowym kluczem, w bazie tylko jego skrót. */
 export const sessions = sqliteTable("sessions", {
   id: text("id").primaryKey(),
   userId: integer("userId").notNull(),
-  createdAt: ts("createdAt").$defaultFn(() => new Date()).notNull(),
+  createdAt: ts("createdAt")
+    .$defaultFn(() => new Date())
+    .notNull(),
   expiresAt: ts("expiresAt").notNull(),
-  lastSeenAt: ts("lastSeenAt").$defaultFn(() => new Date()).notNull(),
+  lastSeenAt: ts("lastSeenAt")
+    .$defaultFn(() => new Date())
+    .notNull(),
   userAgent: text("userAgent"),
   ip: text("ip"),
 });
@@ -56,8 +73,13 @@ export const tickets = sqliteTable("tickets", {
   syncError: text("syncError"),
   sheetRow: integer("sheetRow"),
   sheetTab: text("sheetTab"),
-  createdAt: ts("createdAt").$defaultFn(() => new Date()).notNull(),
-  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull(),
+  createdAt: ts("createdAt")
+    .$defaultFn(() => new Date())
+    .notNull(),
+  updatedAt: ts("updatedAt")
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date())
+    .notNull(),
 });
 
 export const sheetsConfigs = sqliteTable("sheetsConfigs", {
@@ -67,49 +89,64 @@ export const sheetsConfigs = sqliteTable("sheetsConfigs", {
   sheetName: text("sheetName").default("Automatycznie").notNull(),
   credentialType: text("credentialType").notNull(),
   credentialJson: text("credentialJson").notNull(),
-  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull(),
+  updatedAt: ts("updatedAt")
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date())
+    .notNull(),
 });
 
 export const teamMembers = sqliteTable("teamMembers", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   userId: integer("userId").notNull(),
   name: text("name").notNull(),
-  createdAt: ts("createdAt").$defaultFn(() => new Date()).notNull(),
+  createdAt: ts("createdAt")
+    .$defaultFn(() => new Date())
+    .notNull(),
 });
 
 /** Codzienny zrzut sprzedaży z arkusza „Braki”, zakładka Historia (jeden wiersz = produkt w danym dniu). */
-export const salesHistory = sqliteTable("salesHistory", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  day: text("day").notNull(),
-  ean: text("ean").notNull(),
-  namePl: text("namePl").notNull(),
-  catFba: text("catFba"),
-  catFbm: text("catFbm"),
-  salesFba30: integer("salesFba30").notNull().default(0),
-  salesFbm30: integer("salesFbm30").notNull().default(0),
-  salesTotal30: integer("salesTotal30").notNull().default(0),
-  availFba: integer("availFba").notNull().default(0),
-  inboundFba: integer("inboundFba").notNull().default(0),
-  reservedFba: integer("reservedFba").notNull().default(0),
-  stockFbm: integer("stockFbm").notNull().default(0),
-  stockTotal: integer("stockTotal").notNull().default(0),
-}, table => [uniqueIndex("salesHistory_day_ean").on(table.day, table.ean)]);
+export const salesHistory = sqliteTable(
+  "salesHistory",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    day: text("day").notNull(),
+    ean: text("ean").notNull(),
+    namePl: text("namePl").notNull(),
+    catFba: text("catFba"),
+    catFbm: text("catFbm"),
+    salesFba30: integer("salesFba30").notNull().default(0),
+    salesFbm30: integer("salesFbm30").notNull().default(0),
+    salesTotal30: integer("salesTotal30").notNull().default(0),
+    availFba: integer("availFba").notNull().default(0),
+    inboundFba: integer("inboundFba").notNull().default(0),
+    reservedFba: integer("reservedFba").notNull().default(0),
+    stockFbm: integer("stockFbm").notNull().default(0),
+    stockTotal: integer("stockTotal").notNull().default(0),
+  },
+  table => [uniqueIndex("salesHistory_day_ean").on(table.day, table.ean)]
+);
 
 /** Powiadomienia generowane po pobraniu danych sprzedaży (wspólne dla zespołu). */
-export const alerts = sqliteTable("alerts", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  dedupeKey: text("dedupeKey").notNull(),
-  kind: text("kind", { enum: ["low_stock", "ship", "order", "growth", "drop", "summary", "reminder", "problem"] }).notNull(),
-  severity: text("severity", { enum: ["high", "medium", "info"] }).notNull(),
-  title: text("title").notNull(),
-  body: text("body").notNull(),
-  ean: text("ean"),
-  day: text("day").notNull(),
-  createdAt: ts("createdAt").$defaultFn(() => new Date()),
-  readAt: ts("readAt"),
-  /** Usunięte z listy (zostaje w bazie, żeby to samo powiadomienie nie wróciło przy kolejnym pobraniu danych). */
-  dismissedAt: ts("dismissedAt"),
-}, table => [uniqueIndex("alerts_dedupe").on(table.dedupeKey)]);
+export const alerts = sqliteTable(
+  "alerts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    dedupeKey: text("dedupeKey").notNull(),
+    kind: text("kind", {
+      enum: ["low_stock", "ship", "order", "growth", "drop", "summary", "reminder", "problem"],
+    }).notNull(),
+    severity: text("severity", { enum: ["high", "medium", "info"] }).notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    ean: text("ean"),
+    day: text("day").notNull(),
+    createdAt: ts("createdAt").$defaultFn(() => new Date()),
+    readAt: ts("readAt"),
+    /** Usunięte z listy (zostaje w bazie, żeby to samo powiadomienie nie wróciło przy kolejnym pobraniu danych). */
+    dismissedAt: ts("dismissedAt"),
+  },
+  table => [uniqueIndex("alerts_dedupe").on(table.dedupeKey)]
+);
 
 /** Surowiec – z jednego surowca może powstawać kilka produktów (np. gluten 1 kg i wiadro 3 kg). */
 export const rawMaterials = sqliteTable("rawMaterials", {
@@ -128,7 +165,9 @@ export const rawMaterials = sqliteTable("rawMaterials", {
   subiektName: text("subiektName"),
   notes: text("notes"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
-  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+  updatedAt: ts("updatedAt")
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date()),
 });
 
 /** Produkt (Menedżer produktów). Waga sztuki w gramach; potrzeba surowca = waga × liczba sztuk. */
@@ -145,7 +184,9 @@ export const products = sqliteTable("products", {
   cartonQty: integer("cartonQty"),
   cartonsPerPallet: integer("cartonsPerPallet"),
   rawMaterialId: integer("rawMaterialId"),
-  status: text("status", { enum: ["active", "archived"] }).notNull().default("active"),
+  status: text("status", { enum: ["active", "archived"] })
+    .notNull()
+    .default("active"),
   /** Wstrzymane zamawianie (np. brak dokumentów, nieopłacalny) – z powodem widocznym przy produkcie. */
   orderBlocked: integer("orderBlocked", { mode: "boolean" }).notNull().default(false),
   orderBlockReason: text("orderBlockReason"),
@@ -154,7 +195,9 @@ export const products = sqliteTable("products", {
   /** SKU na Amazonie, jeśli inne niż „EAN-FBA” (zapamiętywane przy parowaniu etykiet). */
   fbaSku: text("fbaSku"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
-  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+  updatedAt: ts("updatedAt")
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date()),
 });
 
 /** Historia zmian produktów i surowców (kto, co, kiedy). */
@@ -170,20 +213,26 @@ export const productChanges = sqliteTable("productChanges", {
 });
 
 /** Sprzedaż miesięczna produktu (raporty Sellasist / stara strona) – do trendów i sezonowości. */
-export const salesMonthly = sqliteTable("salesMonthly", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  ean: text("ean").notNull(),
-  month: text("month").notNull(),
-  fba: integer("fba").notNull().default(0),
-  fbm: integer("fbm").notNull().default(0),
-  source: text("source"),
-}, table => [uniqueIndex("salesMonthly_ean_month").on(table.ean, table.month)]);
+export const salesMonthly = sqliteTable(
+  "salesMonthly",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ean: text("ean").notNull(),
+    month: text("month").notNull(),
+    fba: integer("fba").notNull().default(0),
+    fbm: integer("fbm").notNull().default(0),
+    source: text("source"),
+  },
+  table => [uniqueIndex("salesMonthly_ean_month").on(table.ean, table.month)]
+);
 
 /** Proste ustawienia aplikacji (klucz → wartość). */
 export const appSettings = sqliteTable("appSettings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
-  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+  updatedAt: ts("updatedAt")
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date()),
 });
 
 export type User = typeof users.$inferSelect;
@@ -204,13 +253,22 @@ export type RawMaterialRow = typeof rawMaterials.$inferSelect;
 export type InsertRawMaterialRow = typeof rawMaterials.$inferInsert;
 
 /* ---------- Zamówienia (biuro → produkcja → magazyn) ---------- */
-export const ORDER_STAGES = ["do_produkcji", "w_produkcji", "wyprodukowane", "przyjete", "spakowane", "wyslane"] as const;
+export const ORDER_STAGES = [
+  "do_produkcji",
+  "w_produkcji",
+  "wyprodukowane",
+  "przyjete",
+  "spakowane",
+  "wyslane",
+] as const;
 
 /** Zamówienie = dokument z datą i własną listą pozycji. Szkic można zapisać niekompletny. */
 export const orders = sqliteTable("orders", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   title: text("title").notNull(),
-  status: text("status", { enum: ["szkic", "wyslane"] }).notNull().default("szkic"),
+  status: text("status", { enum: ["szkic", "wyslane"] })
+    .notNull()
+    .default("szkic"),
   notes: text("notes"),
   /** Listy przewozowe (JSON: [{number, note, addedAt, by}]) – dodawane kiedy wygodnie, nie są wymagane. */
   waybills: text("waybills").notNull().default("[]"),
@@ -220,7 +278,9 @@ export const orders = sqliteTable("orders", {
   /** Zakończone zamówienia trafiają do archiwum (znikają z listy, można je przywrócić). */
   archivedAt: ts("archivedAt"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
-  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+  updatedAt: ts("updatedAt")
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date()),
 });
 
 /** Pozycja zamówienia: całe zapotrzebowanie na Amazon, rozdzielone na FBA i FBM. Nigdy nie dzieli się sama. */
@@ -251,7 +311,9 @@ export const orderLines = sqliteTable("orderLines", {
   problemAt: ts("problemAt"),
   notes: text("notes"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
-  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+  updatedAt: ts("updatedAt")
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date()),
 });
 
 /** Historia zamówienia: wykonania produkcji (partie), zmiany etapów, MM, listy przewozowe. */
@@ -313,7 +375,9 @@ export const bugReports = sqliteTable("bugReports", {
   page: text("page"),
   who: text("who"),
   role: text("role"),
-  status: text("status", { enum: ["nowe", "zrobione"] }).notNull().default("nowe"),
+  status: text("status", { enum: ["nowe", "zrobione"] })
+    .notNull()
+    .default("nowe"),
   /** Kiedy zgłoszenie poszło na Slacka (#strona_poprawki). */
   slackSentAt: ts("slackSentAt"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
@@ -329,7 +393,9 @@ export const shipments = sqliteTable("shipments", {
   shippedAt: ts("shippedAt"),
   shippedBy: text("shippedBy"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
-  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
+  updatedAt: ts("updatedAt")
+    .$defaultFn(() => new Date())
+    .$onUpdate(() => new Date()),
 });
 
 /** Produkt w wysyłce: kartony, etykieta FBA i DHL (PDF), MM i spakowane kartony. */
@@ -377,26 +443,32 @@ export type ShipmentItemRow = typeof shipmentItems.$inferSelect;
  * Terminy ważności: partia = EAN + data ważności (+ ilość i uwagi, nieobowiązkowe).
  * Produkt nie musi być w Menedżerze (nowy produkt, zmieniony EAN) – wtedy nazwa zapisuje się przy partii.
  */
-export const batches = sqliteTable("batches", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  ean: text("ean").notNull(),
-  /** Nazwa, gdy produktu nie ma w Menedżerze (inaczej nazwa jest brana z Menedżera po EAN). */
-  name: text("name"),
-  /** Termin ważności, RRRR-MM-DD. */
-  expDate: text("expDate").notNull(),
-  /** Ilość szt. – nieobowiązkowa (ważna głównie, gdy produkt ma kilka terminów). */
-  qty: integer("qty"),
-  /** Krótka uwaga, np. „promka do 31.12 – potem RW”. */
-  note: text("note"),
-  /** Skąd partia: panel albo arkusz Google. */
-  source: text("source").notNull().default("panel"),
-  /** Ostatnia kontrola (kto i kiedy potwierdził). */
-  checkedAt: ts("checkedAt"),
-  checkedBy: text("checkedBy"),
-  createdBy: text("createdBy"),
-  createdAt: ts("createdAt").$defaultFn(() => new Date()),
-  updatedAt: ts("updatedAt").$defaultFn(() => new Date()).$onUpdate(() => new Date()),
-}, t => [uniqueIndex("batches_ean_exp").on(t.ean, t.expDate)]);
+export const batches = sqliteTable(
+  "batches",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ean: text("ean").notNull(),
+    /** Nazwa, gdy produktu nie ma w Menedżerze (inaczej nazwa jest brana z Menedżera po EAN). */
+    name: text("name"),
+    /** Termin ważności, RRRR-MM-DD. */
+    expDate: text("expDate").notNull(),
+    /** Ilość szt. – nieobowiązkowa (ważna głównie, gdy produkt ma kilka terminów). */
+    qty: integer("qty"),
+    /** Krótka uwaga, np. „promka do 31.12 – potem RW”. */
+    note: text("note"),
+    /** Skąd partia: panel albo arkusz Google. */
+    source: text("source").notNull().default("panel"),
+    /** Ostatnia kontrola (kto i kiedy potwierdził). */
+    checkedAt: ts("checkedAt"),
+    checkedBy: text("checkedBy"),
+    createdBy: text("createdBy"),
+    createdAt: ts("createdAt").$defaultFn(() => new Date()),
+    updatedAt: ts("updatedAt")
+      .$defaultFn(() => new Date())
+      .$onUpdate(() => new Date()),
+  },
+  t => [uniqueIndex("batches_ean_exp").on(t.ean, t.expDate)]
+);
 /** Historia partii: dodano / korekta / sprawdzono / zeszło / arkusz / uwaga. */
 export const batchEvents = sqliteTable("batchEvents", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -418,7 +490,9 @@ export const expiryChecks = sqliteTable("expiryChecks", {
   /** Miesiąc kontroli, RRRR-MM. */
   month: text("month").notNull(),
   title: text("title").notNull(),
-  status: text("status", { enum: ["w_toku", "zakonczona"] }).notNull().default("w_toku"),
+  status: text("status", { enum: ["w_toku", "zakonczona"] })
+    .notNull()
+    .default("w_toku"),
   createdBy: text("createdBy"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
   finishedBy: text("finishedBy"),
@@ -449,45 +523,61 @@ export type ExpiryCheckRow = typeof expiryChecks.$inferSelect;
 export type ExpiryCheckItemRow = typeof expiryCheckItems.$inferSelect;
 
 /** Dziennik błędów (Ustawienia → System): błędy serwera i strony; ten sam błąd tego samego dnia zwiększa licznik. */
-export const errorLog = sqliteTable("errorLog", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  /** serwer / strona / zadanie (automaty w tle). */
-  source: text("source").notNull(),
-  message: text("message").notNull(),
-  detail: text("detail"),
-  page: text("page"),
-  who: text("who"),
-  role: text("role"),
-  /** Klucz do łączenia powtórzeń: źródło + treść + dzień. */
-  dedupeKey: text("dedupeKey").notNull(),
-  count: integer("count").notNull().default(1),
-  firstAt: ts("firstAt").$defaultFn(() => new Date()),
-  lastAt: ts("lastAt").$defaultFn(() => new Date()),
-}, t => [uniqueIndex("errorLog_dedupe").on(t.dedupeKey)]);
+export const errorLog = sqliteTable(
+  "errorLog",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    /** serwer / strona / zadanie (automaty w tle). */
+    source: text("source").notNull(),
+    message: text("message").notNull(),
+    detail: text("detail"),
+    page: text("page"),
+    who: text("who"),
+    role: text("role"),
+    /** Klucz do łączenia powtórzeń: źródło + treść + dzień. */
+    dedupeKey: text("dedupeKey").notNull(),
+    count: integer("count").notNull().default(1),
+    firstAt: ts("firstAt").$defaultFn(() => new Date()),
+    lastAt: ts("lastAt").$defaultFn(() => new Date()),
+  },
+  t => [uniqueIndex("errorLog_dedupe").on(t.dedupeKey)]
+);
 
 /* ---------- Centrum wiadomości (Amazon, eBay…) ---------- */
-export const MSG_CHANNELS = ["amazon", "ebay", "allegro", "inpost", "temu", "erli", "inne"] as const;
+export const MSG_CHANNELS = [
+  "amazon",
+  "ebay",
+  "allegro",
+  "inpost",
+  "temu",
+  "erli",
+  "inne",
+] as const;
 /** Rynek rozmowy: Niemcy albo Polska (pole marketplace). */
 export const MSG_MARKETS = ["DE", "PL"] as const;
 export const MSG_STATUSES = ["nowa", "w_toku", "odpowiedziana", "zamknieta"] as const;
 /** Rozmowa z kupującym. externalId – identyfikator z Amazona/eBaya (przy pobieraniu przez API), żeby nie dublować. */
-export const msgThreads = sqliteTable("msgThreads", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  channel: text("channel", { enum: MSG_CHANNELS }).notNull(),
-  marketplace: text("marketplace"),
-  externalId: text("externalId"),
-  buyerName: text("buyerName"),
-  buyerId: text("buyerId"),
-  orderNumber: text("orderNumber"),
-  subject: text("subject"),
-  product: text("product"),
-  status: text("status", { enum: MSG_STATUSES }).notNull().default("nowa"),
-  assignedTo: text("assignedTo"),
-  unread: integer("unread", { mode: "boolean" }).notNull().default(true),
-  lastMessageAt: ts("lastMessageAt").$defaultFn(() => new Date()),
-  createdBy: text("createdBy"),
-  createdAt: ts("createdAt").$defaultFn(() => new Date()),
-}, t => [uniqueIndex("msgThreads_ext").on(t.channel, t.externalId)]);
+export const msgThreads = sqliteTable(
+  "msgThreads",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    channel: text("channel", { enum: MSG_CHANNELS }).notNull(),
+    marketplace: text("marketplace"),
+    externalId: text("externalId"),
+    buyerName: text("buyerName"),
+    buyerId: text("buyerId"),
+    orderNumber: text("orderNumber"),
+    subject: text("subject"),
+    product: text("product"),
+    status: text("status", { enum: MSG_STATUSES }).notNull().default("nowa"),
+    assignedTo: text("assignedTo"),
+    unread: integer("unread", { mode: "boolean" }).notNull().default(true),
+    lastMessageAt: ts("lastMessageAt").$defaultFn(() => new Date()),
+    createdBy: text("createdBy"),
+    createdAt: ts("createdAt").$defaultFn(() => new Date()),
+  },
+  t => [uniqueIndex("msgThreads_ext").on(t.channel, t.externalId)]
+);
 /** Pojedyncza wiadomość: przychodząca (od kupującego) albo nasza odpowiedź. Odpowiedź: do_wyslania → wyslana (albo blad). */
 export const msgMessages = sqliteTable("msgMessages", {
   id: integer("id").primaryKey({ autoIncrement: true }),
