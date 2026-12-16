@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
@@ -98,32 +99,35 @@ export function HelpMenu() {
           </button>
         </div>
       )}
-      {dialog === "news" && (
-        <div className="modal-backdrop" onClick={() => setDialog(null)}>
-          <div
-            className="modal-card wide"
-            onClick={e => e.stopPropagation()}
-            role="dialog"
-            aria-label="Co nowego"
-          >
-            <header>
-              <h3>
-                <Gift size={17} />
-                Co nowego w panelu
-              </h3>
-              <button
-                className="sc-icon-btn"
-                onClick={() => setDialog(null)}
-                aria-label="Zamknij okno"
-              >
-                <X size={16} />
-              </button>
-            </header>
-            <ChangelogList />
-          </div>
-        </div>
-      )}
-      {dialog === "bug" && <BugReportDialog onClose={() => setDialog(null)} />}
+      {dialog === "news" &&
+        createPortal(
+          <div className="modal-backdrop" onClick={() => setDialog(null)}>
+            <div
+              className="modal-card wide"
+              onClick={e => e.stopPropagation()}
+              role="dialog"
+              aria-label="Co nowego"
+            >
+              <header>
+                <h3>
+                  <Gift size={17} />
+                  Co nowego w panelu
+                </h3>
+                <button
+                  className="sc-icon-btn"
+                  onClick={() => setDialog(null)}
+                  aria-label="Zamknij okno"
+                >
+                  <X size={16} />
+                </button>
+              </header>
+              <ChangelogList />
+            </div>
+          </div>,
+          document.body
+        )}
+      {dialog === "bug" &&
+        createPortal(<BugReportDialog onClose={() => setDialog(null)} />, document.body)}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Eye, EyeOff, KeyRound, LogIn, LogOut, ShieldCheck, UserRound, X } from "lucide-react";
@@ -295,31 +296,33 @@ export function UserMenu({
           </button>
         </div>
       )}
-      {pw && (
-        <div className="modal-backdrop" onClick={() => setPw(false)}>
-          <div
-            className="modal-card"
-            onClick={e => e.stopPropagation()}
-            role="dialog"
-            aria-label="Zmień hasło"
-          >
-            <header>
-              <h3>
-                <KeyRound size={17} />
-                Zmień hasło
-              </h3>
-              <button
-                className="sc-icon-btn"
-                onClick={() => setPw(false)}
-                aria-label="Zamknij okno"
-              >
-                <X size={16} />
-              </button>
-            </header>
-            <PasswordFields onDone={() => setPw(false)} />
-          </div>
-        </div>
-      )}
+      {pw &&
+        createPortal(
+          <div className="modal-backdrop" onClick={() => setPw(false)}>
+            <div
+              className="modal-card"
+              onClick={e => e.stopPropagation()}
+              role="dialog"
+              aria-label="Zmień hasło"
+            >
+              <header>
+                <h3>
+                  <KeyRound size={17} />
+                  Zmień hasło
+                </h3>
+                <button
+                  className="sc-icon-btn"
+                  onClick={() => setPw(false)}
+                  aria-label="Zamknij okno"
+                >
+                  <X size={16} />
+                </button>
+              </header>
+              <PasswordFields onDone={() => setPw(false)} />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

@@ -8,6 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
       "Ustawienia → Wygląd → Styl wyglądu: nowy styl „Esencja” – spokojne tło, karty z cieniem zamiast ramek, równe cyfry w tabelach, paski co drugi wiersz, pilne rzeczy z czerwonym akcentem; ciemny tryb w butelkowej zieleni.",
       "Styl „Szkło”: okna (np. Ustawienia, Zgłoś błąd) otwierają się normalnie na środku ekranu i dają się zamknąć.",
       "Ustawienia podzielone na kategorie: Wygląd (Jasny / ciemny, Styl wyglądu, Górny pasek, Klimat świąteczny), Konto, Powiadomienia, Dane, Pomoc.",
+      "Okna Ustawień, „Zgłoś błąd”, „Co nowego” i zmiany hasła stoją na środku ekranu także po przewinięciu strony w dół (wcześniej uciekały do góry razem z chowanym paskiem).",
     ],
   },
   {

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { readUiStyle, saveUiStyle, type UiStyle } from "@/lib/uiStyle";
 import { ask } from "@/components/Confirm";
 import { useEffect, useState } from "react";
@@ -70,14 +71,16 @@ export function SettingsButton({
       >
         <Settings size={18} />
       </button>
-      {open && (
-        <SettingsPanel
-          initial={open}
-          onClose={() => setOpen(null)}
-          autoHide={autoHide}
-          setAutoHide={setAutoHide}
-        />
-      )}
+      {open &&
+        createPortal(
+          <SettingsPanel
+            initial={open}
+            onClose={() => setOpen(null)}
+            autoHide={autoHide}
+            setAutoHide={setAutoHide}
+          />,
+          document.body
+        )}
     </>
   );
 }
