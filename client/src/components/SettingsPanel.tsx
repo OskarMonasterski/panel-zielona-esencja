@@ -86,7 +86,9 @@ export const openSettings = (tab: Tab) =>
 
 export type Tab =
   | "wyglad"
+  | "styl"
   | "pasek"
+  | "swieta"
   | "imie"
   | "progi"
   | "dymki"
@@ -97,12 +99,17 @@ export type Tab =
   | "info";
 const NAV: Array<{ group: string; items: Array<[Tab, string, typeof Palette]> }> = [
   {
-    group: "Ogólne",
+    group: "Wygląd",
     items: [
-      ["wyglad", "Wygląd", Palette],
+      ["wyglad", "Jasny / ciemny", Sun],
+      ["styl", "Styl wyglądu", Palette],
       ["pasek", "Górny pasek", Pin],
-      ["imie", "Twoje imię", UserRound],
+      ["swieta", "Klimat świąteczny", Snowflake],
     ],
+  },
+  {
+    group: "Konto",
+    items: [["imie", "Twoje imię", UserRound]],
   },
   {
     group: "Powiadomienia",
@@ -112,10 +119,15 @@ const NAV: Array<{ group: string; items: Array<[Tab, string, typeof Palette]> }>
     ],
   },
   {
-    group: "System",
+    group: "Dane",
     items: [
       ["kopie", "Kopie zapasowe", Database],
       ["autostart", "Autostart", Power],
+    ],
+  },
+  {
+    group: "Pomoc",
+    items: [
       ["bledy", "Dziennik błędów", ScrollText],
       ["info", "O panelu", Info],
     ],
@@ -139,17 +151,22 @@ function SettingsPanel({
   const nav = NAV.map(g => ({
     ...g,
     items: g.items.flatMap(([k, l, I]): Array<[Tab, string, typeof Palette]> => {
-      if (k === "imie") return login ? [["imie", "Twoje konto", UserRound]] : [];
+      if (k === "imie")
+        return login
+          ? [
+              ["imie", "Twoje konto", UserRound],
+              ...(admin
+                ? ([["konta", "Konta i działy", ShieldCheck]] as Array<
+                    [Tab, string, typeof Palette]
+                  >)
+                : []),
+            ]
+          : [];
       if (k === "autostart" && login) return [];
       if (k === "kopie" && !admin) return [];
-      if (k === "kopie" && login)
-        return [
-          ["konta", "Konta i działy", ShieldCheck],
-          [k, l, I],
-        ];
       return [[k, l, I]];
     }),
-  }));
+  })).filter(g => g.items.length > 0);
   const allowed = nav.flatMap(g => g.items.map(i => i[0]));
   const [tab, setTab] = useState<Tab>(allowed.includes(initial) ? initial : "wyglad");
   useEffect(() => {
@@ -191,7 +208,11 @@ function SettingsPanel({
             ))}
           </nav>
           <div className="settings-body">
-            {(tab === "wyglad" || tab === "pasek" || tab === "imie") && (
+            {(tab === "wyglad" ||
+              tab === "styl" ||
+              tab === "pasek" ||
+              tab === "swieta" ||
+              tab === "imie") && (
               <Appearance part={tab} autoHide={autoHide} setAutoHide={setAutoHide} />
             )}
             {(tab === "progi" || tab === "dymki") && <Notifications part={tab} />}
@@ -211,7 +232,7 @@ function Appearance({
   autoHide,
   setAutoHide,
 }: {
-  part: "wyglad" | "pasek" | "imie";
+  part: "wyglad" | "styl" | "pasek" | "swieta" | "imie";
   autoHide: boolean;
   setAutoHide: (v: boolean) => void;
 }) {
@@ -253,8 +274,8 @@ function Appearance({
           </div>
         </section>
       )}
-      {part === "wyglad" && <UiStylePicker />}
-      {part === "wyglad" && <HolidaySettings />}
+      {part === "styl" && <UiStylePicker />}
+      {part === "swieta" && <HolidaySettings />}
       {part === "pasek" && (
         <section className="set-sec">
           <h4>Górny pasek</h4>
@@ -339,15 +360,49 @@ function Appearance({
 
 function UiStylePicker() {
   const [style, setStyle] = useState<UiStyle>(readUiStyle);
-  const pick = (v: UiStyle) => { setStyle(v); saveUiStyle(v); };
+  const pick = (v: UiStyle) => {
+    setStyle(v);
+    saveUiStyle(v);
+  };
   return (
     <section className="set-sec">
       <h4>Styl wyglądu</h4>
-      <p className="set-help">„Szkło” – półprzezroczyste karty na kolorowym tle, jak w nowych telefonach. „Esencja” – nasz styl: spokojne tło, wyraźne karty, równe cyfry w tabelach, pilne rzeczy naprawdę się wyróżniają. Oba działają w jasnym i ciemnym trybie. Tylko dla tej przeglądarki.</p>
+      <p className="set-help">
+        „Szkło” – półprzezroczyste karty na kolorowym tle, jak w nowych telefonach. „Esencja” – nasz
+        styl: spokojne tło, wyraźne karty, równe cyfry w tabelach, pilne rzeczy naprawdę się
+        wyróżniają. Każdy działa w jasnym i ciemnym trybie (Wygląd → Jasny / ciemny). Tylko dla tej
+        przeglądarki.
+      </p>
       <div className="style-pick">
-        <button className={style === "classic" ? "on" : ""} aria-pressed={style === "classic"} onClick={() => pick("classic")}><span className="style-prev classic" /><b>Klasyczny</b></button>
-        <button className={style === "glass" ? "on" : ""} aria-pressed={style === "glass"} onClick={() => pick("glass")}><span className="style-prev glass" /><b>Szkło</b></button>
-        <button className={style === "esencja" ? "on" : ""} aria-pressed={style === "esencja"} onClick={() => pick("esencja")}><span className="style-prev esencja"><i /><i /><i /></span><b>Esencja</b><em>nowe</em></button>
+        <button
+          className={style === "classic" ? "on" : ""}
+          aria-pressed={style === "classic"}
+          onClick={() => pick("classic")}
+        >
+          <span className="style-prev classic" />
+          <b>Klasyczny</b>
+        </button>
+        <button
+          className={style === "glass" ? "on" : ""}
+          aria-pressed={style === "glass"}
+          onClick={() => pick("glass")}
+        >
+          <span className="style-prev glass" />
+          <b>Szkło</b>
+        </button>
+        <button
+          className={style === "esencja" ? "on" : ""}
+          aria-pressed={style === "esencja"}
+          onClick={() => pick("esencja")}
+        >
+          <span className="style-prev esencja">
+            <i />
+            <i />
+            <i />
+          </span>
+          <b>Esencja</b>
+          <em>nowe</em>
+        </button>
       </div>
     </section>
   );
