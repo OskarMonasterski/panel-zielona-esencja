@@ -3,9 +3,11 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   {
     date: "2026-12-17",
-    title: "Etapy wysyłki FBA, pilne i kilka osób przy pakowaniu",
+    title: "Etapy wysyłki FBA, pilne, notatki i kilka osób przy pakowaniu",
     items: [
-      "Wysyłka FBA ma etapy: Zaplanowana → Towar przyjęty (drugi magazyn ma towar) → Spakowana → Wyjechała. Przycisk na górze wysyłki prowadzi przez kolejne kroki, każdy z datą i osobą; ostatni krok da się cofnąć.",
+      "Wysyłka: notatka przy każdym produkcie (np. „da się zrobić 5 z 10 kartonów”) – piszą Biuro i Magazyn, widać kto i kiedy.",
+      "Nazwy stron jak w menu: Sprzedaż i zapasy / Plan: co wysłać na Amazon / Plan: co zamówić z produkcji, Karty produktów, Zamówienia do produkcji, Wysyłki na Amazon (FBA), Surowce i zakupy.",
+      "Wysyłka na Amazon ma etapy: Do spakowania → W pakowaniu → Spakowana → Wyjechała. Przycisk na górze prowadzi przez kolejne kroki („Wysyłka spakowana”, „Wysyłka wyjechała”), z datą i osobą.",
       "Zamówienie do produkcji: U produkcji → W produkcji → Wyprodukowane → Wysłane na magazyn (zaznacza produkcja) → Przyjęte na magazynie (zaznacza Biuro). Pakowanie i wyjazd są już w Wysyłkach na Amazon.",
       "Menu uporządkowane: „Sprzedaż i plan” (Sprzedaż i zapasy, Plan: co wysłać na Amazon, Plan: co zamówić z produkcji, Karty produktów), nowe ikony. Magazyn widzi tylko Wysyłki na Amazon.",
       "„Pilne” jako wyraźny przycisk – w zamówieniach i teraz też przy produktach w wysyłce FBA (pilne są na górze listy, z czerwonym paskiem).",

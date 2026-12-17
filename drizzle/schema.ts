@@ -393,7 +393,7 @@ export const shipments = sqliteTable("shipments", {
   createdBy: text("createdBy"),
   shippedAt: ts("shippedAt"),
   shippedBy: text("shippedBy"),
-  /** Etapy wysyłki: drugi magazyn przyjął towar → spakował całość → (wyjazd = shippedAt). */
+  /** receivedAt/By – nieużywane (był krok „Towar przyjęty”); packedAt/By – cała wysyłka spakowana. */
   receivedAt: ts("receivedAt"),
   receivedBy: text("receivedBy"),
   packedAt: ts("packedAt"),
@@ -427,6 +427,8 @@ export const shipmentItems = sqliteTable("shipmentItems", {
   packedAt: ts("packedAt"),
   problemNote: text("problemNote"),
   notes: text("notes"),
+  notesBy: text("notesBy"),
+  notesAt: ts("notesAt"),
   /** Etykiety (FBA/DHL) wydrukowane – kto i kiedy zaznaczył. */
   labelsPrintedAt: ts("labelsPrintedAt"),
   labelsPrintedBy: text("labelsPrintedBy"),

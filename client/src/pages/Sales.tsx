@@ -665,14 +665,20 @@ export default function Sales() {
       {rawOnly ? (
         <header className="sales-head">
           <div>
-            <h1>Surowce</h1>
+            <h1>Surowce i zakupy</h1>
             <p>Stany surowca w kg – wpisz po sprawdzeniu; braki zgłaszaj przy surowcu.</p>
           </div>
         </header>
       ) : (
         <header className="sales-head">
           <div>
-            <h1>Sprzedaż FBA / FBM</h1>
+            <h1>
+              {decision === "ship"
+                ? "Plan: co wysłać na Amazon"
+                : decision === "order"
+                  ? "Plan: co zamówić z produkcji"
+                  : "Sprzedaż i zapasy"}
+            </h1>
             <p>
               Dane z arkusza „Braki” · stan na <b>{fmtDay(productsQuery.data?.latestDay)}</b>
               {st?.lastSync

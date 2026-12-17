@@ -99,9 +99,13 @@ const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> 
     desc: "Sprzedaż, zmiana, udział w sprzedaży i zapas",
     wide: true,
   },
-  toShip: { title: "Do wysłania na FBA", desc: "Co i ile wysłać na Amazon", wide: false },
+  toShip: {
+    title: "Plan: co wysłać na Amazon",
+    desc: "Co i ile dosłać do Amazona (FBA)",
+    wide: false,
+  },
   toOrder: {
-    title: "Do zamówienia do magazynu (FBM)",
+    title: "Plan: co zamówić z produkcji",
     desc: "Co i ile domówić do magazynu",
     wide: false,
   },

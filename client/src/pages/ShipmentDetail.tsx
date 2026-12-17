@@ -25,6 +25,7 @@ import {
   Pencil,
   Plus,
   Search,
+  StickyNote,
   Trash2,
   Truck,
   Undo2,
@@ -94,7 +95,7 @@ export default function ShipmentDetail() {
   });
   const stage = trpc.shipments.setStage.useMutation({
     onSuccess: (_r, v) => {
-      if (v.done) toast.success(v.step === "przyjeta" ? "Towar przyjęty" : "Wysyłka spakowana");
+      if (v.done) toast.success("Wysyłka spakowana");
       inv();
     },
     onError: onErr,
@@ -216,19 +217,7 @@ export default function ShipmentDetail() {
               )
             : canPack &&
               s.items.length > 0 &&
-              (!s.receivedAt ? (
-                <button
-                  className="button primary small"
-                  onClick={() => {
-                    const who = requireName();
-                    if (who) stage.mutate({ id, step: "przyjeta", done: true, who });
-                  }}
-                  title="Drugi magazyn przyjął towar do tej wysyłki"
-                >
-                  <PackageCheck size={14} />
-                  Towar przyjęty
-                </button>
-              ) : !s.packedAt ? (
+              (!s.packedAt ? (
                 <button
                   className={s.allPacked ? "button primary small" : "sc-chip"}
                   onClick={() => {
@@ -282,13 +271,14 @@ export default function ShipmentDetail() {
 
       <ol className="ship-steps" aria-label="Etapy wysyłki">
         {[
-          { k: "plan", label: "Zaplanowana", at: s.createdAt, by: s.createdBy, done: true },
+          { k: "plan", label: "Do spakowania", at: s.createdAt, by: s.createdBy, done: true },
           {
-            k: "przyjeta",
-            label: "Towar przyjęty",
-            at: s.receivedAt,
-            by: s.receivedBy,
-            done: !!s.receivedAt,
+            k: "pakowanie",
+            label: "W pakowaniu",
+            at: null,
+            by: null,
+            done: s.packed > 0 || !!s.packedAt,
+            info: `${s.packed} / ${s.cartons} kart.`,
           },
           {
             k: "spakowana",
@@ -306,8 +296,7 @@ export default function ShipmentDetail() {
           },
         ].map((st, i, arr) => {
           const current = st.done && !arr[i + 1]?.done;
-          const undoable =
-            canPack && !sent && current && (st.k === "przyjeta" || st.k === "spakowana");
+          const undoable = canPack && !sent && current && st.k === "spakowana";
           return (
             <li key={st.k} className={`${st.done ? "done" : ""} ${current ? "current" : ""}`}>
               <i>{st.done ? <Check size={12} /> : i + 1}</i>
@@ -325,8 +314,8 @@ export default function ShipmentDetail() {
                   </small>
                 ) : (
                   <small>
-                    {st.k === "przyjeta"
-                      ? "drugi magazyn ma towar"
+                    {"info" in st && st.info
+                      ? st.info
                       : st.k === "spakowana"
                         ? "wszystkie kartony gotowe"
                         : st.k === "wyslana"
@@ -342,7 +331,7 @@ export default function ShipmentDetail() {
                       if (who)
                         stage.mutate({
                           id,
-                          step: st.k as "przyjeta" | "spakowana",
+                          step: "spakowana",
                           done: false,
                           who,
                         });
@@ -594,6 +583,81 @@ function LabelSlot({
   );
 }
 
+/** Notatka przy produkcie w wysyłce (np. „da się zrobić 5 z 10 kartonów”). */
+function ItemNote({ it, canEdit }: { it: Item; canEdit: boolean }) {
+  const utils = trpc.useUtils();
+  const requireName = useRequireName();
+  const [edit, setEdit] = useState<string | null>(null);
+  const m = trpc.shipments.setItemNote.useMutation({
+    onSuccess: () => {
+      setEdit(null);
+      utils.shipments.invalidate();
+    },
+    onError: e => toast.error(e.message),
+  });
+  const save = () => {
+    const who = requireName();
+    if (who && edit !== null) m.mutate({ itemId: it.id, note: edit.trim(), who });
+  };
+  if (edit !== null)
+    return (
+      <div className="item-note-edit">
+        <textarea
+          value={edit}
+          autoFocus
+          rows={2}
+          maxLength={500}
+          placeholder="np. da się zrobić 5 z 10 kartonów"
+          aria-label="Notatka do produktu"
+          onChange={e => setEdit(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              save();
+            }
+            if (e.key === "Escape") setEdit(null);
+          }}
+        />
+        <div>
+          <button className="button primary small" onClick={save} disabled={m.isPending}>
+            Zapisz
+          </button>
+          <button className="sc-chip" onClick={() => setEdit(null)}>
+            Anuluj
+          </button>
+        </div>
+      </div>
+    );
+  if (it.notes)
+    return (
+      <div className="item-note">
+        <StickyNote size={12} />
+        <span>
+          {it.notes}
+          {it.notesBy && (
+            <small>
+              {" "}
+              – {it.notesBy}
+              {it.notesAt
+                ? `, ${new Date(it.notesAt).toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`
+                : ""}
+            </small>
+          )}
+        </span>
+        {canEdit && (
+          <button className="link-btn" onClick={() => setEdit(it.notes ?? "")}>
+            zmień
+          </button>
+        )}
+      </div>
+    );
+  return canEdit ? (
+    <button className="link-btn item-note-add" onClick={() => setEdit("")}>
+      <StickyNote size={12} /> Notatka
+    </button>
+  ) : null;
+}
+
 /** Kto pakował – kilka osób. Imię dopisuje się samo przy pakowaniu; tu można dodać pozostałe albo poprawić. */
 function Packers({ it, canEdit }: { it: Item; canEdit: boolean }) {
   const utils = trpc.useUtils();
@@ -754,6 +818,7 @@ function ItemRow({
           ) : null}
           <b className="prod-name">{it.product?.namePl ?? "?"}</b>
           <small className="prod-ean">EAN {it.product?.ean}</small>
+          <ItemNote it={it} canEdit={(isBiuro || canPack) && !sent} />
           {it.problemNote && (
             <div className="problem-inline small">
               <AlertOctagon size={12} />

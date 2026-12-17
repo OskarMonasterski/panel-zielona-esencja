@@ -13265,3 +13265,13 @@ html.dark .pf-h, html.dark .pf-manage li > small { color: #a9bdae; }
 .packers-edit small { flex-basis: 100%; color: #7b8b80; font-size: 11px; }
 @media (max-width: 900px) { .ship-steps { grid-template-columns: repeat(2, 1fr); } .ship-steps li::after { display: none; } }
 .st-do_magazynu { background: #e6eefb; color: #1f4fa3; }
+
+/* Wysyłka: notatka przy produkcie */
+.item-note { display: flex; align-items: flex-start; gap: 5px; margin-top: 5px; padding: 5px 8px; border-radius: 7px; background: #fff8e1; color: #5d4a12; font-size: 12.5px; line-height: 1.4; max-width: 340px; }
+.item-note svg { flex: none; margin-top: 2px; }
+.item-note small { color: #8a7a4a; }
+.item-note .link-btn { margin-left: auto; font-size: 12px; }
+.item-note-add { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 12px; }
+.item-note-edit { display: grid; gap: 6px; margin-top: 5px; max-width: 340px; }
+.item-note-edit textarea { width: 100%; padding: 6px 8px; border: 1px solid #cfdccb; border-radius: 8px; font: inherit; font-size: 13px; resize: vertical; }
+.item-note-edit > div { display: flex; gap: 6px; }

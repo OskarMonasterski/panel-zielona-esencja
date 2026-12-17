@@ -185,7 +185,7 @@ function itemView(it: ShipmentItemRow, p?: Prod) {
 function summary(s: ShipmentRow, items: ReturnType<typeof itemView>[]) {
   const cartons = items.reduce((a, i) => a + i.cartons, 0);
   const packed = items.reduce((a, i) => a + Math.min(i.packedCartons, i.cartons), 0);
-  // Etapy: czeka na towar → przyjęta (drugi magazyn ma towar) → w pakowaniu → spakowana (zaznaczona) → wyjechała.
+  // Etapy: do spakowania → w pakowaniu → spakowana (zaznaczona) → wyjechała.
   const status = s.shippedAt
     ? "wyslana"
     : items.some(i => i.status === "brak")
@@ -194,9 +194,7 @@ function summary(s: ShipmentRow, items: ReturnType<typeof itemView>[]) {
         ? "spakowana"
         : packed > 0
           ? "w_trakcie"
-          : s.receivedAt
-            ? "przyjeta"
-            : "zaplanowana";
+          : "zaplanowana";
   return {
     ...s,
     status,
@@ -855,12 +853,12 @@ export const shipmentsRouter = router({
       return { status: statusFromPacked(packed, it.cartons), timer };
     }),
 
-  /** Etap wysyłki: towar przyjęty / wysyłka spakowana (albo cofnięcie). Wyjazd – markShipped. */
+  /** Etap wysyłki: cała wysyłka spakowana (albo cofnięcie). Wyjazd – markShipped. */
   setStage: protectedProcedure
     .input(
       z.object({
         id: z.number().int().positive(),
-        step: z.enum(["przyjeta", "spakowana"]),
+        step: z.literal("spakowana"),
         done: z.boolean(),
         who: whoReq,
       })
@@ -874,26 +872,46 @@ export const shipmentsRouter = router({
       requireOpen(s);
       const now = input.done ? new Date() : null;
       const who = input.done ? input.who : null;
-      const patch =
-        input.step === "przyjeta"
-          ? input.done
-            ? { receivedAt: now, receivedBy: who }
-            : { receivedAt: null, receivedBy: null, packedAt: null, packedBy: null }
-          : input.done
-            ? {
-                packedAt: now,
-                packedBy: who,
-                receivedAt: s.receivedAt ?? now,
-                receivedBy: s.receivedBy ?? who,
-              }
-            : { packedAt: null, packedBy: null };
+      const patch = input.done
+        ? { packedAt: now, packedBy: who }
+        : { packedAt: null, packedBy: null };
       await d.update(shipments).set(patch).where(eq(shipments.id, s.id));
-      const label = input.step === "przyjeta" ? "towar przyjęty" : "wysyłka spakowana";
+      const label = "wysyłka spakowana";
       await logEvent({
         shipmentId: s.id,
         kind: input.done ? label : `cofnięto: ${label}`,
         who: input.who,
         role,
+      });
+      return { ok: true };
+    }),
+
+  /** Notatka przy pozycji – np. „da się zrobić 5 z 10 kartonów”. Piszą Biuro i Magazyn. */
+  setItemNote: protectedProcedure
+    .input(
+      z.object({
+        itemId: z.number().int().positive(),
+        note: z.string().trim().max(500),
+        who: whoReq,
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const role = roleFrom(ctx.req);
+      requireRole(role, ["biuro", "magazyn"], "pisać notatek w wysyłce");
+      const d = await db();
+      const { it, s } = await getItem(input.itemId);
+      const note = input.note ? `${input.note}` : null;
+      await d
+        .update(shipmentItems)
+        .set({ notes: note, notesBy: note ? input.who : null, notesAt: note ? new Date() : null })
+        .where(eq(shipmentItems.id, it.id));
+      await logEvent({
+        shipmentId: s.id,
+        itemId: it.id,
+        kind: note ? "notatka" : "usunięto notatkę",
+        who: input.who,
+        role,
+        note,
       });
       return { ok: true };
     }),

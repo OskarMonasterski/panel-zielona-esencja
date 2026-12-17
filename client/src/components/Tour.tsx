@@ -99,7 +99,7 @@ const BY_ROLE: Record<Role, Step[]> = {
     {
       sel: "[data-tour='nav-magazyn']",
       title: "Magazyn",
-      text: "Wysyłki na Amazon (przyjęcie towaru, etykiety, pakowanie, wyjazd) oraz terminy ważności i ich kontrole.",
+      text: "Wysyłki na Amazon (etykiety, pakowanie, wyjazd) oraz terminy ważności i ich kontrole.",
     },
     {
       sel: "[data-tour='nav-klienci']",
@@ -117,13 +117,13 @@ const BY_ROLE: Record<Role, Step[]> = {
     {
       sel: "[data-tour='nav-magazyn']",
       title: "Twoje menu: Magazyn",
-      text: "Wysyłki na Amazon (FBA) – tu jest cała Twoja praca: przyjęcie towaru, etykiety, pakowanie, MM i wyjazd.",
+      text: "Wysyłki na Amazon (FBA) – tu jest cała Twoja praca: etykiety, pakowanie, MM, notatki i wyjazd.",
     },
     {
       sel: "main header, main h1",
       path: "/wysylki",
       title: "Wysyłki na Amazon",
-      text: "Otwórz wysyłkę na dziś: „Towar przyjęty” → drukujesz etykiety FBA i DHL i zaznaczasz „wydrukowane” → Start i pakowanie (PILNE najpierw) → MM → „Wysyłka spakowana” → „Wysyłka wyjechała”. Gdy czegoś brakuje – „brak towaru”.",
+      text: "Otwórz wysyłkę na dziś: drukujesz etykiety FBA i DHL i zaznaczasz „wydrukowane” → Start i pakowanie (PILNE najpierw) → MM → „Wysyłka spakowana” → „Wysyłka wyjechała”. Uwagi wpisuj w „Notatka”, a gdy czegoś brakuje – „brak towaru”.",
     },
   ],
   produkcja: [

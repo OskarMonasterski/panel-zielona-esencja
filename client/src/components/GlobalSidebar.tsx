@@ -100,7 +100,7 @@ export const NAV: NavGroup[] = [
       {
         href: "/produkty",
         label: "Karty produktów",
-        desc: "Menedżer produktów: nazwy, EAN, kategorie, przypomnienia",
+        desc: "Nazwy, EAN, kategorie, wstrzymanie, przypomnienia",
         icon: Tags,
       },
     ],

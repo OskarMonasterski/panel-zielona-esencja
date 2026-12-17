@@ -901,7 +901,7 @@ export default function Products() {
     <main className="sales-page products-page">
       <header className="sales-head">
         <div>
-          <h1>Menedżer produktów</h1>
+          <h1>Karty produktów</h1>
           <p>
             <b>{counts.active}</b> aktywnych · {counts.fba} na FBA ·{" "}
             <b className={counts.blocked ? "warn-txt" : ""}>{counts.blocked}</b> wstrzymanych ·{" "}

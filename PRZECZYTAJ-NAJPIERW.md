@@ -35,7 +35,7 @@ Wymagany Node.js 22.
 * **Działa:** Pulpit, sprzedaż FBA/FBM z arkusza Google, surowce i zakupy, zamówienia do produkcji, wysyłki FBA
   (etykiety PDF, pakowanie z licznikiem czasu, MM), terminy ważności i kontrole, menedżer produktów, wiadomości
   (ręcznie – bez API platform), konta z logowaniem i działy, kopie bazy, dziennik błędów, instrukcja i przewodnik
-  dla pracowników, etapy wysyłki FBA (towar przyjęty → spakowana → wyjechała), pilne pozycje, kilka osób przy pakowaniu.
+  dla pracowników, etapy wysyłki FBA (do spakowania → w pakowaniu → spakowana → wyjechała), pilne pozycje, notatki, kilka osób przy pakowaniu.
 * **Zaraz po tej paczce (dostaniesz jako aktualizację):**
   * blokada modułów według działu także po stronie API – dziś ukrywa je strona; dane klientów API blokuje już teraz;
 * **Po starcie na serwerze:** API Sellasist, Amazon SP-API i eBay, kopia bazy poza serwerem, RODO

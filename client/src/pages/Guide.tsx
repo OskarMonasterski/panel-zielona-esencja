@@ -129,7 +129,7 @@ const GUIDES: Guide[] = [
           },
           {
             t: "Wyjazd",
-            d: "Magazyn prowadzi wysyłkę przez etapy: Towar przyjęty → Spakowana → Wyjechała. Produkt, który ma jechać najpierw, oznacz „Oznacz jako pilne”.",
+            d: "Magazyn prowadzi wysyłkę: Do spakowania → W pakowaniu → Spakowana → Wyjechała. Produkt, który ma jechać najpierw, oznacz „Oznacz jako pilne”; uwagi magazynu zobaczysz w notatce przy produkcie.",
           },
         ],
       },
@@ -157,7 +157,7 @@ const GUIDES: Guide[] = [
         steps: [
           {
             t: "Karty produktów",
-            d: "Sprzedaż i plan → Karty produktów (Menedżer produktów): EAN, kategorie, przypomnienia. Produkt usuniesz tylko, jeśli nie był w żadnym zamówieniu ani wysyłce.",
+            d: "Sprzedaż i plan → Karty produktów: nazwy, EAN, kategorie, przypomnienia. Produkt usuniesz tylko, jeśli nie był w żadnym zamówieniu ani wysyłce.",
             href: "/produkty",
           },
           {
@@ -176,7 +176,7 @@ const GUIDES: Guide[] = [
   {
     id: "magazyn",
     label: "Magazyn",
-    intro: "Magazyn przyjmuje towar do wysyłek na Amazon, pakuje je, robi MM i odprawia kuriera.",
+    intro: "Magazyn pakuje wysyłki na Amazon, robi MM i odprawia kuriera.",
     sections: [
       {
         title: "Pakowanie wysyłki",
@@ -185,10 +185,6 @@ const GUIDES: Guide[] = [
             t: "Otwórz wysyłkę",
             d: "Magazyn → Wysyłki na Amazon (FBA) → kliknij wysyłkę na dziś. Każdy wiersz to jeden produkt: ile kartonów i po ile sztuk. Produkty „PILNE” są na górze – pakuj je najpierw.",
             href: "/wysylki",
-          },
-          {
-            t: "Towar przyjęty",
-            d: "Gdy towar do wysyłki dotrze na magazyn – przycisk „Towar przyjęty” na górze wysyłki. Etapy widać na pasku: Zaplanowana → Towar przyjęty → Spakowana → Wyjechała.",
           },
           {
             t: "Wydrukuj etykiety",
@@ -203,8 +199,12 @@ const GUIDES: Guide[] = [
             d: "Po zrobieniu przesunięcia magazynowego zaznacz kratkę „MM” przy produkcie.",
           },
           {
+            t: "Notatka",
+            d: "Coś nie tak z produktem? „Notatka” pod nazwą produktu, np. „da się zrobić 5 z 10 kartonów”. Biuro zobaczy ją od razu.",
+          },
+          {
             t: "Spakowana i wyjazd",
-            d: "Po spakowaniu wszystkiego – „Wysyłka spakowana”. Gdy kurier zabierze – „Wysyłka wyjechała”.",
+            d: "Etapy widać na pasku: Do spakowania → W pakowaniu → Spakowana → Wyjechała. Po spakowaniu wszystkiego – „Wysyłka spakowana”, gdy kurier zabierze – „Wysyłka wyjechała”.",
           },
           {
             t: "Brakuje towaru?",

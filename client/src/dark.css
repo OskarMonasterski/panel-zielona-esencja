@@ -3604,3 +3604,6 @@ html.dark .ship-steps small, html.dark .ship-steps li:not(.done) b { color: #a9b
 html.dark .packers { color: #c3d3c7; }
 html.dark .packers-edit input { background: #12221a; border-color: #2f4636; color: #e6efe7; }
 html.dark .st-do_magazynu { background: #1b2c4a; color: #a9c6ff; }
+html.dark .item-note { background: #3a3215; color: #f0dfa3; }
+html.dark .item-note small { color: #c9b97f; }
+html.dark .item-note-edit textarea { background: #12221a; border-color: #2f4636; color: #e6efe7; }

@@ -52,7 +52,7 @@ export default function Orders() {
     <main className="sales-page orders-page">
       <header className="sales-head">
         <div>
-          <h1>Zamówienia</h1>
+          <h1>Zamówienia do produkcji</h1>
           <p>
             Zamówienia towaru dla produkcji – całe zapotrzebowanie na Amazon, rozdzielone na FBA i
             FBM.

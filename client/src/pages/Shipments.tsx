@@ -51,8 +51,7 @@ export const nextWorkday = (d = new Date()) => {
   return iso(x);
 };
 export const SHIP_STATUS: Record<string, { label: string; cls: string }> = {
-  zaplanowana: { label: "Czeka na towar", cls: "st-plan" },
-  przyjeta: { label: "Towar przyjęty", cls: "st-prog" },
+  zaplanowana: { label: "Do spakowania", cls: "st-plan" },
   w_trakcie: { label: "W pakowaniu", cls: "st-prog" },
   spakowana: { label: "Spakowana", cls: "st-done" },
   wyslana: { label: "Wyjechała", cls: "st-sent" },
@@ -107,7 +106,7 @@ export default function Shipments() {
     <main className="sales-page shipments-page">
       <header className="sales-head">
         <div>
-          <h1>Wysyłki FBA</h1>
+          <h1>Wysyłki na Amazon (FBA)</h1>
         </div>
         <div className="sales-head-actions">
           {isBiuro && (
