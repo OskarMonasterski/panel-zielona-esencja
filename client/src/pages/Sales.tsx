@@ -1,7 +1,7 @@
 import { canSeeArea } from "@/lib/access";
 import { useEffect, useMemo, useState } from "react";
 import { Skeleton } from "@/components/Skeleton";
-import { useSearch } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { WideTable } from "@/components/WideTable";
 import { PlanParamsButton } from "@/components/PlanParams";
 import { toast } from "sonner";
@@ -423,6 +423,7 @@ export function SalesDrawerByEan({ ean, onClose }: { ean: string; onClose: () =>
 export default function Sales() {
   const { isAuthenticated } = useAuth();
   const search = useSearch();
+  const [, navigateTo] = useLocation();
   const utils = trpc.useUtils();
   const productsQuery = trpc.sales.products.useQuery(undefined, {
     enabled: isAuthenticated,
@@ -498,9 +499,9 @@ export default function Sales() {
       setQuery(params.get("q") ?? "");
       if (/^\d{8,14}$/.test(params.get("q") ?? "")) setOpenEan(params.get("q"));
     }
+    // Zakładka widoku zawsze z adresu – bez parametru to „Wszystkie produkty”.
     const d = params.get("decyzja");
-    if (d === "wyslac") setDecision("ship");
-    if (d === "zamowic") setDecision("order");
+    setDecision(d === "wyslac" ? "ship" : d === "zamowic" ? "order" : "all");
     const k = params.get("kat")?.toUpperCase();
     if (k === "A" || k === "B" || k === "C" || k === "D") setCat(k);
   }, [search]);
@@ -546,25 +547,39 @@ export default function Sales() {
   });
 
   const products = productsQuery.data?.products ?? [];
-  const filtered = useMemo(() => {
+  // Wspólne filtry (szukaj, kategoria). Zakładki „Do wysłania” / „Do zamówienia” pokazują pełną listę –
+  // także produkty bez sprzedaży – żeby plan zgadzał się z liczbą na Pulpicie.
+  const matchesOther = (p: Product, withSelling: boolean) => {
     const q = query.trim().toLocaleLowerCase("pl-PL");
+    if (withSelling && onlySelling && !q && p.salesTotal30 <= 0) return false;
+    if (q && !`${p.namePl} ${p.nameDe ?? ""} ${p.ean}`.toLocaleLowerCase("pl-PL").includes(q))
+      return false;
+    if (cat !== "all") {
+      const match =
+        catBasis === "fba"
+          ? p.catFba === cat
+          : catBasis === "fbm"
+            ? p.catFbm === cat
+            : p.catFba === cat || p.catFbm === cat;
+      if (!match) return false;
+    } else if (catBasis === "fba" && !p.catFba) return false;
+    else if (catBasis === "fbm" && !p.catFbm) return false;
+    return true;
+  };
+  const viewCounts = useMemo(
+    () => ({
+      all: products.filter(p => matchesOther(p, true)).length,
+      ship: products.filter(p => p.fbaDecision === "Wysłać" && matchesOther(p, false)).length,
+      order: products.filter(p => p.fbmDecision === "Zamówić" && matchesOther(p, false)).length,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [products, query, cat, catBasis, onlySelling]
+  );
+  const filtered = useMemo(() => {
     const list = products.filter(p => {
-      if (onlySelling && !q && p.salesTotal30 <= 0) return false;
-      if (q && !`${p.namePl} ${p.nameDe ?? ""} ${p.ean}`.toLocaleLowerCase("pl-PL").includes(q))
-        return false;
-      if (cat !== "all") {
-        const match =
-          catBasis === "fba"
-            ? p.catFba === cat
-            : catBasis === "fbm"
-              ? p.catFbm === cat
-              : p.catFba === cat || p.catFbm === cat;
-        if (!match) return false;
-      } else if (catBasis === "fba" && !p.catFba) return false;
-      else if (catBasis === "fbm" && !p.catFbm) return false;
       if (decision === "ship" && p.fbaDecision !== "Wysłać") return false;
       if (decision === "order" && p.fbmDecision !== "Zamówić") return false;
-      return true;
+      return matchesOther(p, decision === "all");
     });
     const val = (p: Product) => p[sort.key] ?? (sort.dir === 1 ? Infinity : -Infinity);
     return list.sort((a, b) =>
@@ -672,13 +687,7 @@ export default function Sales() {
       ) : (
         <header className="sales-head">
           <div>
-            <h1>
-              {decision === "ship"
-                ? "Plan: co wysłać na Amazon"
-                : decision === "order"
-                  ? "Plan: co zamówić z produkcji"
-                  : "Sprzedaż i zapasy"}
-            </h1>
+            <h1>Sprzedaż i zapasy</h1>
             <p>
               Dane z arkusza „Braki” · stan na <b>{fmtDay(productsQuery.data?.latestDay)}</b>
               {st?.lastSync
@@ -789,6 +798,25 @@ export default function Sales() {
         />
       ) : (
         <>
+          <nav className="view-tabs" aria-label="Widok">
+            {(
+              [
+                ["all", "Wszystkie produkty", viewCounts.all, ""],
+                ["ship", "Do wysłania na Amazon", viewCounts.ship, "?decyzja=wyslac"],
+                ["order", "Do zamówienia z produkcji", viewCounts.order, "?decyzja=zamowic"],
+              ] as const
+            ).map(([k, label, n, q]) => (
+              <button
+                key={k}
+                className={`view-tab vt-${k} ${decision === k ? "on" : ""}`}
+                aria-pressed={decision === k}
+                onClick={() => navigateTo(`/sprzedaz${q}`)}
+              >
+                <span>{label}</span>
+                <b>{n}</b>
+              </button>
+            ))}
+          </nav>
           <div className="sales-filters">
             <div className="sales-search">
               <Search size={15} />
@@ -819,15 +847,6 @@ export default function Sales() {
               <option value="fba">tylko FBA (wg kategorii FBA)</option>
               <option value="fbm">tylko FBM (wg kategorii FBM)</option>
             </select>
-            <select
-              value={decision}
-              onChange={e => setDecision(e.target.value as typeof decision)}
-              aria-label="Decyzja"
-            >
-              <option value="all">Wszystkie produkty</option>
-              <option value="ship">Tylko do wysłania na FBA</option>
-              <option value="order">Tylko do zamówienia do magazynu</option>
-            </select>
             <label className="sales-check">
               <input
                 type="checkbox"
@@ -836,6 +855,20 @@ export default function Sales() {
               />
               Tylko ze sprzedażą
             </label>
+            {(query || cat !== "all" || catBasis !== "any" || !onlySelling) && (
+              <button
+                className="sc-chip"
+                onClick={() => {
+                  setQuery("");
+                  setCat("all");
+                  setCatBasis("any");
+                  setOnlySelling(true);
+                }}
+              >
+                <X size={13} />
+                Wyczyść filtry
+              </button>
+            )}
             <div
               className="seg small view-toggle"
               role="group"

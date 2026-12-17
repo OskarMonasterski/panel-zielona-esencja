@@ -3,6 +3,14 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   {
     date: "2026-12-17",
+    title: "Sprzedaż i zapasy: zakładki zamiast osobnych pozycji w menu",
+    items: [
+      "Na górze strony trzy zakładki z licznikami: Wszystkie produkty · Do wysłania na Amazon · Do zamówienia z produkcji. W menu zostały tylko „Sprzedaż i zapasy” i „Karty produktów”.",
+      "Zakładka jest w adresie strony (działa „wstecz”, linki z Pulpitu otwierają właściwą). Nowy przycisk „Wyczyść filtry”.",
+    ],
+  },
+  {
+    date: "2026-12-17",
     title: "Etapy wysyłki FBA, pilne, notatki i kilka osób przy pakowaniu",
     items: [
       "Wysyłka: notatka przy każdym produkcie (np. „da się zrobić 5 z 10 kartonów”) – piszą Biuro i Magazyn, widać kto i kiedy.",

@@ -13275,3 +13275,13 @@ html.dark .pf-h, html.dark .pf-manage li > small { color: #a9bdae; }
 .item-note-edit { display: grid; gap: 6px; margin-top: 5px; max-width: 340px; }
 .item-note-edit textarea { width: 100%; padding: 6px 8px; border: 1px solid #cfdccb; border-radius: 8px; font: inherit; font-size: 13px; resize: vertical; }
 .item-note-edit > div { display: flex; gap: 6px; }
+
+/* Sprzedaż i zapasy – zakładki widoku z licznikami */
+.view-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.view-tab { display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px; border: 1.5px solid #dfe8db; border-radius: 12px; background: #fff; color: #33463a; font-size: 14px; font-weight: 700; cursor: pointer; }
+.view-tab b { min-width: 26px; padding: 2px 8px; border-radius: 999px; background: #eef3ec; color: #1a3a24; font-size: 13px; text-align: center; }
+.view-tab:hover { border-color: #9fd17a; }
+.view-tab.on { border-color: #1a791f; background: #eef8e8; color: #0d3d17; box-shadow: 0 0 0 1px #1a791f inset; }
+.view-tab.vt-ship b { background: #fde8e6; color: #b3261e; }
+.view-tab.vt-order b { background: #fff1d6; color: #8a5a00; }
+.view-tab.on b { background: #1a791f; color: #fff; }

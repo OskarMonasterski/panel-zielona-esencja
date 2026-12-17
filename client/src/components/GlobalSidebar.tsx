@@ -82,20 +82,8 @@ export const NAV: NavGroup[] = [
       {
         href: "/sprzedaz",
         label: "Sprzedaż i zapasy",
-        desc: "Wszystkie produkty: sprzedaż z 30 dni, zapas na Amazonie i u nas",
+        desc: "Sprzedaż z 30 dni i zapasy; zakładki: do wysłania na Amazon, do zamówienia z produkcji",
         icon: ChartLine,
-      },
-      {
-        href: "/sprzedaz?decyzja=wyslac",
-        label: "Plan: co wysłać na Amazon",
-        desc: "Czego brakuje w magazynach Amazona (FBA) i ile sztuk dosłać",
-        icon: Send,
-      },
-      {
-        href: "/sprzedaz?decyzja=zamowic",
-        label: "Plan: co zamówić z produkcji",
-        desc: "Czego zaraz zabraknie u nas w magazynie (FBM)",
-        icon: ShoppingCart,
       },
       {
         href: "/produkty",

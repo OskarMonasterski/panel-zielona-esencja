@@ -3607,3 +3607,9 @@ html.dark .st-do_magazynu { background: #1b2c4a; color: #a9c6ff; }
 html.dark .item-note { background: #3a3215; color: #f0dfa3; }
 html.dark .item-note small { color: #c9b97f; }
 html.dark .item-note-edit textarea { background: #12221a; border-color: #2f4636; color: #e6efe7; }
+html.dark .view-tab { border-color: #2a3d2e; background: #13241a; color: #c3d3c7; }
+html.dark .view-tab b { background: #1d3125; color: #e6efe7; }
+html.dark .view-tab.on { border-color: #5fae22; background: #1b3322; color: #e6efe7; box-shadow: 0 0 0 1px #5fae22 inset; }
+html.dark .view-tab.vt-ship b { background: #3a1d1b; color: #f2a29a; }
+html.dark .view-tab.vt-order b { background: #3a2e12; color: #f0c96a; }
+html.dark .view-tab.on b { background: #3f9a2b; color: #fff; }

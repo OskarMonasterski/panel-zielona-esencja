@@ -89,7 +89,7 @@ const BY_ROLE: Record<Role, Step[]> = {
     {
       sel: "[data-tour='nav-sprzedaz']",
       title: "Sprzedaż i plan",
-      text: "Sprzedaż i zapasy z arkusza „Braki”, plan: co wysłać na Amazon i co zamówić z produkcji, karty produktów.",
+      text: "Sprzedaż i zapasy z arkusza „Braki” (z zakładkami: do wysłania na Amazon, do zamówienia z produkcji) oraz karty produktów.",
     },
     {
       sel: "[data-tour='nav-produkcja']",
@@ -107,10 +107,10 @@ const BY_ROLE: Record<Role, Step[]> = {
       text: "Wiadomości od kupujących (Amazon, eBay, polskie platformy) i reklamacje. Widzi to tylko Biuro.",
     },
     {
-      sel: ".sales-filters, main header",
+      sel: ".view-tabs, main header",
       path: "/sprzedaz?decyzja=wyslac",
-      title: "Co wysłać na Amazon",
-      text: "Tak wygląda „Plan: co wysłać na Amazon”: produkty z kończącym się zapasem i ile sztuk wysłać. Filtry na górze, klik w produkt otwiera kartę.",
+      title: "Sprzedaż i zapasy – zakładki",
+      text: "Jedna strona, trzy widoki: wszystkie produkty, do wysłania na Amazon i do zamówienia z produkcji – liczby mówią, ile jest do zrobienia. Klik w produkt otwiera kartę.",
     },
   ],
   magazyn: [
