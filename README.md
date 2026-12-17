@@ -2,7 +2,7 @@
 
 Wewnętrzny panel operacyjny Zielonej Esencji. Autor: **Oskar Monasterski**.
 
-Wdrożenie na serwer, przeprowadzka bazy, aktualizacje: [`docs/WDROZENIE.md`](docs/WDROZENIE.md).
+Na start: [`PRZECZYTAJ-NAJPIERW.md`](PRZECZYTAJ-NAJPIERW.md). Wdrożenie na serwer, przeprowadzka bazy, aktualizacje: [`docs/WDROZENIE.md`](docs/WDROZENIE.md).
 
 Moduły: Pulpit · Sprzedaż FBA/FBM (z arkusza Google „Braki”) · Surowce i zakupy · Zamówienia do produkcji ·
 Wysyłki FBA · Terminy ważności (partie, kontrole) · Menedżer produktów · Wiadomości (Amazon, eBay, Allegro…,
@@ -56,7 +56,7 @@ konto administratora z `.env`.
 
 * **Serwer (`PANEL_LOGIN=1`)** – logowanie loginem i hasłem. Dział (biuro, magazyn, produkcja, zakupy) jest
   przypisany do konta i sprawdzany na serwerze. Uprawnienia: pracownik / kierownik (podgląd wszystkich działów) /
-  administrator (konta, kopie bazy). Konta zakłada administrator w Ustawienia → Konta i działy.
+  administrator (konta, kopie bazy). Konta zakłada administrator w Ustawienia → Konto → Konta i działy.
 * **Laptop (bez `PANEL_LOGIN`)** – jedno wspólne konto, dział wybierany w przeglądarce. Wersja na laptopa to jeden
   plik: `pnpm build:laptop` → `build/server.mjs` + `dist/public`.
 
