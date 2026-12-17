@@ -8,7 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
       "„Przyjęte na magazynie” zaznacza magazyn: na górze Wysyłek na Amazon jest „Do przyjęcia z produkcji” – to, co produkcja oznaczyła jako „Wysłane na magazyn”.",
       "Wysyłka: „Notatki do wysyłki” na dole – tak jak w zamówieniach (kto, kiedy, którego produktu dotyczy, edycja). Przy produkcie widać liczbę notatek.",
       "„Pilne” w wysyłce oznacza tylko Biuro; magazyn widzi znacznik PILNE.",
-      "Poprawka: produkcja może ustawić etap „Wysłane na magazyn”.",
+      "Poprawka: produkcja może ustawić etap „Wysłane na magazyn”; „Przyjęte na magazynie” nie pokazuje się już produkcji na liście etapów.",
     ],
   },
   {

@@ -1670,7 +1670,10 @@ export default function OrderDetail() {
                         }}
                         aria-label="Etap pozycji"
                       >
-                        {STAGE_ORDER.filter((s, i) => i <= 4 || s === l.stage).map(s => (
+                        {STAGE_ORDER.filter(
+                          (s, i) =>
+                            s === l.stage || (i <= 4 && !(role === "produkcja" && s === "przyjete"))
+                        ).map(s => (
                           <option
                             key={s}
                             value={s}
