@@ -26,6 +26,7 @@ import {
   Search,
   Send,
   StickyNote,
+  Settings2,
   Trash2,
   Undo2,
   X,
@@ -190,15 +191,6 @@ function MessagesInner() {
   const allPlatforms = usePlatforms();
   const shownPlatforms = allPlatforms.filter(p => market === "all" || p.market === market);
   const [addPlatform, setAddPlatform] = useState(false);
-  const utilsPf = trpc.useUtils();
-  const removePf = trpc.messages.removePlatform.useMutation({
-    onSuccess: (_r, v) => {
-      toast.success("Usunięto platformę z paska");
-      if (channel === v.id) setChannel("all");
-      utilsPf.messages.invalidate();
-    },
-    onError: e => toast.error(e.message),
-  });
   const threads = list.data?.threads ?? [];
   const counts = list.data?.counts;
 
@@ -289,25 +281,6 @@ function MessagesInner() {
                   </em>
                 ) : null}
               </button>
-              {editor && !c?.total && (
-                <button
-                  className="msg-pf-rm"
-                  title={`Usuń platformę ${p.label}`}
-                  aria-label={`Usuń platformę ${p.label}`}
-                  onClick={() => {
-                    void ask(
-                      p.custom
-                        ? `Usunąć platformę „${p.label}” z paska?`
-                        : `Usunąć „${p.label}” z paska? Wbudowaną platformę przywrócisz w „+ Platforma”.`,
-                      { danger: true, ok: "Usuń" }
-                    ).then(ok => {
-                      if (ok) removePf.mutate({ id: p.id });
-                    });
-                  }}
-                >
-                  <X size={12} />
-                </button>
-              )}
             </div>
           );
         })}
@@ -315,12 +288,12 @@ function MessagesInner() {
           <button
             className="msg-pf pf-add"
             onClick={() => setAddPlatform(true)}
-            title="Dodaj platformę, np. Kaufland, Empik"
+            title="Dodaj nową platformę (np. Kaufland) albo usuń nieużywaną"
           >
             <b>
-              <Plus size={14} /> Platforma
+              <Settings2 size={14} /> Platformy
             </b>
-            <small>dodaj nową</small>
+            <small>dodaj, usuń</small>
           </button>
         )}
       </nav>
@@ -424,6 +397,7 @@ function MessagesInner() {
       {addPlatform && (
         <AddPlatformDialog
           market={market === "all" ? "PL" : market}
+          counts={platforms}
           onClose={() => setAddPlatform(false)}
         />
       )}
@@ -1258,15 +1232,32 @@ const SWATCHES = [
   "#6d4c41",
   "#546e7a",
 ];
-function AddPlatformDialog({ market, onClose }: { market: Market; onClose: () => void }) {
+function AddPlatformDialog({
+  market,
+  counts,
+  onClose,
+}: {
+  market: Market;
+  counts?: Record<string, { total?: number } | undefined>;
+  onClose: () => void;
+}) {
+  const all = usePlatforms();
+  const [confirmRm, setConfirmRm] = useState<string | null>(null);
   const utils = trpc.useUtils();
   const [f, setF] = useState({ label: "", market, color: SWATCHES[4] });
   const hidden = trpc.messages.hiddenPlatforms.useQuery();
+  const removePf = trpc.messages.removePlatform.useMutation({
+    onSuccess: () => {
+      toast.success("Usunięto platformę z paska");
+      setConfirmRm(null);
+      utils.messages.invalidate();
+    },
+    onError: e => toast.error(e.message),
+  });
   const restore = trpc.messages.restorePlatform.useMutation({
     onSuccess: () => {
       toast.success("Przywrócono platformę");
       utils.messages.invalidate();
-      onClose();
     },
     onError: e => toast.error(e.message),
   });
@@ -1279,7 +1270,55 @@ function AddPlatformDialog({ market, onClose }: { market: Market; onClose: () =>
     onError: e => toast.error(e.message),
   });
   return (
-    <Modal title="Dodaj platformę" icon={<Plus size={17} />} onClose={onClose}>
+    <Modal title="Platformy" icon={<Settings2 size={17} />} onClose={onClose}>
+      <h4 className="pf-h">Na pasku</h4>
+      <ul className="pf-manage">
+        {all.map(p => {
+          const n = counts?.[p.id]?.total ?? 0;
+          return (
+            <li key={p.id}>
+              <i style={{ background: p.color }} />
+              <b>{p.label}</b>
+              <span className="mk-code small">{p.market}</span>
+              <small>{n ? `${n} rozmów` : "brak rozmów"}</small>
+              {confirmRm === p.id ? (
+                <span className="pf-confirm">
+                  Usunąć?
+                  <button className="sc-chip" onClick={() => setConfirmRm(null)}>
+                    Nie
+                  </button>
+                  <button
+                    className="button danger small"
+                    disabled={removePf.isPending}
+                    onClick={() => removePf.mutate({ id: p.id })}
+                  >
+                    Tak, usuń
+                  </button>
+                </span>
+              ) : (
+                <button
+                  className="sc-chip pf-rm-btn"
+                  disabled={n > 0}
+                  title={
+                    n
+                      ? "Najpierw usuń albo przenieś rozmowy z tej platformy"
+                      : `Usuń ${p.label} z paska`
+                  }
+                  onClick={() => setConfirmRm(p.id)}
+                >
+                  <Trash2 size={13} />
+                  Usuń
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="sc-muted small">
+        Platformę z rozmowami usuniesz dopiero po przeniesieniu albo usunięciu jej rozmów. Wbudowaną
+        (np. Temu) da się przywrócić.
+      </p>
+      <h4 className="pf-h">Dodaj platformę</h4>
       <p className="sc-muted small">
         Platforma pojawi się na pasku w Wiadomościach – na wybranym rynku. Połączenie z jej API
         dopniemy później.

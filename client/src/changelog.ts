@@ -10,7 +10,7 @@ export const CHANGELOG: ChangeEntry[] = [
       "Menedżer produktów tylko dla Biura i Zakupów.",
       "Zespół online: przy imieniu dział; wyłączone konta się nie pokazują.",
       "Styl „Szkło”: w Wiadomościach wróciły kolory platform (Amazon, eBay, Allegro…).",
-      "Wiadomości: platformę bez rozmów usuniesz krzyżykiem na kafelku (po najechaniu). Usuniętą wbudowaną (np. Temu) przywrócisz w „+ Platforma”.",
+      "Wiadomości: kafelek „Platformy” – dodawanie i usuwanie platform w jednym oknie (usunięcie z potwierdzeniem, tylko gdy platforma nie ma rozmów). Usuniętą wbudowaną (np. Temu) przywrócisz w tym samym oknie.",
     ],
   },
   {
