@@ -74,7 +74,13 @@ export const DEFAULT_TEMPLATES: Array<{ title: string; body: string; lang: strin
 ];
 
 /** Platformy wiadomości i ich rynek. Niemcy: Amazon, eBay; Polska: Allegro, InPost, Temu, Erli. */
-export type Platform = { id: string; label: string; market: "DE" | "PL"; color: string; custom?: boolean };
+export type Platform = {
+  id: string;
+  label: string;
+  market: "DE" | "PL";
+  color: string;
+  custom?: boolean;
+};
 export const BUILTIN_PLATFORMS: Platform[] = [
   { id: "amazon", label: "Amazon", market: "DE", color: "#232f3e" },
   { id: "ebay", label: "eBay", market: "DE", color: "#0064d2" },

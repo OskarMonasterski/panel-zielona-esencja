@@ -121,23 +121,19 @@ export const remindersRouter = router({
     .mutation(async ({ ctx, input }) => {
       requireRole(roleFrom(ctx.req), ["biuro"], "ustawiać przypomnień");
       const d = await db();
-      await d
-        .insert(productReminders)
-        .values({
-          productId: input.productId,
-          dueDate: input.dueDate,
-          note: input.note || null,
-          createdBy: input.who,
-        });
-      await d
-        .insert(productChanges)
-        .values({
-          entity: "product",
-          entityId: input.productId,
-          field: "przypomnienie",
-          newValue: `${input.dueDate}${input.note ? ` – ${input.note}` : ""}`,
-          who: input.who,
-        });
+      await d.insert(productReminders).values({
+        productId: input.productId,
+        dueDate: input.dueDate,
+        note: input.note || null,
+        createdBy: input.who,
+      });
+      await d.insert(productChanges).values({
+        entity: "product",
+        entityId: input.productId,
+        field: "przypomnienie",
+        newValue: `${input.dueDate}${input.note ? ` – ${input.note}` : ""}`,
+        who: input.who,
+      });
       if (input.dueDate <= today()) await checkReminders();
       return { ok: true };
     }),
@@ -238,14 +234,12 @@ export const bugsRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const d = await db();
-      await d
-        .insert(bugReports)
-        .values({
-          text: input.text,
-          page: input.page || null,
-          who: input.who || null,
-          role: roleFrom(ctx.req),
-        });
+      await d.insert(bugReports).values({
+        text: input.text,
+        page: input.page || null,
+        who: input.who || null,
+        role: roleFrom(ctx.req),
+      });
       return { ok: true };
     }),
   setStatus: protectedProcedure
@@ -517,7 +511,9 @@ export const dashboardExtraRouter = router({
 
     // Centrum wiadomości: nowe rozmowy i odpowiedzi czekające na wysłanie
     const customer = canSeeCustomerData(roleFrom(trpcCtx.req));
-    const mc = customer ? await messageCounts() : { nowa: 0, w_toku: 0, odpowiedziana: 0, zamknieta: 0, doWyslania: 0 };
+    const mc = customer
+      ? await messageCounts()
+      : { nowa: 0, w_toku: 0, odpowiedziana: 0, zamknieta: 0, doWyslania: 0 };
     const mdb = await getDb();
     const latest = mdb
       ? await mdb
@@ -544,16 +540,14 @@ export const dashboardExtraRouter = router({
     return {
       messages,
       expiry,
-      ordersInProgress: open
-        .slice(0, 6)
-        .map(o => ({
-          id: o.id,
-          title: o.title,
-          stage: o.stage,
-          progress: o.progress,
-          problemCount: o.problemCount,
-          lineCount: o.lineCount,
-        })),
+      ordersInProgress: open.slice(0, 6).map(o => ({
+        id: o.id,
+        title: o.title,
+        stage: o.stage,
+        progress: o.progress,
+        problemCount: o.problemCount,
+        lineCount: o.lineCount,
+      })),
       openOrdersCount: open.length,
       deadlines,
       rawShortage,

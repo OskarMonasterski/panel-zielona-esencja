@@ -110,18 +110,16 @@ export async function ensureAdminAccount() {
     );
     return;
   }
-  await d
-    .insert(users)
-    .values({
-      openId: accountOpenId(login),
-      login,
-      name: ENV.adminName || ENV.adminLogin,
-      loginMethod: "password",
-      role: "admin",
-      panelRole: "biuro",
-      passwordHash: hashPassword(ENV.adminPassword),
-      mustChangePassword: true,
-    });
+  await d.insert(users).values({
+    openId: accountOpenId(login),
+    login,
+    name: ENV.adminName || ENV.adminLogin,
+    loginMethod: "password",
+    role: "admin",
+    panelRole: "biuro",
+    passwordHash: hashPassword(ENV.adminPassword),
+    mustChangePassword: true,
+  });
   console.log(
     `[konta] Utworzono konto administratora „${login}” – przy pierwszym logowaniu panel poprosi o zmianę hasła.`
   );
@@ -243,15 +241,13 @@ export const accountsRouter = router({
     }
     const token = newSessionToken();
     const days = ENV.sessionDays;
-    await d
-      .insert(sessions)
-      .values({
-        id: sessionId(token),
-        userId: u.id,
-        expiresAt: new Date(Date.now() + days * 86400_000),
-        userAgent: String(ctx.req.headers["user-agent"] ?? "").slice(0, 200),
-        ip: ipOf(ctx.req),
-      });
+    await d.insert(sessions).values({
+      id: sessionId(token),
+      userId: u.id,
+      expiresAt: new Date(Date.now() + days * 86400_000),
+      userAgent: String(ctx.req.headers["user-agent"] ?? "").slice(0, 200),
+      ip: ipOf(ctx.req),
+    });
     await d
       .update(users)
       .set({ failedLogins: 0, lockedUntil: null, lastSignedIn: new Date() })
@@ -348,18 +344,16 @@ export const accountsRouter = router({
       if ((await d.select({ id: users.id }).from(users).where(eq(users.login, login)).limit(1))[0])
         throw new TRPCError({ code: "CONFLICT", message: `Login „${login}” jest już zajęty.` });
       const password = tempPassword();
-      await d
-        .insert(users)
-        .values({
-          openId: accountOpenId(login),
-          login,
-          name: input.name,
-          loginMethod: "password",
-          role: input.access,
-          panelRole: input.role,
-          passwordHash: hashPassword(password),
-          mustChangePassword: true,
-        });
+      await d.insert(users).values({
+        openId: accountOpenId(login),
+        login,
+        name: input.name,
+        loginMethod: "password",
+        role: input.access,
+        panelRole: input.role,
+        passwordHash: hashPassword(password),
+        mustChangePassword: true,
+      });
       return { login, password };
     }),
 

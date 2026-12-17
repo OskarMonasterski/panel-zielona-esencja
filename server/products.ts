@@ -83,17 +83,13 @@ export async function seedProductsIfEmpty() {
     rawIds.set(r.key, res[0].id);
   }
   for (let i = 0; i < prepared.products.length; i += 100) {
-    await d
-      .insert(products)
-      .values(
-        prepared.products
-          .slice(i, i + 100)
-          .map(({ rawKey, ...p }) => ({
-            ...p,
-            rawMaterialId: rawIds.get(rawKey) ?? null,
-            source: "stara strona",
-          }))
-      );
+    await d.insert(products).values(
+      prepared.products.slice(i, i + 100).map(({ rawKey, ...p }) => ({
+        ...p,
+        rawMaterialId: rawIds.get(rawKey) ?? null,
+        source: "stara strona",
+      }))
+    );
   }
   const monthly = Object.entries(
     seed.monthly as unknown as Record<string, Record<string, [number, number]>>
@@ -477,15 +473,13 @@ export const productsRouter = router({
         .insert(products)
         .values({ ...data, rawMaterialId, source: "panel" })
         .returning({ id: products.id });
-      await d
-        .insert(productChanges)
-        .values({
-          entity: "product",
-          entityId: res[0].id,
-          field: "utworzono",
-          newValue: input.namePl || input.ean || "",
-          who: role,
-        });
+      await d.insert(productChanges).values({
+        entity: "product",
+        entityId: res[0].id,
+        field: "utworzono",
+        newValue: input.namePl || input.ean || "",
+        who: role,
+      });
       return { id: res[0].id };
     }),
 
@@ -532,14 +526,31 @@ export const productsRouter = router({
       const d = await db();
       const p = (await d.select().from(products).where(eq(products.id, input.id)).limit(1))[0];
       if (!p) return { ok: true };
-      const inOrders = (await d.select({ id: orderLines.id }).from(orderLines).where(eq(orderLines.productId, p.id))).length;
-      const inShipments = (await d.select({ id: shipmentItems.id }).from(shipmentItems).where(eq(shipmentItems.productId, p.id))).length;
+      const inOrders = (
+        await d.select({ id: orderLines.id }).from(orderLines).where(eq(orderLines.productId, p.id))
+      ).length;
+      const inShipments = (
+        await d
+          .select({ id: shipmentItems.id })
+          .from(shipmentItems)
+          .where(eq(shipmentItems.productId, p.id))
+      ).length;
       if (inOrders || inShipments) {
-        const parts = [inOrders && `${inOrders} poz. zamówień`, inShipments && `${inShipments} poz. wysyłek`].filter(Boolean).join(" i ");
-        throw new TRPCError({ code: "BAD_REQUEST", message: `Produkt jest użyty w historii (${parts}) – nie można go usunąć. Zarchiwizuj go: zniknie z list, a historia zostanie.` });
+        const parts = [
+          inOrders && `${inOrders} poz. zamówień`,
+          inShipments && `${inShipments} poz. wysyłek`,
+        ]
+          .filter(Boolean)
+          .join(" i ");
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `Produkt jest użyty w historii (${parts}) – nie można go usunąć. Zarchiwizuj go: zniknie z list, a historia zostanie.`,
+        });
       }
       await d.delete(productReminders).where(eq(productReminders.productId, p.id));
-      await d.delete(productChanges).where(and(eq(productChanges.entity, "product"), eq(productChanges.entityId, p.id)));
+      await d
+        .delete(productChanges)
+        .where(and(eq(productChanges.entity, "product"), eq(productChanges.entityId, p.id)));
       await d.delete(products).where(eq(products.id, p.id));
       return { ok: true, name: p.namePl };
     }),
@@ -642,23 +653,19 @@ export const productsRouter = router({
             .set({ doneAt: new Date() })
             .where(eq(productReminders.id, r.id));
       if (input.blocked && input.remindAt) {
-        await d
-          .insert(productReminders)
-          .values({
-            productId: input.id,
-            dueDate: input.remindAt,
-            note: `Sprawdzić, czy dalej „Nie zamawiamy”${next.orderBlockReason ? ` (${next.orderBlockReason})` : ""}`,
-            createdBy: input.who || null,
-          });
-        await d
-          .insert(productChanges)
-          .values({
-            entity: "product",
-            entityId: input.id,
-            field: "przypomnienie",
-            newValue: input.remindAt,
-            who: input.who || role,
-          });
+        await d.insert(productReminders).values({
+          productId: input.id,
+          dueDate: input.remindAt,
+          note: `Sprawdzić, czy dalej „Nie zamawiamy”${next.orderBlockReason ? ` (${next.orderBlockReason})` : ""}`,
+          createdBy: input.who || null,
+        });
+        await d.insert(productChanges).values({
+          entity: "product",
+          entityId: input.id,
+          field: "przypomnienie",
+          newValue: input.remindAt,
+          who: input.who || role,
+        });
       }
       return { ok: true };
     }),
@@ -710,18 +717,16 @@ export const productsRouter = router({
           sources.map(s => s.id)
         )
       );
-      await d
-        .insert(productChanges)
-        .values({
-          entity: "raw",
-          entityId: target.id,
-          field: "połączono",
-          oldValue: sources
-            .map(s => `${s.name}${s.stockKg != null ? ` (${s.stockKg} kg)` : ""}`)
-            .join(", "),
-          newValue: `${name}${stockKg != null ? ` (${stockKg} kg)` : ""}`,
-          who: role,
-        });
+      await d.insert(productChanges).values({
+        entity: "raw",
+        entityId: target.id,
+        field: "połączono",
+        oldValue: sources
+          .map(s => `${s.name}${s.stockKg != null ? ` (${s.stockKg} kg)` : ""}`)
+          .join(", "),
+        newValue: `${name}${stockKg != null ? ` (${stockKg} kg)` : ""}`,
+        who: role,
+      });
       return { id: target.id, stockKg, merged: sources.length };
     }),
 
@@ -1012,15 +1017,13 @@ export const productsRouter = router({
                 source: "import CSV",
               })
               .returning({ id: products.id });
-            await d
-              .insert(productChanges)
-              .values({
-                entity: "product",
-                entityId: res[0].id,
-                field: "utworzono (import CSV)",
-                newValue: r.namePl || r.ean,
-                who: role,
-              });
+            await d.insert(productChanges).values({
+              entity: "product",
+              entityId: res[0].id,
+              field: "utworzono (import CSV)",
+              newValue: r.namePl || r.ean,
+              who: role,
+            });
           }
           continue;
         }

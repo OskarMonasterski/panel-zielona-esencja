@@ -8,20 +8,52 @@ import { NoModuleAccess } from "@/components/NoModuleAccess";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { AppShell } from "./components/GlobalSidebar";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
-import Sales from "./pages/Sales";
-import Products from "./pages/Products";
-import Orders from "./pages/orders/Orders";
-import OrderDetail from "./pages/orders/OrderDetail";
-import Shipments from "./pages/Shipments";
-import ShipmentDetail from "./pages/ShipmentDetail";
-import Expiry from "./pages/Expiry";
-import ExpiryCheckPage from "./pages/ExpiryCheck";
-import Messages from "./pages/Messages";
-import GuidePage from "./pages/Guide";
 import { TourHost } from "./components/Tour";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
+import { Skeleton } from "./components/Skeleton";
+
+/**
+ * Podstrony ładują się dopiero przy pierwszym wejściu (Pulpit od razu) – strona startuje szybciej.
+ * Gdy po aktualizacji panelu stary kawałek strony już nie istnieje, odświeżamy raz całą stronę.
+ */
+function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  return lazy(() =>
+    load()
+      .then(m => {
+        try {
+          sessionStorage.removeItem("chunkReload");
+        } catch {
+          /* */
+        }
+        return m;
+      })
+      .catch(err => {
+        try {
+          if (sessionStorage.getItem("chunkReload") !== "1") {
+            sessionStorage.setItem("chunkReload", "1");
+            window.location.reload();
+            return new Promise<never>(() => {});
+          }
+        } catch {
+          /* */
+        }
+        throw err;
+      })
+  );
+}
+const Home = lazyPage(() => import("./pages/Home"));
+const Sales = lazyPage(() => import("./pages/Sales"));
+const Products = lazyPage(() => import("./pages/Products"));
+const Orders = lazyPage(() => import("./pages/orders/Orders"));
+const OrderDetail = lazyPage(() => import("./pages/orders/OrderDetail"));
+const Shipments = lazyPage(() => import("./pages/Shipments"));
+const ShipmentDetail = lazyPage(() => import("./pages/ShipmentDetail"));
+const Expiry = lazyPage(() => import("./pages/Expiry"));
+const ExpiryCheckPage = lazyPage(() => import("./pages/ExpiryCheck"));
+const Messages = lazyPage(() => import("./pages/Messages"));
+const GuidePage = lazyPage(() => import("./pages/Guide"));
+
 import { useAuth } from "./_core/hooks/useAuth";
 import { ForcedPasswordChange, LoginPage } from "./components/Login";
 import { ConfirmHost } from "./components/Confirm";
@@ -63,6 +95,14 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function PageLoading() {
+  return (
+    <main className="sales-page" aria-busy="true">
+      <Skeleton rows={6} />
+    </main>
+  );
+}
+
 function Router() {
   // Strona spoza działu (np. stara zakładka, wpisany adres) – zamiast treści krótka informacja.
   const [location] = useLocation();
@@ -72,24 +112,26 @@ function Router() {
   if (!canSeeArea(role, area))
     return <NoModuleAccess module={AREA_LABEL[area]} customer={area === "klienci"} />;
   return (
-    <Switch>
-      <Route path={"/"} component={Dashboard} />
-      <Route path={"/reklamacje"} component={Home} />
-      <Route path={"/sprzedaz"} component={Sales} />
-      <Route path={"/produkty"} component={Products} />
-      <Route path={"/zamowienia"} component={Orders} />
-      <Route path={"/zamowienia/:id"} component={OrderDetail} />
-      <Route path={"/wysylki"} component={Shipments} />
-      <Route path={"/wysylki/:id"} component={ShipmentDetail} />
-      <Route path={"/terminy"} component={Expiry} />
-      <Route path={"/wiadomosci"} component={Messages} />
-      <Route path={"/wiadomosci/:id"} component={Messages} />
-      <Route path={"/terminy/kontrola/:id"} component={ExpiryCheckPage} />
-      <Route path={"/instrukcja"} component={GuidePage} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
+    <Suspense fallback={<PageLoading />}>
+      <Switch>
+        <Route path={"/"} component={Dashboard} />
+        <Route path={"/reklamacje"} component={Home} />
+        <Route path={"/sprzedaz"} component={Sales} />
+        <Route path={"/produkty"} component={Products} />
+        <Route path={"/zamowienia"} component={Orders} />
+        <Route path={"/zamowienia/:id"} component={OrderDetail} />
+        <Route path={"/wysylki"} component={Shipments} />
+        <Route path={"/wysylki/:id"} component={ShipmentDetail} />
+        <Route path={"/terminy"} component={Expiry} />
+        <Route path={"/wiadomosci"} component={Messages} />
+        <Route path={"/wiadomosci/:id"} component={Messages} />
+        <Route path={"/terminy/kontrola/:id"} component={ExpiryCheckPage} />
+        <Route path={"/instrukcja"} component={GuidePage} />
+        <Route path={"/404"} component={NotFound} />
+        {/* Final fallback route */}
+        <Route component={NotFound} />
+      </Switch>
+    </Suspense>
   );
 }
 

@@ -2,6 +2,14 @@
 export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   {
+    date: "2026-12-17",
+    title: "Szybsze ładowanie panelu",
+    items: [
+      "Podstrony (Sprzedaż, Zamówienia, Wysyłki, Wiadomości…) wczytują się dopiero przy pierwszym wejściu – start panelu jest lżejszy.",
+      "Po aktualizacji panel sam odświeży stronę, jeśli otwarta była stara wersja.",
+    ],
+  },
+  {
     date: "2026-12-16",
     title: "Przewodnik po panelu i własny Pulpit dla każdego działu",
     items: [

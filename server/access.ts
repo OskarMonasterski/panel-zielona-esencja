@@ -21,6 +21,9 @@ export function canSeeCustomerData(role: Role) {
 export const customerProcedure = protectedProcedure.use(({ ctx, next }) => {
   const role = roleFrom(ctx.req);
   if (!canSeeCustomerData(role))
-    throw new TRPCError({ code: "FORBIDDEN", message: "Dane klientów (wiadomości, reklamacje) widzi tylko Biuro." });
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Dane klientów (wiadomości, reklamacje) widzi tylko Biuro.",
+    });
   return next();
 });

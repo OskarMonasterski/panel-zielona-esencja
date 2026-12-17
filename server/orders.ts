@@ -75,16 +75,14 @@ async function addNote(n: {
   role: Role;
 }) {
   const d = await db();
-  await d
-    .insert(orderNotes)
-    .values({
-      orderId: n.orderId,
-      lineId: n.lineId ?? null,
-      kind: n.kind,
-      text: n.text,
-      who: n.who || null,
-      role: n.role,
-    });
+  await d.insert(orderNotes).values({
+    orderId: n.orderId,
+    lineId: n.lineId ?? null,
+    kind: n.kind,
+    text: n.text,
+    who: n.who || null,
+    role: n.role,
+  });
 }
 async function getLine(id: number) {
   const d = await db();
@@ -154,17 +152,15 @@ async function logEvent(e: {
   note?: string | null;
 }) {
   const d = await db();
-  await d
-    .insert(orderEvents)
-    .values({
-      orderId: e.orderId,
-      lineId: e.lineId ?? null,
-      kind: e.kind,
-      qty: e.qty ?? null,
-      who: e.who || null,
-      role: e.role,
-      note: e.note ?? null,
-    });
+  await d.insert(orderEvents).values({
+    orderId: e.orderId,
+    lineId: e.lineId ?? null,
+    kind: e.kind,
+    qty: e.qty ?? null,
+    who: e.who || null,
+    role: e.role,
+    note: e.note ?? null,
+  });
 }
 
 /**
@@ -506,19 +502,17 @@ export const ordersRouter = router({
         .returning({ id: orders.id });
       const id = res[0].id;
       if (input.lines?.length)
-        await d
-          .insert(orderLines)
-          .values(
-            input.lines.map((l, i) => ({
-              orderId: id,
-              productId: l.productId,
-              qtyFba: l.qtyFba ?? 0,
-              qtyFbm: l.qtyFbm ?? 0,
-              priority: l.priority ?? false,
-              notes: l.notes ?? null,
-              position: i,
-            }))
-          );
+        await d.insert(orderLines).values(
+          input.lines.map((l, i) => ({
+            orderId: id,
+            productId: l.productId,
+            qtyFba: l.qtyFba ?? 0,
+            qtyFbm: l.qtyFbm ?? 0,
+            priority: l.priority ?? false,
+            notes: l.notes ?? null,
+            position: i,
+          }))
+        );
       await logEvent({
         orderId: id,
         kind: "utworzono",
@@ -607,19 +601,17 @@ export const ordersRouter = router({
         .from(orderLines)
         .where(eq(orderLines.orderId, input.orderId));
       let pos = existing.reduce((m, l) => Math.max(m, l.position), -1) + 1;
-      await d
-        .insert(orderLines)
-        .values(
-          input.lines.map(l => ({
-            orderId: input.orderId,
-            productId: l.productId,
-            qtyFba: l.qtyFba ?? 0,
-            qtyFbm: l.qtyFbm ?? 0,
-            priority: l.priority ?? false,
-            notes: l.notes ?? null,
-            position: pos++,
-          }))
-        );
+      await d.insert(orderLines).values(
+        input.lines.map(l => ({
+          orderId: input.orderId,
+          productId: l.productId,
+          qtyFba: l.qtyFba ?? 0,
+          qtyFbm: l.qtyFbm ?? 0,
+          priority: l.priority ?? false,
+          notes: l.notes ?? null,
+          position: pos++,
+        }))
+      );
       await logEvent({
         orderId: input.orderId,
         kind: "dodano pozycje",

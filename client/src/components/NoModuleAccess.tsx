@@ -2,7 +2,13 @@ import { Lock } from "lucide-react";
 import { Link } from "wouter";
 
 /** Moduł otwarty przez dział bez dostępu (np. link z zakładek albo wpisany adres). */
-export function NoModuleAccess({ module, customer = true }: { module: string; customer?: boolean }) {
+export function NoModuleAccess({
+  module,
+  customer = true,
+}: {
+  module: string;
+  customer?: boolean;
+}) {
   return (
     <main className="sales-page">
       <div className="no-access-card">

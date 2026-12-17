@@ -862,16 +862,14 @@ export const shipmentsRouter = router({
           message: `Tę pozycję pakuje już ${open.who} (od ${open.startedAt.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" })}).`,
         });
       }
-      await d
-        .insert(packSessions)
-        .values({
-          shipmentId: s.id,
-          itemId: it.id,
-          productId: it.productId,
-          who: input.who,
-          startedAt: new Date(),
-          packedAtStart: it.packedCartons,
-        });
+      await d.insert(packSessions).values({
+        shipmentId: s.id,
+        itemId: it.id,
+        productId: it.productId,
+        who: input.who,
+        startedAt: new Date(),
+        packedAtStart: it.packedCartons,
+      });
       return { ok: true };
     }),
   /** Licznik pakowania: Stop – czas i kartony spakowane od Startu idą do statystyk. */

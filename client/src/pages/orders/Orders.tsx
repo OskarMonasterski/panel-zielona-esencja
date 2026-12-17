@@ -58,8 +58,7 @@ export default function Orders() {
             FBM.
           </p>
         </div>
-        <div className="sales-head-actions">
-        </div>
+        <div className="sales-head-actions"></div>
       </header>
       <NamesDatalist />
       <div className="seg pm-tabs" role="group">

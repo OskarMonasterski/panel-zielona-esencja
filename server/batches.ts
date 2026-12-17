@@ -81,18 +81,16 @@ export async function logEvent(
   role: Role | "arkusz"
 ) {
   const d = await db();
-  await d
-    .insert(batchEvents)
-    .values({
-      batchId: b.id,
-      ean: b.ean,
-      expDate: b.expDate,
-      kind,
-      qtyBefore,
-      qtyAfter,
-      who,
-      role,
-    });
+  await d.insert(batchEvents).values({
+    batchId: b.id,
+    ean: b.ean,
+    expDate: b.expDate,
+    kind,
+    qtyBefore,
+    qtyAfter,
+    who,
+    role,
+  });
 }
 export async function getBatch(id: number) {
   const d = await db();

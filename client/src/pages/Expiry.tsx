@@ -100,9 +100,7 @@ export default function Expiry() {
           <h1>Terminy ważności</h1>
           <SheetLine />
         </div>
-        <div className="sales-head-actions">
-          {canEdit && <SheetSync />}
-        </div>
+        <div className="sales-head-actions">{canEdit && <SheetSync />}</div>
       </header>
 
       {!canEdit && (

@@ -20,7 +20,11 @@ export function applyUiStyle(s: UiStyle = readUiStyle()) {
   root.classList.toggle("esencja", s === "esencja");
 }
 export function saveUiStyle(s: UiStyle) {
-  try { localStorage.setItem("uiStyle", s); } catch { /* */ }
+  try {
+    localStorage.setItem("uiStyle", s);
+  } catch {
+    /* */
+  }
   applyUiStyle(s);
   window.dispatchEvent(new Event("panel-ui-style"));
 }

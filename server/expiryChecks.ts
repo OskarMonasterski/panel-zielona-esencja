@@ -200,22 +200,18 @@ export const expiryChecksRouter = router({
       a.expDate.localeCompare(b.expDate)
     );
     for (let i = 0; i < rows.length; i += 200) {
-      await d
-        .insert(expiryCheckItems)
-        .values(
-          rows
-            .slice(i, i + 200)
-            .map((b, k) => ({
-              checkId: c.id,
-              batchId: b.id,
-              ean: b.ean,
-              name: b.name,
-              expDate: b.expDate,
-              qtyBefore: b.qty,
-              note: b.note,
-              position: i + k,
-            }))
-        );
+      await d.insert(expiryCheckItems).values(
+        rows.slice(i, i + 200).map((b, k) => ({
+          checkId: c.id,
+          batchId: b.id,
+          ean: b.ean,
+          name: b.name,
+          expDate: b.expDate,
+          qtyBefore: b.qty,
+          note: b.note,
+          position: i + k,
+        }))
+      );
     }
     return { id: c.id, existed: false };
   }),
@@ -443,22 +439,20 @@ export const expiryChecksRouter = router({
           .from(expiryCheckItems)
           .where(eq(expiryCheckItems.checkId, c.id))
       ).reduce((a, x) => Math.max(a, x.p), 0);
-      await d
-        .insert(expiryCheckItems)
-        .values({
-          checkId: c.id,
-          batchId: r.id,
-          ean: input.ean,
-          name: input.name || null,
-          expDate: input.expDate,
-          qtyBefore: null,
-          qtyAfter: r.qty,
-          note: input.note || null,
-          result: "dodano",
-          who: input.who,
-          at: new Date(),
-          position: max + 1,
-        });
+      await d.insert(expiryCheckItems).values({
+        checkId: c.id,
+        batchId: r.id,
+        ean: input.ean,
+        name: input.name || null,
+        expDate: input.expDate,
+        qtyBefore: null,
+        qtyAfter: r.qty,
+        note: input.note || null,
+        result: "dodano",
+        who: input.who,
+        at: new Date(),
+        position: max + 1,
+      });
       return { merged: false };
     }),
 

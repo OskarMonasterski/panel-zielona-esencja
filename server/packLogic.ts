@@ -1,5 +1,10 @@
 /** Czas pakowania – liczenie średnich (bez bazy). */
-export type PackSession = { who: string; productId: number; cartons: number | null; seconds: number | null };
+export type PackSession = {
+  who: string;
+  productId: number;
+  cartons: number | null;
+  seconds: number | null;
+};
 
 /** Sesja liczy się do średnich, gdy spakowano coś w rozsądnym czasie (5 s – 8 h). */
 export const validSession = (s: PackSession) =>
@@ -14,7 +19,12 @@ export function secPerCarton(list: PackSession[]) {
 }
 
 /** Ile powinno zająć: średnia dla produktu (gdy są min. 2 sesje), inaczej średnia ogólna. */
-export function expectedSeconds(remainingCartons: number, productAvg: number | null, productSessions: number, globalAvg: number | null) {
+export function expectedSeconds(
+  remainingCartons: number,
+  productAvg: number | null,
+  productSessions: number,
+  globalAvg: number | null
+) {
   if (remainingCartons <= 0) return null;
   const per = productAvg != null && productSessions >= 2 ? productAvg : globalAvg;
   return per == null ? null : Math.round(per * remainingCartons);
@@ -28,7 +38,14 @@ export function statsByPerson(list: PackSession[]) {
     .map(([who, ss]) => {
       const cartons = ss.reduce((a, s) => a + (s.cartons ?? 0), 0);
       const seconds = ss.reduce((a, s) => a + (s.seconds ?? 0), 0);
-      return { who, sessions: ss.length, cartons, seconds, secPerCarton: Math.round(seconds / cartons), perHour: Math.round((cartons / seconds) * 3600 * 10) / 10 };
+      return {
+        who,
+        sessions: ss.length,
+        cartons,
+        seconds,
+        secPerCarton: Math.round(seconds / cartons),
+        perHour: Math.round((cartons / seconds) * 3600 * 10) / 10,
+      };
     })
     .sort((a, b) => b.cartons - a.cartons);
 }

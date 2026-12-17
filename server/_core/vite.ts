@@ -69,7 +69,20 @@ export function moveOldAssets(publicDir: string) {
     const index = fs.readFileSync(path.join(publicDir, "index.html"), "utf8");
     const assets = path.join(publicDir, "assets");
     if (!fs.existsSync(assets)) return;
-    const old = fs.readdirSync(assets).filter(f => !index.includes(`/assets/${f}`));
+    const all = fs.readdirSync(assets);
+    // Strona jest podzielona na kawałki (każda podstrona osobno), więc „w użyciu” jest wszystko, do czego
+    // prowadzi index.html – także pośrednio, przez inne pliki JS/CSS.
+    const used = new Set<string>();
+    const queue = [index];
+    while (queue.length) {
+      const text = queue.pop()!;
+      for (const f of all) {
+        if (used.has(f) || !text.includes(f)) continue;
+        used.add(f);
+        if (/\.(js|css)$/.test(f)) queue.push(fs.readFileSync(path.join(assets, f), "utf8"));
+      }
+    }
+    const old = all.filter(f => !used.has(f));
     // Bezpiecznik: gdyby index.html nie wskazywał żadnego pliku (np. uszkodzony), nic nie ruszamy.
     if (!old.length || old.length === fs.readdirSync(assets).length) return;
     const day = new Date().toISOString().slice(0, 10);
