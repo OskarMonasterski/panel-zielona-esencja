@@ -1,4 +1,4 @@
-# Panel Zielona Esencja – wdrożenie na serwer (dla programisty)
+# Panel Zielona Esencja – wdrożenie na serwer
 
 Szkic z 16.12.2026. Opis aplikacji i struktury kodu: `README.md`. Wzór ustawień: `.env.example`.
 
@@ -132,7 +132,7 @@ Najlepiej osobna subdomena (np. `test-panel…`) i osobne konta.
 * **Sellasist** – klucz API jest u Was. Zmienna `SELLASIST_API_KEY` (nazwa do ustalenia).
 * **Amazon SP-API i eBay** – podłączamy sami. Potrzebne konto deweloperskie i zgody, klucze w `.env`.
 
-## Pytania przed wdrożeniem
+## Pytania do wdrożenia
 
 1. Jak wgrywamy: SSH, GitHub z automatycznym wgraniem (np. akcja po tagu), czy panel hostingu?
 2. Adres panelu i piaskownicy (subdomeny?), kto robi certyfikat.
