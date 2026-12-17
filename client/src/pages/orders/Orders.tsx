@@ -118,7 +118,7 @@ function OrdersList() {
             ? !!o.archivedAt
             : !o.archivedAt &&
               (filter === "all" ||
-                (filter === "open" ? o.stage !== "wyslane" : o.stage === "wyslane"))) &&
+                (filter === "open" ? o.stage !== "przyjete" : o.stage === "przyjete"))) &&
           (!text.trim() ||
             `${o.title} ${o.createdBy ?? ""} ${wbText(o)}`
               .toLocaleLowerCase("pl-PL")
@@ -128,8 +128,8 @@ function OrdersList() {
   );
   const live = all.filter(o => !o.archivedAt);
   const counts = {
-    open: live.filter(o => o.stage !== "wyslane").length,
-    done: live.filter(o => o.stage === "wyslane").length,
+    open: live.filter(o => o.stage !== "przyjete").length,
+    done: live.filter(o => o.stage === "przyjete").length,
     archive: all.length - live.length,
     problems: live.reduce((s, o) => s + o.problemCount, 0),
   };

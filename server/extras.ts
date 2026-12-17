@@ -1,3 +1,4 @@
+import { isDoneStage } from "./ordersLogic";
 import { canSeeCustomerData } from "./access";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
@@ -257,7 +258,7 @@ export const dashboardExtraRouter = router({
     const d = await db();
     const ctx = await computeOrders();
     const summaries = ctx.allOrders.filter(o => !o.archivedAt).map(o => orderSummaryFor(o, ctx));
-    const open = summaries.filter(o => o.stage !== "wyslane");
+    const open = summaries.filter(o => !isDoneStage(o.stage));
     const t = today(),
       tomorrow = addDays(t, 1);
     const sentLines = summaries

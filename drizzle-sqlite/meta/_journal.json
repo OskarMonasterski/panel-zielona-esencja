@@ -134,6 +134,13 @@
       "when": 1797424808985,
       "tag": "0018_wydruk_fba",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797497262178,
+      "tag": "0019_etapy_wysylki_pilne",
+      "breakpoints": true
     }
   ]
 }

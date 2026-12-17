@@ -32,6 +32,7 @@ import {
   suggestFromShortages,
   type Alloc,
   type Stage,
+  isDoneStage,
 } from "./ordersLogic";
 
 async function db() {
@@ -186,7 +187,7 @@ async function computeAll() {
   const orderKey = (o: OrderRow) =>
     (o.status === "wyslane" ? 0 : 1e13) + (o.sentAt ?? o.createdAt ?? new Date(0)).getTime();
   const orderById = new Map(allOrders.map(o => [o.id, o]));
-  const openLines = allLines.filter(l => l.stage !== "wyslane" && orderById.has(l.orderId));
+  const openLines = allLines.filter(l => !isDoneStage(l.stage) && orderById.has(l.orderId));
   const alloc = allocateRaw(
     openLines.map(l => {
       const p = prodById.get(l.productId);
@@ -246,7 +247,7 @@ function lineView(l: OrderLineRow, ctx: Awaited<ReturnType<typeof computeAll>>) 
       : null,
     alloc:
       ctx.alloc.get(l.id) ??
-      (l.stage === "wyslane"
+      (isDoneStage(l.stage)
         ? ({ remaining: 0, possible: 0, needKg: 0, missingKg: 0, status: "done" } as Alloc)
         : undefined),
     cartons: p?.cartonQty ? Math.ceil(total / p.cartonQty) : null,
@@ -275,7 +276,7 @@ function orderSummary(o: OrderRow, ctx: Awaited<ReturnType<typeof computeAll>>) 
     problemCount: lines.filter(l => l.problemReason).length,
     canRevert:
       o.status === "wyslane" && lines.every(l => l.producedQty === 0 && l.stage === "do_produkcji"),
-    complete: lines.length > 0 && lines.every(l => l.stage === "wyslane"),
+    complete: lines.length > 0 && lines.every(l => isDoneStage(l.stage)),
     mmPending: lines.filter(
       l =>
         l.qtyFba > 0 &&
@@ -337,7 +338,7 @@ export const ordersRouter = router({
       ctx.allOrders.filter(o => o.status === "wyslane" && !o.archivedAt).map(o => [o.id, o])
     );
     const lines = ctx.allLines
-      .filter(l => sent.has(l.orderId) && l.stage !== "wyslane")
+      .filter(l => sent.has(l.orderId) && !isDoneStage(l.stage))
       .map(l => ({
         ...lineView(l, ctx),
         order: {
@@ -1223,7 +1224,7 @@ export const ordersRouter = router({
       const d = await db();
       if (input.archived) {
         const ls = await d.select().from(orderLines).where(eq(orderLines.orderId, input.id));
-        if (!ls.length || ls.some(l => l.stage !== "wyslane"))
+        if (!ls.length || ls.some(l => !isDoneStage(l.stage)))
           throw new TRPCError({
             code: "BAD_REQUEST",
             message:

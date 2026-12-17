@@ -161,6 +161,15 @@ async function closePackSession(itemId: number, packedNow: number) {
   return { cartons, seconds };
 }
 
+function mergeNames(prev: string | null, who: string | null | undefined) {
+  const list = (prev ?? "")
+    .split(",")
+    .map(x => x.trim())
+    .filter(Boolean);
+  if (who && !list.includes(who)) list.push(who);
+  return list.length ? list.join(", ") : null;
+}
+
 function itemView(it: ShipmentItemRow, p?: Prod) {
   return {
     ...it,
@@ -176,15 +185,18 @@ function itemView(it: ShipmentItemRow, p?: Prod) {
 function summary(s: ShipmentRow, items: ReturnType<typeof itemView>[]) {
   const cartons = items.reduce((a, i) => a + i.cartons, 0);
   const packed = items.reduce((a, i) => a + Math.min(i.packedCartons, i.cartons), 0);
+  // Etapy: czeka na towar → przyjęta (drugi magazyn ma towar) → w pakowaniu → spakowana (zaznaczona) → wyjechała.
   const status = s.shippedAt
     ? "wyslana"
     : items.some(i => i.status === "brak")
       ? "brak"
-      : !items.length || packed === 0
-        ? "zaplanowana"
-        : packed >= cartons
-          ? "spakowana"
-          : "w_trakcie";
+      : s.packedAt
+        ? "spakowana"
+        : packed > 0
+          ? "w_trakcie"
+          : s.receivedAt
+            ? "przyjeta"
+            : "zaplanowana";
   return {
     ...s,
     status,
@@ -196,6 +208,8 @@ function summary(s: ShipmentRow, items: ReturnType<typeof itemView>[]) {
     pallets: items.reduce((a, i) => a + i.pallets, 0),
     mmDone: items.filter(i => i.mmDone).length,
     problems: items.filter(i => i.status === "brak").length,
+    urgent: items.filter(i => i.urgent).length,
+    allPacked: items.length > 0 && packed >= cartons,
     labelsMissing: items.filter(i => !i.hasFba || !i.hasDhl).length,
   };
 }
@@ -819,7 +833,8 @@ export const shipmentsRouter = router({
         .update(shipmentItems)
         .set({
           packedCartons: packed,
-          packedBy: input.who,
+          // Kilka osób: dopisujemy, kto jeszcze pakował (zamiast nadpisywać).
+          packedBy: mergeNames(it.packedBy, input.who),
           packedAt: packed >= it.cartons ? new Date() : it.packedAt,
           problemNote: null,
         })
@@ -838,6 +853,102 @@ export const shipmentsRouter = router({
       // Wszystkie kartony spakowane – licznik czasu zatrzymuje się sam.
       const timer = packed >= it.cartons ? await closePackSession(it.id, packed) : null;
       return { status: statusFromPacked(packed, it.cartons), timer };
+    }),
+
+  /** Etap wysyłki: towar przyjęty / wysyłka spakowana (albo cofnięcie). Wyjazd – markShipped. */
+  setStage: protectedProcedure
+    .input(
+      z.object({
+        id: z.number().int().positive(),
+        step: z.enum(["przyjeta", "spakowana"]),
+        done: z.boolean(),
+        who: whoReq,
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const role = roleFrom(ctx.req);
+      requireRole(role, ["biuro", "magazyn"], "zmieniać etapu wysyłki");
+      const d = await db();
+      const [s] = await d.select().from(shipments).where(eq(shipments.id, input.id)).limit(1);
+      if (!s) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono wysyłki" });
+      requireOpen(s);
+      const now = input.done ? new Date() : null;
+      const who = input.done ? input.who : null;
+      const patch =
+        input.step === "przyjeta"
+          ? input.done
+            ? { receivedAt: now, receivedBy: who }
+            : { receivedAt: null, receivedBy: null, packedAt: null, packedBy: null }
+          : input.done
+            ? {
+                packedAt: now,
+                packedBy: who,
+                receivedAt: s.receivedAt ?? now,
+                receivedBy: s.receivedBy ?? who,
+              }
+            : { packedAt: null, packedBy: null };
+      await d.update(shipments).set(patch).where(eq(shipments.id, s.id));
+      const label = input.step === "przyjeta" ? "towar przyjęty" : "wysyłka spakowana";
+      await logEvent({
+        shipmentId: s.id,
+        kind: input.done ? label : `cofnięto: ${label}`,
+        who: input.who,
+        role,
+      });
+      return { ok: true };
+    }),
+
+  /** Pilne – pozycja do spakowania w pierwszej kolejności. */
+  setUrgent: protectedProcedure
+    .input(z.object({ itemId: z.number().int().positive(), urgent: z.boolean(), who: whoReq }))
+    .mutation(async ({ ctx, input }) => {
+      const role = roleFrom(ctx.req);
+      requireRole(role, ["biuro", "magazyn"], "oznaczać pilnych");
+      const d = await db();
+      const { it, s } = await getItem(input.itemId);
+      requireOpen(s);
+      await d
+        .update(shipmentItems)
+        .set({ urgent: input.urgent })
+        .where(eq(shipmentItems.id, it.id));
+      await logEvent({
+        shipmentId: s.id,
+        itemId: it.id,
+        kind: input.urgent ? "oznaczono jako pilne" : "zdjęto „pilne”",
+        who: input.who,
+        role,
+      });
+      return { ok: true };
+    }),
+
+  /** Kto pakował – może być kilka osób (np. „Ania, Kasia”). */
+  setPackers: protectedProcedure
+    .input(
+      z.object({
+        itemId: z.number().int().positive(),
+        names: z.array(z.string().trim().min(1).max(40)).max(8),
+        who: whoReq,
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const role = roleFrom(ctx.req);
+      requireRole(role, ["biuro", "magazyn"], "zmieniać, kto pakował");
+      const d = await db();
+      const { it, s } = await getItem(input.itemId);
+      const names = input.names.filter((n, i, a) => a.indexOf(n) === i);
+      await d
+        .update(shipmentItems)
+        .set({ packedBy: names.length ? names.join(", ") : null })
+        .where(eq(shipmentItems.id, it.id));
+      await logEvent({
+        shipmentId: s.id,
+        itemId: it.id,
+        kind: "pakowali",
+        who: input.who,
+        role,
+        note: names.join(", ") || "—",
+      });
+      return { ok: true };
     }),
 
   /** Licznik pakowania: Start. Jedna osoba naraz na pozycję. */

@@ -103,7 +103,7 @@ const GUIDES: Guide[] = [
           },
           {
             t: "Wyślij na produkcję",
-            d: "W zamówieniu ustaw terminy i kliknij „Wyślij na produkcję”. Etapy: U produkcji → W produkcji → Wyprodukowane → Przyjęte na magazyn → Spakowane → Wysłane.",
+            d: "W zamówieniu ustaw terminy i kliknij „Wyślij na produkcję”. Etapy: U produkcji → W produkcji → Wyprodukowane → Przyjęte na magazyn (koniec zamówienia). Pakowanie i wyjazd są w Wysyłkach FBA.",
           },
           {
             t: "Braki od produkcji",
@@ -129,7 +129,7 @@ const GUIDES: Guide[] = [
           },
           {
             t: "Wyjazd",
-            d: "Gdy wszystko spakowane – „Wysyłka wyjechała”. Zamówienia z tej wysyłki przejdą na „Wysłane”.",
+            d: "Magazyn prowadzi wysyłkę przez etapy: Towar przyjęty → Spakowana → Wyjechała. Produkt, który ma jechać najpierw, oznacz „Oznacz jako pilne”.",
           },
         ],
       },
@@ -164,8 +164,12 @@ const GUIDES: Guide[] = [
         steps: [
           {
             t: "Otwórz wysyłkę",
-            d: "Magazyn → Wysyłki FBA → kliknij wysyłkę na dziś. Każdy wiersz to jeden produkt: ile kartonów i po ile sztuk.",
+            d: "Magazyn → Wysyłki FBA → kliknij wysyłkę na dziś. Każdy wiersz to jeden produkt: ile kartonów i po ile sztuk. Produkty „PILNE” są na górze – pakuj je najpierw.",
             href: "/wysylki",
+          },
+          {
+            t: "Towar przyjęty",
+            d: "Gdy towar do wysyłki dotrze na magazyn – przycisk „Towar przyjęty” na górze wysyłki. Etapy widać na pasku: Zaplanowana → Towar przyjęty → Spakowana → Wyjechała.",
           },
           {
             t: "Wydrukuj etykiety",
@@ -173,11 +177,15 @@ const GUIDES: Guide[] = [
           },
           {
             t: "Start i pakowanie",
-            d: "Zanim zaczniesz – „Start” w kolumnie Pakowanie. Wpisuj spakowane kartony albo kliknij „Wszystkie”; licznik zatrzyma się sam. Dzięki temu wiemy, ile trwa pakowanie.",
+            d: "Zanim zaczniesz – „Start” w kolumnie Pakowanie. Wpisuj spakowane kartony albo kliknij „Wszystkie”; licznik zatrzyma się sam. Pakowało kilka osób? „+ dopisz” i wpisz imiona po przecinku.",
           },
           {
             t: "MM",
             d: "Po zrobieniu przesunięcia magazynowego zaznacz kratkę „MM” przy produkcie.",
+          },
+          {
+            t: "Spakowana i wyjazd",
+            d: "Po spakowaniu wszystkiego – „Wysyłka spakowana”. Gdy kurier zabierze – „Wysyłka wyjechała”.",
           },
           {
             t: "Brakuje towaru?",

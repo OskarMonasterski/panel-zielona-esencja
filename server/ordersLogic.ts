@@ -19,11 +19,19 @@ export const STAGE_LABELS: Record<Stage | "szkic", string> = {
   wyslane: "Wysłane",
 };
 
+/**
+ * Zamówienie (do produkcji) kończy się na „Przyjęte na magazyn” – pakowanie i wysyłka to już etapy wysyłki FBA.
+ * „Spakowane” i „Wysłane” zostają tylko dla starszych zamówień i liczą się jak zakończone.
+ */
+export const DONE_STAGES: readonly string[] = ["przyjete", "spakowane", "wyslane"];
+export const isDoneStage = (s: string) => DONE_STAGES.includes(s);
+
 /** Etap całego zamówienia = najwcześniejszy etap jego pozycji (szkic, dopóki nie wysłano do produkcji). */
 export function orderStage(status: "szkic" | "wyslane", lineStages: Stage[]): Stage | "szkic" {
   if (status === "szkic") return "szkic";
   if (!lineStages.length) return "do_produkcji";
-  return STAGES[Math.min(...lineStages.map(s => STAGES.indexOf(s)))];
+  const st = STAGES[Math.min(...lineStages.map(s => STAGES.indexOf(s)))];
+  return isDoneStage(st) ? "przyjete" : st;
 }
 
 /** Po wpisaniu wykonania: komplet = „Wyprodukowane”, część = co najmniej „W produkcji”. Etapów magazynu nie cofamy. */

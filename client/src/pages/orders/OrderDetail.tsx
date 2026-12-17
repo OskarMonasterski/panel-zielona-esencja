@@ -1185,9 +1185,11 @@ export default function OrderDetail() {
     () =>
       STAGE_ORDER.filter(
         s =>
-          role === "biuro" ||
-          (role === "produkcja" && STAGE_ORDER.indexOf(s) <= 2) ||
-          (role === "magazyn" && STAGE_ORDER.indexOf(s) >= 3)
+          // Zamówienie kończy się na „Przyjęte na magazyn” (pakowanie i wyjazd – w Wysyłkach FBA).
+          STAGE_ORDER.indexOf(s) <= 3 &&
+          (role === "biuro" ||
+            (role === "produkcja" && STAGE_ORDER.indexOf(s) <= 2) ||
+            (role === "magazyn" && STAGE_ORDER.indexOf(s) >= 3))
       ),
     [role]
   );
@@ -1534,8 +1536,8 @@ export default function OrderDetail() {
                           : ""
                       }
                     >
-                      <Zap size={11} />
-                      {l.priority ? "PILNE" : "pilne?"}
+                      <Zap size={12} />
+                      {l.priority ? "PILNE" : "Oznacz jako pilne"}
                     </button>
                     {l.product ? (
                       <ProductHover productId={l.product.id} ean={l.product.ean} info={info}>
@@ -1668,7 +1670,7 @@ export default function OrderDetail() {
                         }}
                         aria-label="Etap pozycji"
                       >
-                        {STAGE_ORDER.map(s => (
+                        {STAGE_ORDER.filter((s, i) => i <= 3 || s === l.stage).map(s => (
                           <option
                             key={s}
                             value={s}

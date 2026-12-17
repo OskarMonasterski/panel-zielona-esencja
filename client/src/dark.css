@@ -3590,3 +3590,16 @@ html.dark .no-access-card { border-color: #26392d; background: #12221a; } html.d
 html.dark .msg-pf.pf-add { border-color: #3d5a45; color: #8fd94a; } html.dark .msg-ch[style] { background: color-mix(in srgb, var(--pf) 22%, #12221a); color: color-mix(in srgb, var(--pf) 55%, white); } html.dark .pf-swatches { color: #b6c9bb; } html.dark .pf-swatches button { border-color: #12221a; } html.dark .pf-swatches button.on { box-shadow: 0 0 0 3px #e6efe7; } html.dark .msg-pf.pf-split::before { background: #3d5a45; }
 html.dark .catw-stats > * { border-color: #26392d; color: #b6c9bb; } html.dark .catw-stats b { color: #e4f3e0; } html.dark .catw-stats a.warn { border-color: #7a3b33; background: rgba(229,88,77,.1); } html.dark .catw-stats a.warn b { color: #ff9f95; }
 html.dark .pack-timer.on { background: rgba(123,207,33,.14); color: #a6e36a; } html.dark .pack-timer.over { background: rgba(245,166,35,.14); color: #f5c36b; } html.dark .pack-exp { color: #a9bdae !important; } html.dark .printed-mark { border-color: #3d5a45; color: #a9bdae; } html.dark .printed-mark.on { border-color: #2f5a2c; background: #15301c; color: #a6e36a; }
+
+/* Pilne – wyraźny przycisk */
+html.dark .urgent-btn { border: 1.5px solid #6b2a26; background: #2a1514; color: #f2a29a; }
+html.dark .urgent-btn:hover:not(:disabled) { border-color: #e5534b; background: #3a1d1b; color: #ffc1ba; }
+html.dark .urgent-btn.on { border: 0; background: #d93025; color: #fff; }
+html.dark .ship-table tbody tr.urgent td { background: #2a1817; }
+html.dark .ship-steps li::after { background: #2a3d2e; }
+html.dark .ship-steps li.done::after { background: #5fae22; }
+html.dark .ship-steps li > i { background: #1d3125; color: #a9bdae; }
+html.dark .ship-steps li.done > i { background: #3f9a2b; color: #fff; }
+html.dark .ship-steps small, html.dark .ship-steps li:not(.done) b { color: #a9bdae; }
+html.dark .packers { color: #c3d3c7; }
+html.dark .packers-edit input { background: #12221a; border-color: #2f4636; color: #e6efe7; }

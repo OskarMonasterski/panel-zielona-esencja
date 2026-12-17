@@ -392,6 +392,11 @@ export const shipments = sqliteTable("shipments", {
   createdBy: text("createdBy"),
   shippedAt: ts("shippedAt"),
   shippedBy: text("shippedBy"),
+  /** Etapy wysyłki: drugi magazyn przyjął towar → spakował całość → (wyjazd = shippedAt). */
+  receivedAt: ts("receivedAt"),
+  receivedBy: text("receivedBy"),
+  packedAt: ts("packedAt"),
+  packedBy: text("packedBy"),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
   updatedAt: ts("updatedAt")
     .$defaultFn(() => new Date())
@@ -426,6 +431,8 @@ export const shipmentItems = sqliteTable("shipmentItems", {
   labelsPrintedBy: text("labelsPrintedBy"),
   fbaPrintedAt: ts("fbaPrintedAt"),
   fbaPrintedBy: text("fbaPrintedBy"),
+  /** Pilne – pakować w pierwszej kolejności. */
+  urgent: integer("urgent", { mode: "boolean" }).notNull().default(false),
   createdAt: ts("createdAt").$defaultFn(() => new Date()),
 });
 

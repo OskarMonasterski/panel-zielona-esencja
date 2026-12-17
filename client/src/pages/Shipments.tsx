@@ -51,8 +51,9 @@ export const nextWorkday = (d = new Date()) => {
   return iso(x);
 };
 export const SHIP_STATUS: Record<string, { label: string; cls: string }> = {
-  zaplanowana: { label: "Do spakowania", cls: "st-plan" },
-  w_trakcie: { label: "W trakcie", cls: "st-prog" },
+  zaplanowana: { label: "Czeka na towar", cls: "st-plan" },
+  przyjeta: { label: "Towar przyjęty", cls: "st-prog" },
+  w_trakcie: { label: "W pakowaniu", cls: "st-prog" },
   spakowana: { label: "Spakowana", cls: "st-done" },
   wyslana: { label: "Wyjechała", cls: "st-sent" },
   brak: { label: "Brak towaru", cls: "st-brak" },

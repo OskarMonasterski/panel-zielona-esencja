@@ -1,3 +1,4 @@
+import { isDoneStage } from "./ordersLogic";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
@@ -258,7 +259,7 @@ export const productsRouter = router({
     const d = await db();
     // Braki zgłoszone przez produkcję = brak surowca → pokazujemy przy surowcu (dla zakupów)
     const probLines = (await d.select().from(orderLines)).filter(
-      l => l.problemReason && l.stage !== "wyslane"
+      l => l.problemReason && !isDoneStage(l.stage)
     );
     const orderTitles = new Map(
       (await d.select({ id: orders.id, title: orders.title }).from(orders)).map(o => [

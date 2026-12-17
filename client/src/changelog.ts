@@ -3,6 +3,16 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   {
     date: "2026-12-17",
+    title: "Etapy wysyłki FBA, pilne i kilka osób przy pakowaniu",
+    items: [
+      "Wysyłka FBA ma etapy: Zaplanowana → Towar przyjęty (drugi magazyn ma towar) → Spakowana → Wyjechała. Przycisk na górze wysyłki prowadzi przez kolejne kroki, każdy z datą i osobą; ostatni krok da się cofnąć.",
+      "Zamówienie do produkcji kończy się na „Przyjęte na magazyn” – pakowanie i wyjazd są już w Wysyłkach FBA.",
+      "„Pilne” jako wyraźny przycisk – w zamówieniach i teraz też przy produktach w wysyłce FBA (pilne są na górze listy, z czerwonym paskiem).",
+      "Wysyłka FBA: przy pakowaniu widać wszystkie osoby, które pakowały – imię dopisuje się samo, pozostałe można dopisać („+ dopisz”).",
+    ],
+  },
+  {
+    date: "2026-12-17",
     title: "Szybsze ładowanie panelu",
     items: [
       "Podstrony (Sprzedaż, Zamówienia, Wysyłki, Wiadomości…) wczytują się dopiero przy pierwszym wejściu – start panelu jest lżejszy.",
