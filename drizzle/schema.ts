@@ -345,6 +345,18 @@ export const orderNotes = sqliteTable("orderNotes", {
   at: ts("at").$defaultFn(() => new Date()),
 });
 
+/** Notatki do wysyłki FBA – jak w zamówieniach (rozmowa biura z magazynem), opcjonalnie przy produkcie. */
+export const shipmentNotes = sqliteTable("shipmentNotes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  shipmentId: integer("shipmentId").notNull(),
+  itemId: integer("itemId"),
+  text: text("text").notNull(),
+  who: text("who"),
+  role: text("role"),
+  editedAt: ts("editedAt"),
+  at: ts("at").$defaultFn(() => new Date()),
+});
+
 /** Przypomnienia przy produkcie (np. „sprawdzić za miesiąc, czy znowu się opłaca”). */
 export const productReminders = sqliteTable("productReminders", {
   id: integer("id").primaryKey({ autoIncrement: true }),

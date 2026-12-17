@@ -774,7 +774,8 @@ export const ordersRouter = router({
       const idx = STAGES.indexOf(input.stage);
       requireRole(
         role,
-        idx <= STAGES.indexOf("wyprodukowane") ? ["biuro", "produkcja"] : ["biuro", "magazyn"],
+        // Produkcja: do „Wysłane na magazyn”; „Przyjęte na magazynie” zaznacza magazyn (i biuro).
+        idx <= STAGES.indexOf("do_magazynu") ? ["biuro", "produkcja"] : ["biuro", "magazyn"],
         `ustawiać etapu „${STAGE_LABELS[input.stage]}”`
       );
       const d = await db();
@@ -795,6 +796,35 @@ export const ordersRouter = router({
       }
       return { ok: true };
     }),
+
+  /** Dla magazynu: co produkcja wysłała na magazyn i czeka na przyjęcie (bez wchodzenia w Zamówienia). */
+  toReceive: protectedProcedure.query(async ({ ctx }) => {
+    requireRole(roleFrom(ctx.req), ["biuro", "magazyn", "zakupy"], "widzieć przyjęć z produkcji");
+    const d = await db();
+    const ls = await d.select().from(orderLines).where(eq(orderLines.stage, "do_magazynu"));
+    if (!ls.length) return [];
+    const os = await d
+      .select({ id: orders.id, title: orders.title, archivedAt: orders.archivedAt })
+      .from(orders)
+      .where(inArray(orders.id, Array.from(new Set(ls.map(l => l.orderId)))));
+    const om = new Map(os.filter(o => !o.archivedAt).map(o => [o.id, o]));
+    const ps = await d
+      .select({ id: products.id, namePl: products.namePl, ean: products.ean })
+      .from(products)
+      .where(inArray(products.id, Array.from(new Set(ls.map(l => l.productId)))));
+    const pm = new Map(ps.map(p => [p.id, p]));
+    return ls
+      .filter(l => om.has(l.orderId))
+      .map(l => ({
+        id: l.id,
+        orderId: l.orderId,
+        orderTitle: om.get(l.orderId)!.title,
+        product: pm.get(l.productId) ?? null,
+        qty: l.qtyFba + l.qtyFbm,
+        producedQty: l.producedQty,
+        priority: l.priority,
+      }));
+  }),
 
   /** MM – przesunięcie magazynowe zrobione (towar zdjęty ze stanu). Tylko pozycje z ilością na FBA. */
   setMm: protectedProcedure

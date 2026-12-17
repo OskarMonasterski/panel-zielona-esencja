@@ -14,6 +14,7 @@ import {
   products,
   shipmentEvents,
   shipmentItems,
+  shipmentNotes,
   packSessions,
   shipments,
   type ShipmentItemRow,
@@ -477,8 +478,13 @@ export const shipmentsRouter = router({
         .where(eq(shipmentEvents.shipmentId, s.id))
         .orderBy(desc(shipmentEvents.at))
         .limit(200);
+      const chat = await d
+        .select()
+        .from(shipmentNotes)
+        .where(eq(shipmentNotes.shipmentId, s.id))
+        .orderBy(asc(shipmentNotes.at));
       const { limit, trucks } = palletLimit(s.departureDate, await getTransport());
-      return { ...summary(s, items), items: itemsWithPack, events, limit, trucks };
+      return { ...summary(s, items), items: itemsWithPack, events, chat, limit, trucks };
     }),
 
   stats: protectedProcedure.query(async () => {
@@ -886,33 +892,73 @@ export const shipmentsRouter = router({
       return { ok: true };
     }),
 
-  /** Notatka przy pozycji – np. „da się zrobić 5 z 10 kartonów”. Piszą Biuro i Magazyn. */
-  setItemNote: protectedProcedure
+  /** Notatki do wysyłki – jak w zamówieniach. Pisze każdy dział; edytować/usuwać można swoje (biuro – wszystkie). */
+  addNote: protectedProcedure
     .input(
       z.object({
-        itemId: z.number().int().positive(),
-        note: z.string().trim().max(500),
+        shipmentId: z.number().int().positive(),
+        itemId: z.number().int().positive().optional().nullable(),
+        text: z.string().trim().min(1, "Wpisz treść notatki").max(2000),
         who: whoReq,
       })
     )
     .mutation(async ({ ctx, input }) => {
       const role = roleFrom(ctx.req);
-      requireRole(role, ["biuro", "magazyn"], "pisać notatek w wysyłce");
       const d = await db();
-      const { it, s } = await getItem(input.itemId);
-      const note = input.note ? `${input.note}` : null;
-      await d
-        .update(shipmentItems)
-        .set({ notes: note, notesBy: note ? input.who : null, notesAt: note ? new Date() : null })
-        .where(eq(shipmentItems.id, it.id));
-      await logEvent({
+      const [s] = await d
+        .select()
+        .from(shipments)
+        .where(eq(shipments.id, input.shipmentId))
+        .limit(1);
+      if (!s) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono wysyłki" });
+      await d.insert(shipmentNotes).values({
         shipmentId: s.id,
-        itemId: it.id,
-        kind: note ? "notatka" : "usunięto notatkę",
+        itemId: input.itemId ?? null,
+        text: input.text,
         who: input.who,
         role,
-        note,
       });
+      return { ok: true };
+    }),
+  editNote: protectedProcedure
+    .input(
+      z.object({
+        id: z.number().int().positive(),
+        text: z.string().trim().min(1).max(2000),
+        who: whoReq,
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const role = roleFrom(ctx.req);
+      const d = await db();
+      const [n] = await d
+        .select()
+        .from(shipmentNotes)
+        .where(eq(shipmentNotes.id, input.id))
+        .limit(1);
+      if (!n) throw new TRPCError({ code: "NOT_FOUND", message: "Nie znaleziono notatki" });
+      if (role !== "biuro" && n.who !== input.who)
+        throw new TRPCError({ code: "FORBIDDEN", message: "Edytować można tylko własne notatki" });
+      await d
+        .update(shipmentNotes)
+        .set({ text: input.text, editedAt: new Date() })
+        .where(eq(shipmentNotes.id, n.id));
+      return { ok: true };
+    }),
+  deleteNote: protectedProcedure
+    .input(z.object({ id: z.number().int().positive(), who: whoReq }))
+    .mutation(async ({ ctx, input }) => {
+      const role = roleFrom(ctx.req);
+      const d = await db();
+      const [n] = await d
+        .select()
+        .from(shipmentNotes)
+        .where(eq(shipmentNotes.id, input.id))
+        .limit(1);
+      if (!n) return { ok: true };
+      if (role !== "biuro" && n.who !== input.who)
+        throw new TRPCError({ code: "FORBIDDEN", message: "Usunąć można tylko własne notatki" });
+      await d.delete(shipmentNotes).where(eq(shipmentNotes.id, n.id));
       return { ok: true };
     }),
 
@@ -921,7 +967,7 @@ export const shipmentsRouter = router({
     .input(z.object({ itemId: z.number().int().positive(), urgent: z.boolean(), who: whoReq }))
     .mutation(async ({ ctx, input }) => {
       const role = roleFrom(ctx.req);
-      requireRole(role, ["biuro", "magazyn"], "oznaczać pilnych");
+      requireRole(role, ["biuro"], "oznaczać pilnych");
       const d = await db();
       const { it, s } = await getItem(input.itemId);
       requireOpen(s);

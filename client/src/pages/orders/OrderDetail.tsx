@@ -1189,7 +1189,7 @@ export default function OrderDetail() {
           STAGE_ORDER.indexOf(s) <= 4 &&
           (role === "biuro" ||
             (role === "produkcja" && STAGE_ORDER.indexOf(s) <= 3) ||
-            (role === "magazyn" && STAGE_ORDER.indexOf(s) >= 3))
+            (role === "magazyn" && s === "przyjete"))
       ),
     [role]
   );

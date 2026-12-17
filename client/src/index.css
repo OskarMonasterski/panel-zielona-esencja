@@ -13287,3 +13287,17 @@ html.dark .pf-h, html.dark .pf-manage li > small { color: #a9bdae; }
 .view-tab.on b { background: #1a791f; color: #fff; }
 .view-hint { margin: -4px 0 12px; color: #5f7364; font-size: 13px; }
 small.for-fba { display: block; margin-top: 3px; color: #8a5a00; font-size: 11px; font-weight: 700; }
+
+/* Wysyłki: przyjęcie z produkcji (magazyn potwierdza „Przyjęte na magazynie”) */
+.receive-box { margin-bottom: 14px; padding: 16px 18px; border-left: 4px solid #1f4fa3; }
+.receive-box h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 16px; }
+.receive-count { padding: 1px 9px; border-radius: 999px; background: #1f4fa3; color: #fff; font-size: 12px; }
+.receive-order { margin-top: 10px; }
+.receive-order-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.receive-order ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.receive-order li { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 9px; background: #f2f6fd; }
+.receive-name { font-weight: 700; }
+.receive-order li small { color: #6b7a70; }
+.receive-qty { margin-left: auto; font-weight: 800; font-variant-numeric: tabular-nums; }
+.small-urgent { padding: 1px 6px !important; font-size: 10px !important; }
+.item-note-count { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; color: #8a5a00; font-size: 12px; font-weight: 700; }

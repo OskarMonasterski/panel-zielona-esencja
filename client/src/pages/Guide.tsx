@@ -103,7 +103,7 @@ const GUIDES: Guide[] = [
           },
           {
             t: "Wyślij na produkcję",
-            d: "W zamówieniu ustaw terminy i kliknij „Wyślij na produkcję”. Etapy: U produkcji → W produkcji → Wyprodukowane → Wysłane na magazyn (to zaznacza produkcja) → Przyjęte na magazynie (zaznacza Biuro, gdy towar dotrze). Pakowanie i wyjazd są w Wysyłkach na Amazon.",
+            d: "W zamówieniu ustaw terminy i kliknij „Wyślij na produkcję”. Etapy: U produkcji → W produkcji → Wyprodukowane → Wysłane na magazyn (to zaznacza produkcja) → Przyjęte na magazynie (zaznacza magazyn w Wysyłkach, gdy towar dotrze). Pakowanie i wyjazd są w Wysyłkach na Amazon.",
           },
           {
             t: "Braki od produkcji",
@@ -129,7 +129,7 @@ const GUIDES: Guide[] = [
           },
           {
             t: "Wyjazd",
-            d: "Magazyn prowadzi wysyłkę: Do spakowania → W pakowaniu → Spakowana → Wyjechała. Produkt, który ma jechać najpierw, oznacz „Oznacz jako pilne”; uwagi magazynu zobaczysz w notatce przy produkcie.",
+            d: "Magazyn prowadzi wysyłkę: Do spakowania → W pakowaniu → Spakowana → Wyjechała. Produkt, który ma jechać najpierw, oznacz „Oznacz jako pilne” (tylko Biuro). Uwagi magazynu są w „Notatki do wysyłki” na dole – tak jak w zamówieniach.",
           },
         ],
       },
@@ -182,8 +182,12 @@ const GUIDES: Guide[] = [
         title: "Pakowanie wysyłki",
         steps: [
           {
+            t: "Przyjęcie z produkcji",
+            d: "Na górze Wysyłek pojawia się „Do przyjęcia z produkcji” – to, co produkcja wysłała na magazyn. Gdy towar dotrze i się zgadza – „Przyjęte” przy produkcie albo „Przyjmij wszystko”.",
+          },
+          {
             t: "Otwórz wysyłkę",
-            d: "Magazyn → Wysyłki na Amazon (FBA) → kliknij wysyłkę na dziś. Każdy wiersz to jeden produkt: ile kartonów i po ile sztuk. Produkty „PILNE” są na górze – pakuj je najpierw.",
+            d: "Magazyn → Wysyłki na Amazon (FBA) → kliknij wysyłkę na dziś. Każdy wiersz to jeden produkt: ile kartonów i po ile sztuk. Produkty „PILNE” (oznacza je Biuro) są na górze – pakuj je najpierw.",
             href: "/wysylki",
           },
           {
@@ -199,8 +203,8 @@ const GUIDES: Guide[] = [
             d: "Po zrobieniu przesunięcia magazynowego zaznacz kratkę „MM” przy produkcie.",
           },
           {
-            t: "Notatka",
-            d: "Coś nie tak z produktem? „Notatka” pod nazwą produktu, np. „da się zrobić 5 z 10 kartonów”. Biuro zobaczy ją od razu.",
+            t: "Notatki do wysyłki",
+            d: "Na dole wysyłki – tak jak w zamówieniach. Wpisz np. „da się zrobić 5 z 10 kartonów” i wybierz, którego produktu dotyczy. Przy produkcie pokaże się liczba notatek; Biuro zobaczy je od razu.",
           },
           {
             t: "Spakowana i wyjazd",
@@ -233,7 +237,7 @@ const GUIDES: Guide[] = [
           },
           {
             t: "Wysłane na magazyn",
-            d: "Gdy gotowy towar jedzie do magazynu – ustaw etap „Wysłane na magazyn”. „Przyjęte na magazynie” zaznacza już Biuro.",
+            d: "Gdy gotowy towar jedzie do magazynu – ustaw etap „Wysłane na magazyn”. „Przyjęte na magazynie” zaznacza już magazyn, gdy towar dotrze.",
           },
           {
             t: "Wydruk",

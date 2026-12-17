@@ -3614,3 +3614,6 @@ html.dark .view-tab.vt-ship b { background: #3a1d1b; color: #f2a29a; }
 html.dark .view-tab.vt-order b { background: #3a2e12; color: #f0c96a; }
 html.dark .view-tab.on b { background: #3f9a2b; color: #fff; }
 html.dark .view-hint { color: #a9bdae; } html.dark small.for-fba { color: #f0c96a; }
+html.dark .receive-box { border-left-color: #6f9bff; }
+html.dark .receive-order li { background: #16263a; }
+html.dark .item-note-count { color: #f0c96a; }

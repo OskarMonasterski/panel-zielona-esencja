@@ -22,7 +22,9 @@ import {
   Loader2,
   Package,
   PackageCheck,
+  MessageSquare,
   Pencil,
+  Send,
   Plus,
   Search,
   StickyNote,
@@ -421,7 +423,14 @@ export default function ShipmentDetail() {
                 {[...s.items]
                   .sort((a, b) => Number(b.urgent) - Number(a.urgent))
                   .map(it => (
-                    <ItemRow key={it.id} it={it} sent={sent} isBiuro={isBiuro} canPack={canPack} />
+                    <ItemRow
+                      key={it.id}
+                      it={it}
+                      sent={sent}
+                      isBiuro={isBiuro}
+                      canPack={canPack}
+                      noteCount={s.chat.filter(n => n.itemId === it.id).length}
+                    />
                   ))}
               </tbody>
             </table>
@@ -444,6 +453,8 @@ export default function ShipmentDetail() {
           </div>
         )}
       </section>
+
+      <ShipmentNotes s={s} />
 
       <section className="sc-widget ord-box ord-history">
         <button className="history-toggle" onClick={() => setHistory(h => !h)}>
@@ -583,79 +594,166 @@ function LabelSlot({
   );
 }
 
-/** Notatka przy produkcie w wysyłce (np. „da się zrobić 5 z 10 kartonów”). */
-function ItemNote({ it, canEdit }: { it: Item; canEdit: boolean }) {
+/** Notatki do wysyłki – tak samo jak w zamówieniach: rozmowa biura z magazynem, opcjonalnie przy produkcie. */
+function ShipmentNotes({ s }: { s: Detail }) {
   const utils = trpc.useUtils();
+  const { role } = useRole();
+  const [name] = usePanelName();
   const requireName = useRequireName();
-  const [edit, setEdit] = useState<string | null>(null);
-  const m = trpc.shipments.setItemNote.useMutation({
+  const [text, setText] = useState("");
+  const [itemId, setItemId] = useState("");
+  const [editId, setEditId] = useState<number | null>(null);
+  const [editText, setEditText] = useState("");
+  const inv = () => utils.shipments.invalidate();
+  const onError = (e: { message: string }) => toast.error(e.message);
+  const add = trpc.shipments.addNote.useMutation({
     onSuccess: () => {
-      setEdit(null);
-      utils.shipments.invalidate();
+      setText("");
+      setItemId("");
+      inv();
     },
-    onError: e => toast.error(e.message),
+    onError,
   });
-  const save = () => {
+  const edit = trpc.shipments.editNote.useMutation({
+    onSuccess: () => {
+      setEditId(null);
+      inv();
+    },
+    onError,
+  });
+  const del = trpc.shipments.deleteNote.useMutation({ onSuccess: inv, onError });
+  const itemName = (id: number | null) =>
+    id ? s.items.find(i => i.id === id)?.product?.namePl : null;
+  const submit = () => {
     const who = requireName();
-    if (who && edit !== null) m.mutate({ itemId: it.id, note: edit.trim(), who });
+    if (!who || !text.trim()) return;
+    add.mutate({
+      shipmentId: s.id,
+      text: text.trim(),
+      who,
+      itemId: itemId ? Number(itemId) : null,
+    });
   };
-  if (edit !== null)
-    return (
-      <div className="item-note-edit">
+  return (
+    <section className="sc-widget ord-box notes-chat" id="notatki">
+      <h3>
+        <MessageSquare size={15} />
+        Notatki do wysyłki <small>{s.chat.length}</small>
+      </h3>
+      <div className="chat-list">
+        {s.chat.length ? (
+          s.chat.map(n => {
+            const mine = n.who === name;
+            const canEdit = mine || role === "biuro";
+            return (
+              <div key={n.id} className={`chat-msg k-notatka ${mine ? "mine" : ""}`}>
+                <div className="chat-head">
+                  <span className="chat-kind k-notatka">Notatka</span>
+                  <b>{n.who ?? "—"}</b>
+                  {n.role && <small>{n.role}</small>}
+                  <small>
+                    {new Date(n.at as unknown as string).toLocaleString("pl-PL", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                    {n.editedAt ? " · edytowano" : ""}
+                  </small>
+                  {canEdit && editId !== n.id && (
+                    <span className="chat-tools">
+                      <button
+                        onClick={() => {
+                          setEditId(n.id);
+                          setEditText(n.text);
+                        }}
+                        aria-label="Edytuj notatkę"
+                      >
+                        <Pencil size={12} />
+                      </button>
+                      <button
+                        onClick={() => {
+                          const who = requireName();
+                          if (who) del.mutate({ id: n.id, who });
+                        }}
+                        aria-label="Usuń notatkę"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {n.itemId && <div className="chat-line">dotyczy: {itemName(n.itemId) ?? "?"}</div>}
+                {editId === n.id ? (
+                  <div className="chat-edit">
+                    <textarea
+                      rows={2}
+                      value={editText}
+                      onChange={e => setEditText(e.target.value)}
+                      autoFocus
+                    />
+                    <div className="pc-actions">
+                      <button className="sc-chip" onClick={() => setEditId(null)}>
+                        Anuluj
+                      </button>
+                      <button
+                        className="button primary small"
+                        onClick={() => {
+                          const who = requireName();
+                          if (who) edit.mutate({ id: n.id, text: editText.trim(), who });
+                        }}
+                      >
+                        Zapisz
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p>{n.text}</p>
+                )}
+              </div>
+            );
+          })
+        ) : (
+          <p className="sc-muted small">
+            Brak notatek. Np. „da się zrobić 5 z 10 kartonów” – widzą je biuro i magazyn.
+          </p>
+        )}
+      </div>
+      <div className="chat-input">
         <textarea
-          value={edit}
-          autoFocus
           rows={2}
-          maxLength={500}
-          placeholder="np. da się zrobić 5 z 10 kartonów"
-          aria-label="Notatka do produktu"
-          onChange={e => setEdit(e.target.value)}
+          value={text}
+          onChange={e => setText(e.target.value)}
+          placeholder="Wpisz notatkę – widzą ją biuro i magazyn"
           onKeyDown={e => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              save();
-            }
-            if (e.key === "Escape") setEdit(null);
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit();
           }}
         />
-        <div>
-          <button className="button primary small" onClick={save} disabled={m.isPending}>
-            Zapisz
-          </button>
-          <button className="sc-chip" onClick={() => setEdit(null)}>
-            Anuluj
+        <div className="chat-input-row">
+          <select
+            value={itemId}
+            onChange={e => setItemId(e.target.value)}
+            aria-label="Dotyczy produktu"
+          >
+            <option value="">dotyczy całej wysyłki</option>
+            {s.items.map(i => (
+              <option key={i.id} value={i.id}>
+                {i.product?.namePl}
+              </option>
+            ))}
+          </select>
+          <button
+            className="button primary small"
+            disabled={!text.trim() || add.isPending}
+            onClick={submit}
+          >
+            <Send size={13} />
+            Dodaj notatkę
           </button>
         </div>
       </div>
-    );
-  if (it.notes)
-    return (
-      <div className="item-note">
-        <StickyNote size={12} />
-        <span>
-          {it.notes}
-          {it.notesBy && (
-            <small>
-              {" "}
-              – {it.notesBy}
-              {it.notesAt
-                ? `, ${new Date(it.notesAt).toLocaleString("pl-PL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`
-                : ""}
-            </small>
-          )}
-        </span>
-        {canEdit && (
-          <button className="link-btn" onClick={() => setEdit(it.notes ?? "")}>
-            zmień
-          </button>
-        )}
-      </div>
-    );
-  return canEdit ? (
-    <button className="link-btn item-note-add" onClick={() => setEdit("")}>
-      <StickyNote size={12} /> Notatka
-    </button>
-  ) : null;
+    </section>
+  );
 }
 
 /** Kto pakował – kilka osób. Imię dopisuje się samo przy pakowaniu; tu można dodać pozostałe albo poprawić. */
@@ -730,11 +828,13 @@ function ItemRow({
   sent,
   isBiuro,
   canPack,
+  noteCount = 0,
 }: {
   it: Item;
   sent: boolean;
   isBiuro: boolean;
   canPack: boolean;
+  noteCount?: number;
 }) {
   const utils = trpc.useUtils();
   const requireName = useRequireName();
@@ -798,10 +898,10 @@ function ItemRow({
         className={`no-click ${it.status === "brak" ? "has-problem" : ""} ${it.status === "spakowana" ? "is-done" : ""} ${it.urgent ? "urgent" : ""}`}
       >
         <td>
-          {(canPack && !sent) || it.urgent ? (
+          {(isBiuro && !sent) || it.urgent ? (
             <button
               className={`urgent-btn ${it.urgent ? "on" : ""}`}
-              disabled={!canPack || sent}
+              disabled={!isBiuro || sent}
               onClick={() => {
                 const who = requireName();
                 if (who) urgentM.mutate({ itemId: it.id, urgent: !it.urgent, who });
@@ -818,7 +918,11 @@ function ItemRow({
           ) : null}
           <b className="prod-name">{it.product?.namePl ?? "?"}</b>
           <small className="prod-ean">EAN {it.product?.ean}</small>
-          <ItemNote it={it} canEdit={(isBiuro || canPack) && !sent} />
+          {noteCount > 0 && (
+            <a className="item-note-count" href="#notatki">
+              <MessageSquare size={12} /> {noteCount} {noteCount === 1 ? "notatka" : "notatki"}
+            </a>
+          )}
           {it.problemNote && (
             <div className="problem-inline small">
               <AlertOctagon size={12} />

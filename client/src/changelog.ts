@@ -3,6 +3,16 @@ export type ChangeEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangeEntry[] = [
   {
     date: "2026-12-17",
+    title: "Przyjęcie z produkcji w Wysyłkach, notatki jak w zamówieniach",
+    items: [
+      "„Przyjęte na magazynie” zaznacza magazyn: na górze Wysyłek na Amazon jest „Do przyjęcia z produkcji” – to, co produkcja oznaczyła jako „Wysłane na magazyn”.",
+      "Wysyłka: „Notatki do wysyłki” na dole – tak jak w zamówieniach (kto, kiedy, którego produktu dotyczy, edycja). Przy produkcie widać liczbę notatek.",
+      "„Pilne” w wysyłce oznacza tylko Biuro; magazyn widzi znacznik PILNE.",
+      "Poprawka: produkcja może ustawić etap „Wysłane na magazyn”.",
+    ],
+  },
+  {
+    date: "2026-12-17",
     title: "Sprzedaż i zapasy: zakładki zamiast osobnych pozycji w menu",
     items: [
       "„Do zamówienia do magazynu (FBM)”: na liście są też produkty, których w magazynie brakuje na wysyłkę na Amazon – nawet gdy od nas prawie się nie sprzedają (oznaczone „na wysyłkę FBA”). Arkusz „Braki” tych produktów nie pokazuje.",

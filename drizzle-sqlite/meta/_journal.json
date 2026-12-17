@@ -148,6 +148,13 @@
       "when": 1797499518998,
       "tag": "0020_notatki_wysylki",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797502420163,
+      "tag": "0021_notatki_wysylki_rozmowa",
+      "breakpoints": true
     }
   ]
 }

@@ -123,7 +123,7 @@ const BY_ROLE: Record<Role, Step[]> = {
       sel: "main header, main h1",
       path: "/wysylki",
       title: "Wysyłki na Amazon",
-      text: "Otwórz wysyłkę na dziś: drukujesz etykiety FBA i DHL i zaznaczasz „wydrukowane” → Start i pakowanie (PILNE najpierw) → MM → „Wysyłka spakowana” → „Wysyłka wyjechała”. Uwagi wpisuj w „Notatka”, a gdy czegoś brakuje – „brak towaru”.",
+      text: "Otwórz wysyłkę na dziś: drukujesz etykiety FBA i DHL i zaznaczasz „wydrukowane” → Start i pakowanie (PILNE najpierw) → MM → „Wysyłka spakowana” → „Wysyłka wyjechała”. Uwagi wpisuj w „Notatki do wysyłki” na dole, a gdy czegoś brakuje – „brak towaru”. Na górze listy wysyłek potwierdzasz „Przyjęte” towar z produkcji.",
     },
   ],
   produkcja: [

@@ -7,7 +7,7 @@ import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
 import { trpc } from "@/lib/trpc";
 import { useRole } from "@/hooks/useRole";
-import { usePanelName } from "@/pages/orders/shared";
+import { usePanelName, useRequireName } from "@/pages/orders/shared";
 import {
   AlertOctagon,
   AlertTriangle,
@@ -18,6 +18,7 @@ import {
   ChevronRight,
   FileWarning,
   Loader2,
+  PackageCheck,
   Plus,
   Search,
   Truck,
@@ -57,6 +58,81 @@ export const SHIP_STATUS: Record<string, { label: string; cls: string }> = {
   wyslana: { label: "Wyjechała", cls: "st-sent" },
   brak: { label: "Brak towaru", cls: "st-brak" },
 };
+
+/**
+ * Przyjęcie z produkcji: produkcja oznacza „Wysłane na magazyn”, a magazyn tutaj potwierdza „Przyjęte na magazynie”
+ * (bez wchodzenia w Zamówienia). Pokazuje się tylko, gdy coś czeka.
+ */
+function ReceiveFromProduction() {
+  const { can } = useRole();
+  const canReceive = can(["biuro", "magazyn"]);
+  const requireName = useRequireName();
+  const utils = trpc.useUtils();
+  const q = trpc.orders.toReceive.useQuery(undefined, { refetchInterval: 60_000 });
+  const m = trpc.orders.setStage.useMutation({
+    onSuccess: (_r, v) => {
+      toast.success(
+        v.lineIds.length === 1 ? "Przyjęte na magazynie" : `Przyjęto ${v.lineIds.length} pozycji`
+      );
+      utils.orders.invalidate();
+    },
+    onError: e => toast.error(e.message),
+  });
+  const list = q.data ?? [];
+  if (!list.length) return null;
+  const byOrder = new Map<number, typeof list>();
+  for (const l of list) byOrder.set(l.orderId, [...(byOrder.get(l.orderId) ?? []), l]);
+  const receive = (lineIds: number[]) => {
+    const who = requireName();
+    if (who) m.mutate({ lineIds, stage: "przyjete", who });
+  };
+  return (
+    <section className="sc-widget receive-box">
+      <h3>
+        <PackageCheck size={16} />
+        Do przyjęcia z produkcji <span className="receive-count">{list.length}</span>
+      </h3>
+      <p className="sc-muted small">
+        Produkcja wysłała to na magazyn. Gdy towar dotrze i się zgadza – „Przyjęte”.
+      </p>
+      {Array.from(byOrder.entries()).map(([orderId, lines]) => (
+        <div key={orderId} className="receive-order">
+          <div className="receive-order-head">
+            <b>{lines[0].orderTitle}</b>
+            {canReceive && lines.length > 1 && (
+              <button
+                className="sc-chip"
+                disabled={m.isPending}
+                onClick={() => receive(lines.map(l => l.id))}
+              >
+                <Check size={13} /> Przyjmij wszystko ({lines.length})
+              </button>
+            )}
+          </div>
+          <ul>
+            {lines.map(l => (
+              <li key={l.id}>
+                {l.priority && <span className="urgent-btn on small-urgent">PILNE</span>}
+                <span className="receive-name">{l.product?.namePl ?? "?"}</span>
+                <small>EAN {l.product?.ean}</small>
+                <span className="receive-qty">{fmt(l.producedQty || l.qty)} szt.</span>
+                {canReceive && (
+                  <button
+                    className="button primary small"
+                    disabled={m.isPending}
+                    onClick={() => receive([l.id])}
+                  >
+                    <Check size={13} /> Przyjęte
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
 
 export default function Shipments() {
   const search = useSearch();
@@ -151,6 +227,8 @@ export default function Shipments() {
           </Link>
         )}
       </div>
+
+      <ReceiveFromProduction />
 
       <div className="seg pm-tabs" role="group">
         <button className={tab === "plan" ? "on" : ""} onClick={() => setTab("plan")}>
