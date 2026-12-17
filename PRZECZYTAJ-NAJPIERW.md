@@ -18,17 +18,33 @@ Panel ma działać na serwerze jako „Niemcy”, a docelowo także dla Polski.
 * haseł i kluczy;
 * `node_modules` i plików zbudowanych – odtwarza je `pnpm install` i `pnpm build`.
 
-## Start w 5 minut (lokalnie)
+## Jak otworzyć panel u siebie (lokalnie, ok. 5 minut)
 
-```bash
-corepack enable          # pnpm w wersji z package.json
-pnpm install
-cp .env.example .env     # uzupełnić hasło admina i JWT_SECRET
-pnpm check && pnpm test  # typy + 86 testów – wszystko powinno być zielone
-pnpm build && pnpm start # http://localhost:3000 → logowanie kontem admina z .env
-```
+Potrzebny jest Node.js 22 (Windows, macOS albo Linux – na Windowsie skrypty też działają, patrz `.npmrc`).
 
-Wymagany Node.js 22.
+1. Rozpakuj ZIP i wejdź do folderu `panel-zielona-esencja` w terminalu.
+2. Zainstaluj zależności:
+   ```bash
+   corepack enable          # pnpm w wersji z package.json
+   pnpm install
+   ```
+3. Skopiuj `.env.example` jako `.env` i zmień **do testów lokalnych** trzy linie:
+   ```
+   COOKIE_SECURE=0                  # lokalnie nie ma HTTPS
+   DATABASE_FILE=./data/bok.db      # baza powstanie sama w folderze data/
+   JWT_SECRET=dowolny-dlugi-ciag-znakow
+   ```
+   Hasło admina (`PANEL_ADMIN_PASSWORD`) możesz zostawić – panel i tak każe je zmienić przy pierwszym logowaniu.
+4. Sprawdź i uruchom:
+   ```bash
+   pnpm check && pnpm test  # typy + testy – wszystko powinno być zielone
+   pnpm build && pnpm start
+   ```
+   Albo tryb programisty z odświeżaniem: `pnpm dev`.
+5. Otwórz **http://localhost:3000** i zaloguj się: login `oskar`, hasło z `.env`. Panel poprosi o nowe hasło.
+
+Panel jest wtedy **pusty** (nowa baza): bez produktów, sprzedaży i zamówień. Dane sprzedaży pobiera z arkusza Google
+po wklejeniu klucza konta serwisowego – ten klucz dostaniesz od nas osobno przy przeprowadzce.
 
 ## Stan na dziś
 
