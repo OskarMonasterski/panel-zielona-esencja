@@ -371,7 +371,10 @@ function ProductDrawer({
               <dd>{fmt(product.stockFbm)}</dd>
               <dt>Zapas wystarczy na</dt>
               <dd>
-                <Coverage days={product.coverageFbm} warn={product.fbmDecision === "Zamówić"} />
+                <Coverage
+                  days={product.coverageFbm}
+                  warn={product.fbmDecision === "Zamówić" && !product.fbmForFba}
+                />
               </dd>
               <dt>Co zrobić</dt>
               <dd>
@@ -380,6 +383,11 @@ function ProductDrawer({
                     ? `Zamówić ${fmt(product.fbmToOrder)} szt.`
                     : "Nie trzeba zamawiać"}
                 </span>
+                {product.fbmForFba && (
+                  <small className="for-fba">
+                    W magazynie brakuje towaru na wysyłkę na Amazon ({fmt(product.fbaToShip)} szt.)
+                  </small>
+                )}
               </dd>
             </dl>
           </section>
@@ -802,8 +810,8 @@ export default function Sales() {
             {(
               [
                 ["all", "Wszystkie produkty", viewCounts.all, ""],
-                ["ship", "Do wysłania na Amazon", viewCounts.ship, "?decyzja=wyslac"],
-                ["order", "Do zamówienia z produkcji", viewCounts.order, "?decyzja=zamowic"],
+                ["ship", "Do wysłania na Amazon (FBA)", viewCounts.ship, "?decyzja=wyslac"],
+                ["order", "Do zamówienia do magazynu (FBM)", viewCounts.order, "?decyzja=zamowic"],
               ] as const
             ).map(([k, label, n, q]) => (
               <button
@@ -817,6 +825,13 @@ export default function Sales() {
               </button>
             ))}
           </nav>
+          {decision !== "all" && (
+            <p className="view-hint">
+              {decision === "ship"
+                ? "Na Amazonie kończy się zapas – ile sztuk dosłać z naszego magazynu."
+                : "Brakuje u nas w magazynie – ilość obejmuje zapas na sprzedaż od nas (FBM) i na wysyłki na Amazon. Zamówienie do produkcji zrobisz w Zamówieniach („Nowe z braków”)."}
+            </p>
+          )}
           <div className="sales-filters">
             <div className="sales-search">
               <Search size={15} />
@@ -1021,7 +1036,10 @@ export default function Sales() {
                           />
                         </td>
                         <td className="num">
-                          <Coverage days={p.coverageFbm} warn={p.fbmDecision === "Zamówić"} />
+                          <Coverage
+                            days={p.coverageFbm}
+                            warn={p.fbmDecision === "Zamówić" && !p.fbmForFba}
+                          />
                         </td>
                         <td className="num">
                           {p.fbaDecision === "Wysłać" ? (
@@ -1032,7 +1050,17 @@ export default function Sales() {
                         </td>
                         <td className="num">
                           {p.fbmDecision === "Zamówić" ? (
-                            <span className="decision act">{fmt(p.fbmToOrder)}</span>
+                            <>
+                              <span className="decision act">{fmt(p.fbmToOrder)}</span>
+                              {p.fbmForFba && (
+                                <small
+                                  className="for-fba"
+                                  title="W magazynie brakuje towaru na wysyłkę na Amazon"
+                                >
+                                  na wysyłkę FBA
+                                </small>
+                              )}
+                            </>
                           ) : (
                             <span className="decision ok">Nie trzeba</span>
                           )}

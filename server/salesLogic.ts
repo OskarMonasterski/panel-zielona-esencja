@@ -168,12 +168,18 @@ export function computeProduct(
     dailyFba > 0 && onAmazon < fbaThreshold ? ("Wysłać" as const) : ("Ok" as const);
   const fbmReorderPoint = ceil(dailyFbm * params.fbmReorderDays);
   const fbmTarget = ceil(dailyFbm * params.fbmTargetDays);
+  // Poza arkuszem: produkt, który trzeba wysłać na Amazon, a w magazynie nie ma na tę wysyłkę
+  // (plus zapas na sprzedaż FBM), też trafia do zamówienia – nawet gdy od nas prawie się nie sprzedaje.
+  const fbaNeed = fbaDecision === "Wysłać" && dailyFba > 0 ? fbaToShip : 0;
+  const shortForFba = fbaNeed > 0 && row.stockFbm < fbaNeed + fbmReorderPoint;
   const fbmToOrder = Math.max(
     0,
-    fbmTarget - row.stockFbm + (params.fbmAddFbaShipment ? fbaToShip : 0)
+    fbmTarget - row.stockFbm + (params.fbmAddFbaShipment || shortForFba ? fbaToShip : 0)
   );
   const fbmDecision =
-    dailyFbm > 0 && row.stockFbm < fbmReorderPoint ? ("Zamówić" as const) : ("Ok" as const);
+    (dailyFbm > 0 && row.stockFbm < fbmReorderPoint) || shortForFba
+      ? ("Zamówić" as const)
+      : ("Ok" as const);
   return {
     dailyFba: Math.round(dailyFba * 10) / 10,
     dailyFbm: Math.round(dailyFbm * 10) / 10,
@@ -182,8 +188,10 @@ export function computeProduct(
     coverageFbm: coverage(row.stockFbm, dailyFbm),
     fbaToShip: dailyFba > 0 ? fbaToShip : 0,
     fbaDecision,
-    fbmToOrder: dailyFbm > 0 ? fbmToOrder : 0,
+    fbmToOrder: dailyFbm > 0 || shortForFba ? fbmToOrder : 0,
     fbmDecision,
+    /** „Zamówić” tylko dlatego, że w magazynie brakuje towaru na wysyłkę FBA (reguła spoza arkusza). */
+    fbmForFba: shortForFba && !(dailyFbm > 0 && row.stockFbm < fbmReorderPoint),
   };
 }
 

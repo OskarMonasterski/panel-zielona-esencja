@@ -100,12 +100,12 @@ const WIDGETS: Record<WidgetId, { title: string; desc: string; wide: boolean }> 
     wide: true,
   },
   toShip: {
-    title: "Do wysłania na Amazon",
+    title: "Do wysłania na Amazon (FBA)",
     desc: "Co i ile dosłać do Amazona (FBA)",
     wide: false,
   },
   toOrder: {
-    title: "Do zamówienia z produkcji",
+    title: "Do zamówienia do magazynu (FBM)",
     desc: "Co i ile domówić do magazynu",
     wide: false,
   },

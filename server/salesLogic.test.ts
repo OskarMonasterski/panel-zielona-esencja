@@ -75,6 +75,44 @@ describe("computeProduct – zgodność z zakładkami FBA/FBM arkusza", () => {
   });
 });
 
+describe("computeProduct – braki w magazynie na wysyłkę FBA (reguła spoza arkusza)", () => {
+  const P = {
+    ...DEFAULT_PARAMS,
+    fbaThresholdDays: 30,
+    fbaTargetDays: 35,
+    fbmReorderDays: 30,
+    fbmTargetDays: 60,
+  };
+  it("mała sprzedaż FBM, duża FBA: w magazynie mniej niż do wysłania → Zamówić", () => {
+    // ~Siemię lniane: FBA 8,7/dz, FBM 0,2/dz, wysłać 119, w magazynie 43
+    const r = computeProduct(
+      { salesFba30: 261, salesFbm30: 6, availFba: 186, inboundFba: 0, stockFbm: 43 },
+      P
+    );
+    expect(r.fbaDecision).toBe("Wysłać");
+    expect(r.fbmDecision).toBe("Zamówić");
+    expect(r.fbmForFba).toBe(true);
+    expect(r.fbmToOrder).toBe(r.fbaToShip + Math.ceil(0.2 * 60) - 43);
+  });
+  it("sprzedaż tylko na FBA i pusty magazyn → Zamówić tyle, ile trzeba wysłać", () => {
+    const r = computeProduct(
+      { salesFba30: 300, salesFbm30: 0, availFba: 50, inboundFba: 0, stockFbm: 100 },
+      P
+    );
+    expect(r.fbaToShip).toBe(300);
+    expect(r.fbmDecision).toBe("Zamówić");
+    expect(r.fbmToOrder).toBe(200);
+  });
+  it("w magazynie starczy na wysyłkę i zapas FBM → bez zmian (Ok)", () => {
+    const r = computeProduct(
+      { salesFba30: 300, salesFbm30: 0, availFba: 50, inboundFba: 0, stockFbm: 400 },
+      P
+    );
+    expect(r.fbmDecision).toBe("Ok");
+    expect(r.fbmForFba).toBe(false);
+  });
+});
+
 describe("parsowanie arkusza", () => {
   it("rozpoznaje daty w różnych formatach", () => {
     expect(parseDay("2026-11-25")).toBe("2026-11-25");

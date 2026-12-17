@@ -89,7 +89,7 @@ const BY_ROLE: Record<Role, Step[]> = {
     {
       sel: "[data-tour='nav-sprzedaz']",
       title: "Sprzedaż i plan",
-      text: "Sprzedaż i zapasy z arkusza „Braki” (z zakładkami: do wysłania na Amazon, do zamówienia z produkcji) oraz karty produktów.",
+      text: "Sprzedaż i zapasy z arkusza „Braki” (z zakładkami: do wysłania na Amazon (FBA), do zamówienia do magazynu (FBM)) oraz karty produktów.",
     },
     {
       sel: "[data-tour='nav-produkcja']",
@@ -110,7 +110,7 @@ const BY_ROLE: Record<Role, Step[]> = {
       sel: ".view-tabs, main header",
       path: "/sprzedaz?decyzja=wyslac",
       title: "Sprzedaż i zapasy – zakładki",
-      text: "Jedna strona, trzy widoki: wszystkie produkty, do wysłania na Amazon i do zamówienia z produkcji – liczby mówią, ile jest do zrobienia. Klik w produkt otwiera kartę.",
+      text: "Jedna strona, trzy widoki: wszystkie produkty, do wysłania na Amazon (FBA) i do zamówienia do magazynu (FBM) – liczby mówią, ile jest do zrobienia. Klik w produkt otwiera kartę.",
     },
   ],
   magazyn: [

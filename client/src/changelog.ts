@@ -5,7 +5,8 @@ export const CHANGELOG: ChangeEntry[] = [
     date: "2026-12-17",
     title: "Sprzedaż i zapasy: zakładki zamiast osobnych pozycji w menu",
     items: [
-      "Na górze strony trzy zakładki z licznikami: Wszystkie produkty · Do wysłania na Amazon · Do zamówienia z produkcji. W menu zostały tylko „Sprzedaż i zapasy” i „Karty produktów”.",
+      "„Do zamówienia do magazynu (FBM)”: na liście są też produkty, których w magazynie brakuje na wysyłkę na Amazon – nawet gdy od nas prawie się nie sprzedają (oznaczone „na wysyłkę FBA”). Arkusz „Braki” tych produktów nie pokazuje.",
+      "Na górze strony trzy zakładki z licznikami: Wszystkie produkty · Do wysłania na Amazon (FBA) · Do zamówienia do magazynu (FBM). W menu zostały tylko „Sprzedaż i zapasy” i „Karty produktów”.",
       "Zakładka jest w adresie strony (działa „wstecz”, linki z Pulpitu otwierają właściwą). Nowy przycisk „Wyczyść filtry”.",
     ],
   },

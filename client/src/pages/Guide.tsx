@@ -79,12 +79,12 @@ const GUIDES: Guide[] = [
           },
           {
             t: "Co wysłać na FBA",
-            d: "Sprzedaż i zapasy → zakładka „Do wysłania na Amazon” (liczba obok to ile produktów). Lista produktów, którym na Amazonie kończy się zapas, z liczbą sztuk do wysłania.",
+            d: "Sprzedaż i zapasy → zakładka „Do wysłania na Amazon (FBA)” (liczba obok to ile produktów). Lista produktów, którym na Amazonie kończy się zapas, z liczbą sztuk do wysłania.",
             href: "/sprzedaz?decyzja=wyslac",
           },
           {
             t: "Co zamówić do magazynu",
-            d: "Sprzedaż i zapasy → zakładka „Do zamówienia z produkcji”. Produkty, których zaraz zabraknie u nas w magazynie (FBM).",
+            d: "Sprzedaż i zapasy → zakładka „Do zamówienia do magazynu (FBM)”. Czego zaraz zabraknie u nas w magazynie – ilość obejmuje też towar na wysyłki na Amazon. Potem Zamówienia do produkcji → „Nowe z braków”.",
             href: "/sprzedaz?decyzja=zamowic",
           },
           {

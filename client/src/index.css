@@ -13285,3 +13285,5 @@ html.dark .pf-h, html.dark .pf-manage li > small { color: #a9bdae; }
 .view-tab.vt-ship b { background: #fde8e6; color: #b3261e; }
 .view-tab.vt-order b { background: #fff1d6; color: #8a5a00; }
 .view-tab.on b { background: #1a791f; color: #fff; }
+.view-hint { margin: -4px 0 12px; color: #5f7364; font-size: 13px; }
+small.for-fba { display: block; margin-top: 3px; color: #8a5a00; font-size: 11px; font-weight: 700; }
