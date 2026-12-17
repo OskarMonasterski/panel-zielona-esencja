@@ -88,8 +88,8 @@ const BY_ROLE: Record<Role, Step[]> = {
   biuro: [
     {
       sel: "[data-tour='nav-sprzedaz']",
-      title: "Sprzedaż",
-      text: "Sprzedaż FBA i FBM z arkusza „Braki”, lista „Do wysłania na FBA” i „Do zamówienia do magazynu”.",
+      title: "Sprzedaż i plan",
+      text: "Sprzedaż i zapasy z arkusza „Braki”, plan: co wysłać na Amazon i co zamówić z produkcji, karty produktów.",
     },
     {
       sel: "[data-tour='nav-produkcja']",
@@ -99,7 +99,7 @@ const BY_ROLE: Record<Role, Step[]> = {
     {
       sel: "[data-tour='nav-magazyn']",
       title: "Magazyn",
-      text: "Wysyłki na Amazon (etykiety, pakowanie, wyjazd), terminy ważności i Menedżer produktów.",
+      text: "Wysyłki na Amazon (przyjęcie towaru, etykiety, pakowanie, wyjazd) oraz terminy ważności i ich kontrole.",
     },
     {
       sel: "[data-tour='nav-klienci']",
@@ -110,39 +110,33 @@ const BY_ROLE: Record<Role, Step[]> = {
       sel: ".sales-filters, main header",
       path: "/sprzedaz?decyzja=wyslac",
       title: "Co wysłać na Amazon",
-      text: "Tak wygląda lista „Do wysłania na FBA”: produkty z kończącym się zapasem i ile sztuk wysłać. Filtry na górze, klik w produkt otwiera kartę.",
+      text: "Tak wygląda „Plan: co wysłać na Amazon”: produkty z kończącym się zapasem i ile sztuk wysłać. Filtry na górze, klik w produkt otwiera kartę.",
     },
   ],
   magazyn: [
     {
       sel: "[data-tour='nav-magazyn']",
       title: "Twoje menu: Magazyn",
-      text: "Wysyłki FBA (pakowanie, etykiety, MM), Terminy ważności i comiesięczne Kontrole terminów.",
+      text: "Wysyłki na Amazon (FBA) – tu jest cała Twoja praca: przyjęcie towaru, etykiety, pakowanie, MM i wyjazd.",
     },
     {
       sel: "main header, main h1",
       path: "/wysylki",
-      title: "Wysyłki FBA",
-      text: "Lista wysyłek na Amazon. Otwórz wysyłkę na dziś: drukujesz etykiety FBA i DHL i zaznaczasz „wydrukowane”, klikasz Start, pakujesz, odhaczasz MM. Gdy czegoś brakuje – „brak towaru”.",
-    },
-    {
-      sel: ".pm-tabs, main header",
-      path: "/terminy",
-      title: "Terminy ważności",
-      text: "„Przyjęcie”: zeskanuj EAN, wpisz datę i ilość. Lista pokazuje, co się kończy. Raz w miesiącu – kontrola półek.",
+      title: "Wysyłki na Amazon",
+      text: "Otwórz wysyłkę na dziś: „Towar przyjęty” → drukujesz etykiety FBA i DHL i zaznaczasz „wydrukowane” → Start i pakowanie (PILNE najpierw) → MM → „Wysyłka spakowana” → „Wysyłka wyjechała”. Gdy czegoś brakuje – „brak towaru”.",
     },
   ],
   produkcja: [
     {
       sel: "[data-tour='nav-produkcja']",
       title: "Twoje menu: Produkcja",
-      text: "Zamówienia od biura i Surowce (tam wpisujesz stany w kg).",
+      text: "Zamówienia do produkcji od biura i Surowce (tam wpisujesz stany w kg).",
     },
     {
       sel: "main header, main h1",
       path: "/zamowienia",
-      title: "Zamówienia",
-      text: "Zamówienia wysłane przez biuro. Otwórz zamówienie → przy produkcie „Wpisz wykonanie”. Brakuje surowca – „Zgłoś brak”. „Drukuj dla produkcji” daje listę na kartce.",
+      title: "Zamówienia do produkcji",
+      text: "Zamówienia wysłane przez biuro. Otwórz zamówienie → przy produkcie „Wpisz wykonanie”, a gdy towar jedzie do magazynu – etap „Wysłane na magazyn”. Brakuje surowca – „Zgłoś brak”. „Drukuj dla produkcji” daje listę na kartce.",
     },
     {
       sel: "main header, main h1",

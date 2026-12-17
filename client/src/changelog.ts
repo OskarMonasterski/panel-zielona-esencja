@@ -6,7 +6,8 @@ export const CHANGELOG: ChangeEntry[] = [
     title: "Etapy wysyłki FBA, pilne i kilka osób przy pakowaniu",
     items: [
       "Wysyłka FBA ma etapy: Zaplanowana → Towar przyjęty (drugi magazyn ma towar) → Spakowana → Wyjechała. Przycisk na górze wysyłki prowadzi przez kolejne kroki, każdy z datą i osobą; ostatni krok da się cofnąć.",
-      "Zamówienie do produkcji kończy się na „Przyjęte na magazyn” – pakowanie i wyjazd są już w Wysyłkach FBA.",
+      "Zamówienie do produkcji: U produkcji → W produkcji → Wyprodukowane → Wysłane na magazyn (zaznacza produkcja) → Przyjęte na magazynie (zaznacza Biuro). Pakowanie i wyjazd są już w Wysyłkach na Amazon.",
+      "Menu uporządkowane: „Sprzedaż i plan” (Sprzedaż i zapasy, Plan: co wysłać na Amazon, Plan: co zamówić z produkcji, Karty produktów), nowe ikony. Magazyn widzi tylko Wysyłki na Amazon.",
       "„Pilne” jako wyraźny przycisk – w zamówieniach i teraz też przy produktach w wysyłce FBA (pilne są na górze listy, z czerwonym paskiem).",
       "Wysyłka FBA: przy pakowaniu widać wszystkie osoby, które pakowały – imię dopisuje się samo, pozostałe można dopisać („+ dopisz”).",
     ],

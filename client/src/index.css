@@ -13264,3 +13264,4 @@ html.dark .pf-h, html.dark .pf-manage li > small { color: #a9bdae; }
 .packers-edit input { width: 170px; padding: 4px 8px; border: 1px solid #cfdccb; border-radius: 7px; font-size: 12.5px; }
 .packers-edit small { flex-basis: 100%; color: #7b8b80; font-size: 11px; }
 @media (max-width: 900px) { .ship-steps { grid-template-columns: repeat(2, 1fr); } .ship-steps li::after { display: none; } }
+.st-do_magazynu { background: #e6eefb; color: #1f4fa3; }

@@ -1185,10 +1185,10 @@ export default function OrderDetail() {
     () =>
       STAGE_ORDER.filter(
         s =>
-          // Zamówienie kończy się na „Przyjęte na magazyn” (pakowanie i wyjazd – w Wysyłkach FBA).
-          STAGE_ORDER.indexOf(s) <= 3 &&
+          // Zamówienie kończy się na „Przyjęte na magazynie” (pakowanie i wyjazd – w Wysyłkach FBA).
+          STAGE_ORDER.indexOf(s) <= 4 &&
           (role === "biuro" ||
-            (role === "produkcja" && STAGE_ORDER.indexOf(s) <= 2) ||
+            (role === "produkcja" && STAGE_ORDER.indexOf(s) <= 3) ||
             (role === "magazyn" && STAGE_ORDER.indexOf(s) >= 3))
       ),
     [role]
@@ -1670,7 +1670,7 @@ export default function OrderDetail() {
                         }}
                         aria-label="Etap pozycji"
                       >
-                        {STAGE_ORDER.filter((s, i) => i <= 3 || s === l.stage).map(s => (
+                        {STAGE_ORDER.filter((s, i) => i <= 4 || s === l.stage).map(s => (
                           <option
                             key={s}
                             value={s}

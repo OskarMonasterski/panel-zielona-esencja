@@ -4,6 +4,7 @@ export const STAGES = [
   "do_produkcji",
   "w_produkcji",
   "wyprodukowane",
+  "do_magazynu",
   "przyjete",
   "spakowane",
   "wyslane",
@@ -14,7 +15,8 @@ export const STAGE_LABELS: Record<Stage | "szkic", string> = {
   do_produkcji: "U produkcji",
   w_produkcji: "W produkcji",
   wyprodukowane: "Wyprodukowane",
-  przyjete: "Przyjęte na magazyn",
+  do_magazynu: "Wysłane na magazyn",
+  przyjete: "Przyjęte na magazynie",
   spakowane: "Spakowane",
   wyslane: "Wysłane",
 };

@@ -28,6 +28,9 @@ import {
   Warehouse,
   Headset,
   Wheat,
+  Send,
+  ShoppingCart,
+  Tags,
 } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { AlertsBell } from "@/components/AlertsBell";
@@ -73,26 +76,32 @@ export const NAV: NavGroup[] = [
   { id: "pulpit", label: "Pulpit", icon: LayoutDashboard, href: "/", items: [] },
   {
     id: "sprzedaz",
-    label: "Sprzedaż",
+    label: "Sprzedaż i plan",
     icon: ChartLine,
     items: [
       {
         href: "/sprzedaz",
-        label: "Sprzedaż FBA / FBM",
-        desc: "Wszystkie produkty: sprzedaż, stany, zapas na ile dni",
+        label: "Sprzedaż i zapasy",
+        desc: "Wszystkie produkty: sprzedaż z 30 dni, zapas na Amazonie i u nas",
         icon: ChartLine,
       },
       {
         href: "/sprzedaz?decyzja=wyslac",
-        label: "Do wysłania na FBA",
-        desc: "Produkty, które trzeba dosłać do Amazona",
-        icon: Truck,
+        label: "Plan: co wysłać na Amazon",
+        desc: "Czego brakuje w magazynach Amazona (FBA) i ile sztuk dosłać",
+        icon: Send,
       },
       {
         href: "/sprzedaz?decyzja=zamowic",
-        label: "Do zamówienia do magazynu",
-        desc: "Produkty FBM, których zaraz zabraknie",
-        icon: Package,
+        label: "Plan: co zamówić z produkcji",
+        desc: "Czego zaraz zabraknie u nas w magazynie (FBM)",
+        icon: ShoppingCart,
+      },
+      {
+        href: "/produkty",
+        label: "Karty produktów",
+        desc: "Menedżer produktów: nazwy, EAN, kategorie, przypomnienia",
+        icon: Tags,
       },
     ],
   },
@@ -103,14 +112,14 @@ export const NAV: NavGroup[] = [
     items: [
       {
         href: "/zamowienia",
-        label: "Zamówienia",
-        desc: "Zamówienia towaru do produkcji – etapy, braki, wykonanie",
+        label: "Zamówienia do produkcji",
+        desc: "Co produkcja ma zrobić – etapy, terminy, braki, wykonanie",
         icon: ClipboardList,
       },
       {
         href: "/sprzedaz?tab=surowce",
         label: "Surowce i zakupy",
-        desc: "Stany surowca i co zamówić",
+        desc: "Stany surowca w kg, na ile wystarczy, co dokupić",
         icon: Wheat,
       },
     ],
@@ -122,14 +131,14 @@ export const NAV: NavGroup[] = [
     items: [
       {
         href: "/wysylki",
-        label: "Wysyłki FBA",
-        desc: "Pakowanie, MM, wyjazd do Amazona",
+        label: "Wysyłki na Amazon (FBA)",
+        desc: "Przyjęcie towaru, etykiety, pakowanie, MM, wyjazd",
         icon: Truck,
       },
       {
         href: "/terminy",
         label: "Terminy ważności",
-        desc: "Przyjęcie partii, lista, raport",
+        desc: "Partie z datą ważności – przyjęcie, lista, raport",
         icon: CalendarClock,
       },
       {
@@ -137,12 +146,6 @@ export const NAV: NavGroup[] = [
         label: "Kontrole terminów",
         desc: "Comiesięczne sprawdzenie półek",
         icon: CalendarCheck,
-      },
-      {
-        href: "/produkty",
-        label: "Menedżer produktów",
-        desc: "Karty produktów, EAN, kategorie",
-        icon: Package,
       },
     ],
   },

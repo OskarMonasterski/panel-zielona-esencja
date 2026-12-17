@@ -74,17 +74,17 @@ const GUIDES: Guide[] = [
         steps: [
           {
             t: "Dane sprzedaży",
-            d: "Pobierają się same codziennie po 7:45 z arkusza „Braki”. Ręcznie: Sprzedaż → „Pobierz z arkusza”.",
+            d: "Pobierają się same codziennie po 7:45 z arkusza „Braki”. Ręcznie: Sprzedaż i plan → Sprzedaż i zapasy → „Pobierz z arkusza”.",
             href: "/sprzedaz",
           },
           {
             t: "Co wysłać na FBA",
-            d: "Sprzedaż → „Do wysłania na FBA”. Lista produktów, którym na Amazonie kończy się zapas, z liczbą sztuk do wysłania.",
+            d: "Sprzedaż i plan → „Plan: co wysłać na Amazon”. Lista produktów, którym na Amazonie kończy się zapas, z liczbą sztuk do wysłania.",
             href: "/sprzedaz?decyzja=wyslac",
           },
           {
             t: "Co zamówić do magazynu",
-            d: "Sprzedaż → „Do zamówienia do magazynu”. Produkty FBM, których zaraz zabraknie.",
+            d: "Sprzedaż i plan → „Plan: co zamówić z produkcji”. Produkty, których zaraz zabraknie u nas w magazynie (FBM).",
             href: "/sprzedaz?decyzja=zamowic",
           },
           {
@@ -98,12 +98,12 @@ const GUIDES: Guide[] = [
         steps: [
           {
             t: "Nowe zamówienie",
-            d: "Zamówienia → „Nowe z braków” (panel podpowie produkty i ilości) albo „Nowe zamówienie”. Najpierw to szkic – produkcja go nie widzi.",
+            d: "Produkcja i zakupy → Zamówienia do produkcji → „Nowe z braków” (panel podpowie produkty i ilości) albo „Nowe zamówienie”. Najpierw to szkic – produkcja go nie widzi.",
             href: "/zamowienia",
           },
           {
             t: "Wyślij na produkcję",
-            d: "W zamówieniu ustaw terminy i kliknij „Wyślij na produkcję”. Etapy: U produkcji → W produkcji → Wyprodukowane → Przyjęte na magazyn (koniec zamówienia). Pakowanie i wyjazd są w Wysyłkach FBA.",
+            d: "W zamówieniu ustaw terminy i kliknij „Wyślij na produkcję”. Etapy: U produkcji → W produkcji → Wyprodukowane → Wysłane na magazyn (to zaznacza produkcja) → Przyjęte na magazynie (zaznacza Biuro, gdy towar dotrze). Pakowanie i wyjazd są w Wysyłkach na Amazon.",
           },
           {
             t: "Braki od produkcji",
@@ -116,7 +116,7 @@ const GUIDES: Guide[] = [
         steps: [
           {
             t: "Nowa wysyłka",
-            d: "Wysyłki FBA → wybierz dzień wyjazdu. Dodaj produkty: wpisz nazwę/EAN albo „Dodaj z zamówień (FBA)”.",
+            d: "Magazyn → Wysyłki na Amazon (FBA) → wybierz dzień wyjazdu. Dodaj produkty: wpisz nazwę/EAN albo „Dodaj z zamówień (FBA)”.",
             href: "/wysylki",
           },
           {
@@ -134,11 +134,30 @@ const GUIDES: Guide[] = [
         ],
       },
       {
+        title: "Terminy ważności",
+        steps: [
+          {
+            t: "Przyjęcie partii",
+            d: "Magazyn → Terminy ważności → „Przyjęcie”: zeskanuj EAN, wpisz datę ważności i ilość. Nazwa uzupełni się sama.",
+            href: "/terminy",
+          },
+          {
+            t: "Co się kończy",
+            d: "Lista pokazuje partie po terminie, do 7 dni i do 30 dni. Na Pulpicie widżet „Terminy ważności”.",
+          },
+          {
+            t: "Comiesięczna kontrola",
+            d: "Magazyn → Kontrole terminów: otwórz kontrolę na ten miesiąc, sprawdź półki, przy każdej partii „Sprawdź”. Partię, której już nie ma – „Zeszło”. Na końcu „Zakończ kontrolę”.",
+            href: "/terminy?tab=kontrole",
+          },
+        ],
+      },
+      {
         title: "Produkty i klienci",
         steps: [
           {
-            t: "Menedżer produktów",
-            d: "Magazyn → Menedżer produktów: karty produktów, EAN, kategorie, przypomnienia. Produkt usuniesz tylko, jeśli nie był w żadnym zamówieniu ani wysyłce.",
+            t: "Karty produktów",
+            d: "Sprzedaż i plan → Karty produktów (Menedżer produktów): EAN, kategorie, przypomnienia. Produkt usuniesz tylko, jeśli nie był w żadnym zamówieniu ani wysyłce.",
             href: "/produkty",
           },
           {
@@ -157,14 +176,14 @@ const GUIDES: Guide[] = [
   {
     id: "magazyn",
     label: "Magazyn",
-    intro: "Magazyn pakuje wysyłki na Amazon, robi MM i pilnuje terminów ważności.",
+    intro: "Magazyn przyjmuje towar do wysyłek na Amazon, pakuje je, robi MM i odprawia kuriera.",
     sections: [
       {
         title: "Pakowanie wysyłki",
         steps: [
           {
             t: "Otwórz wysyłkę",
-            d: "Magazyn → Wysyłki FBA → kliknij wysyłkę na dziś. Każdy wiersz to jeden produkt: ile kartonów i po ile sztuk. Produkty „PILNE” są na górze – pakuj je najpierw.",
+            d: "Magazyn → Wysyłki na Amazon (FBA) → kliknij wysyłkę na dziś. Każdy wiersz to jeden produkt: ile kartonów i po ile sztuk. Produkty „PILNE” są na górze – pakuj je najpierw.",
             href: "/wysylki",
           },
           {
@@ -193,25 +212,6 @@ const GUIDES: Guide[] = [
           },
         ],
       },
-      {
-        title: "Terminy ważności",
-        steps: [
-          {
-            t: "Przyjęcie partii",
-            d: "Magazyn → Terminy ważności → „Przyjęcie”: zeskanuj EAN, wpisz datę ważności i ilość. Nazwa uzupełni się sama.",
-            href: "/terminy",
-          },
-          {
-            t: "Co się kończy",
-            d: "Lista pokazuje partie po terminie, do 7 dni i do 30 dni. Na Pulpicie widżet „Terminy ważności”.",
-          },
-          {
-            t: "Comiesięczna kontrola",
-            d: "Magazyn → Kontrole terminów: otwórz kontrolę na ten miesiąc, sprawdź półki, przy każdej partii „Sprawdź”. Partię, której już nie ma – „Zeszło”. Na końcu „Zakończ kontrolę”.",
-            href: "/terminy?tab=kontrole",
-          },
-        ],
-      },
     ],
   },
   {
@@ -224,12 +224,16 @@ const GUIDES: Guide[] = [
         steps: [
           {
             t: "Lista zamówień",
-            d: "Produkcja → Zamówienia. Widzisz zamówienia wysłane przez biuro (szkiców nie). Na Pulpicie „Terminy produkcji”: po terminie, na dziś, na jutro.",
+            d: "Produkcja i zakupy → Zamówienia do produkcji. Widzisz zamówienia wysłane przez biuro (szkiców nie). Na Pulpicie „Terminy produkcji”: po terminie, na dziś, na jutro.",
             href: "/zamowienia",
           },
           {
             t: "Wpisz wykonanie",
             d: "Otwórz zamówienie → przy produkcie „Wpisz wykonanie”: ile sztuk zrobiono i kto. Pomyłkę poprawisz przez „Korekta”.",
+          },
+          {
+            t: "Wysłane na magazyn",
+            d: "Gdy gotowy towar jedzie do magazynu – ustaw etap „Wysłane na magazyn”. „Przyjęte na magazynie” zaznacza już Biuro.",
           },
           {
             t: "Wydruk",

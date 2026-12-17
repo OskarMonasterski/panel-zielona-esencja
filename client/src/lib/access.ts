@@ -4,7 +4,7 @@ import type { Role } from "@/hooks/useRole";
  * Co widzi który dział (menu, strony, widżety i zadania na Pulpicie).
  * - Biuro: wszystko.
  * - Zakupy: wszystko oprócz Obsługi klienta.
- * - Magazyn: tylko Magazyn (wysyłki, terminy ważności) – bez Menedżera produktów.
+ * - Magazyn: tylko Wysyłki na Amazon (FBA).
  * - Produkcja: tylko Produkcja (zamówienia) + Surowce, bo tam wpisuje stany kg.
  */
 export type Area =
@@ -12,13 +12,14 @@ export type Area =
   | "produkcja"
   | "surowce"
   | "magazyn"
+  | "terminy"
   | "produkty"
   | "klienci"
   | "wspolne";
 
 export const AREAS_BY_ROLE: Record<Role, Area[]> = {
-  biuro: ["sprzedaz", "produkcja", "surowce", "magazyn", "produkty", "klienci"],
-  zakupy: ["sprzedaz", "produkcja", "surowce", "magazyn", "produkty"],
+  biuro: ["sprzedaz", "produkcja", "surowce", "magazyn", "terminy", "produkty", "klienci"],
+  zakupy: ["sprzedaz", "produkcja", "surowce", "magazyn", "terminy", "produkty"],
   magazyn: ["magazyn"],
   produkcja: ["produkcja", "surowce"],
 };
@@ -27,8 +28,9 @@ export const AREA_LABEL: Record<Area, string> = {
   sprzedaz: "Sprzedaż",
   produkcja: "Produkcja",
   surowce: "Surowce i zakupy",
-  magazyn: "Magazyn",
-  produkty: "Menedżer produktów",
+  magazyn: "Wysyłki na Amazon",
+  terminy: "Terminy ważności",
+  produkty: "Karty produktów",
   klienci: "Obsługa klienta",
   wspolne: "Pulpit",
 };
@@ -45,7 +47,8 @@ export function areaOfHref(href: string): Area {
   if (path.startsWith("/sprzedaz")) return /(^|&)tab=surowce/.test(q) ? "surowce" : "sprzedaz";
   if (path.startsWith("/zamowienia")) return "produkcja";
   if (path.startsWith("/produkty")) return "produkty";
-  if (path.startsWith("/wysylki") || path.startsWith("/terminy")) return "magazyn";
+  if (path.startsWith("/terminy")) return "terminy";
+  if (path.startsWith("/wysylki")) return "magazyn";
   if (path.startsWith("/wiadomosci") || path.startsWith("/reklamacje")) return "klienci";
   return "wspolne";
 }

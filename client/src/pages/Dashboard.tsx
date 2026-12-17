@@ -741,9 +741,9 @@ const WIDGET_AREA: Partial<Record<WidgetId, Area>> = {
   rawShortage: "surowce",
   supply: "surowce",
   warehouse: "magazyn",
-  expiry: "magazyn",
-  expiryChecks: "magazyn",
-  expiryNotes: "magazyn",
+  expiry: "terminy",
+  expiryChecks: "terminy",
+  expiryNotes: "terminy",
   recent: "sprzedaz",
 };
 

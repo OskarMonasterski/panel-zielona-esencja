@@ -257,6 +257,7 @@ export const ORDER_STAGES = [
   "do_produkcji",
   "w_produkcji",
   "wyprodukowane",
+  "do_magazynu",
   "przyjete",
   "spakowane",
   "wyslane",
