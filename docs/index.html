@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Zielona Esencja – case study · Oskar Monasterski</title>
+<meta name="description" content="Panel operacyjny dla firmy e-commerce (Amazon FBA/FBM): sprzedaż, produkcja, magazyn i obsługa klienta w jednym miejscu. Projekt Oskara Monasterskiego, zbudowany z AI.">
+<style>
+@font-face{font-family:Fraunces;font-weight:600;font-display:swap;src:url(fonts/fraunces-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Fraunces;font-weight:600;font-display:swap;src:url(fonts/fraunces-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/inter-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--g:#123f2a;--g2:#1c5a3c;--lime:#8cc63f;--ink:#17201b;--mut:#5b6760;--bg:#f6f4ee;--card:#fff;--line:#e3e0d6}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:17px}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+a{color:var(--g2)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header.hero{background:radial-gradient(1200px 500px at 80% -10%,#2b7a50 0,transparent 60%),linear-gradient(160deg,#0e3322,#123f2a 55%,#0b2a1c);color:#eef5ef;padding:72px 0 0;overflow:hidden}
+.tag{display:inline-flex;gap:8px;align-items:center;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#cfe6d4;border:1px solid #ffffff2e;padding:6px 12px;border-radius:99px}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--lime);display:inline-block}
+.hero h1{font-size:clamp(38px,6vw,68px);margin:22px 0 18px;max-width:15ch}
+.hero p.lead{font-size:20px;max-width:58ch;color:#d6e7da;margin:0 0 26px}
+.meta{display:flex;flex-wrap:wrap;gap:10px 28px;font-size:15px;color:#b9d3bf;margin-bottom:44px}
+.meta b{color:#fff;font-weight:600}
+.shot{border-radius:14px 14px 0 0;overflow:hidden;box-shadow:0 -10px 60px #0006;border:1px solid #ffffff22;border-bottom:0;display:block}
+.shot img{display:block;width:100%}
+section{padding:88px 0}
+.eyebrow{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--g2);font-weight:600;margin-bottom:12px}
+h2{font-size:clamp(30px,4vw,44px);margin-bottom:20px;max-width:22ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+.problems{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.problems li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px 16px 50px;position:relative}
+.problems li:before{content:"";position:absolute;left:18px;top:21px;width:16px;height:16px;border-radius:4px;background:#e9b44c33;border:2px solid #d79a2b}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:36px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{font-size:21px;margin:10px 0 8px}
+.card p{margin:0;color:var(--mut);font-size:15.5px}
+.ic{width:38px;height:38px;border-radius:10px;background:#123f2a12;display:grid;place-items:center;color:var(--g2)}
+.flow{background:var(--g);color:#eaf3ec}
+.flow h2{color:#fff}.flow .eyebrow{color:var(--lime)}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:40px;counter-reset:s}
+.step{position:relative;padding:0 14px 0 0}
+.step:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--lime);color:#0d2c1d;font-weight:600;position:relative;z-index:1}
+.step:after{content:"";position:absolute;top:21px;left:42px;right:0;height:2px;background:#ffffff33}
+.step:last-child:after{display:none}
+.step h3{font-size:19px;margin:16px 0 6px;color:#fff}
+.step p{margin:0;font-size:15px;color:#bcd4c2}
+.step small{display:inline-block;margin-top:10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--lime)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:32px}
+.num{border-top:3px solid var(--g);padding-top:14px}
+.num b{font-family:Fraunces,Georgia,serif;font-size:46px;display:block;line-height:1;color:var(--g)}
+.num span{color:var(--mut);font-size:15px}
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-top:36px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;object-position:top left;cursor:zoom-in;border-bottom:1px solid var(--line)}
+figcaption{padding:14px 18px;font-size:15px;color:var(--mut)}
+figcaption b{color:var(--ink);display:block;font-size:16px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:28px}
+.role{border-radius:14px;padding:24px;border:1px solid var(--line);background:var(--card)}
+.role.me{background:var(--g);color:#e6f1e8;border-color:var(--g)}
+.role h3{font-size:22px;margin-bottom:12px}
+.role ul{margin:0;padding-left:20px}
+.role li{margin:6px 0}
+.quote{font-family:Fraunces,Georgia,serif;font-size:clamp(22px,2.6vw,30px);line-height:1.35;max-width:36ch;margin:0;color:var(--g)}
+.stack{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.stack span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-size:14.5px}
+footer{background:#0b2a1c;color:#a9c2b0;padding:40px 0;font-size:15px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+footer b{color:#fff}
+#lb{position:fixed;inset:0;background:#0b1a12e6;display:none;align-items:center;justify-content:center;padding:24px;z-index:9;cursor:zoom-out}
+#lb img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 20px 80px #000a}
+@media (max-width:900px){.two,.roles{grid-template-columns:1fr;gap:28px}.grid4,.nums{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr;gap:26px}.step:after{display:none}.gallery{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag"><i></i>Case study · w codziennym użyciu</span>
+    <h1>Panel operacyjny Zielona Esencja</h1>
+    <p class="lead">Jedno miejsce zamiast kilku arkuszy, maili i karteczek. Sprzedaż i zapasy, zamówienia do produkcji, pakowanie wysyłek na Amazon, terminy ważności i wiadomości od klientów. Każdy dział widzi swoją część.</p>
+    <div class="meta">
+      <span>Autor <b>Oskar Monasterski</b></span>
+      <span>Czas <b>ok. miesiąc</b> · listopad–grudzień 2026</span>
+      <span>Firma <b>e-commerce, Amazon FBA/FBM</b></span>
+      <span>Zbudowane z <b>AI (Claude)</b></span>
+    </div>
+    <a class="shot" href="zrzuty/01-pulpit.png"><img src="zrzuty/01-pulpit.png" alt="Pulpit panelu z zadaniami na dziś, sprzedażą i ryzykiem braków"></a>
+  </div>
+</header>
+
+<section>
+  <div class="wrap two">
+    <div>
+      <div class="eyebrow">Problem</div>
+      <h2>Firma rosła szybciej niż jej arkusze</h2>
+      <p>Firma sprzedaje kilkaset produktów na Amazonie w Niemczech i na polskich platformach. Codzienne decyzje: co dosłać do magazynów Amazona, co zamówić z produkcji, co spakować dziś, opierały się na ręcznym liczeniu i na tym, kto co pamiętał.</p>
+    </div>
+    <ul class="problems">
+      <li>Decyzje „co wysłać na Amazon” i „co zamówić z produkcji” liczone ręcznie w arkuszach. Łatwo o pomyłkę i brak towaru.</li>
+      <li>Zamówienia do produkcji, pakowanie i terminy ważności rozproszone między ludzi, maile i papier.</li>
+      <li>Każdy dział potrzebuje innych informacji, a widział wszystko albo nic.</li>
+      <li>Nowa osoba nie miała gdzie sprawdzić, jak coś zrobić.</li>
+    </ul>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow">Rozwiązanie</div>
+    <h2>Cztery działy, jeden panel, każdy widzi swoje</h2>
+    <div class="grid4">
+      <div class="card"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-6"/></svg></div><h3>Biuro</h3><p>Sprzedaż i zapasy liczone codziennie z danych Amazona: ile dosłać na FBA, ile zamówić do magazynu. Wiadomości od klientów z wielu platform.</p></div>
+      <div class="card"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20M4 20V8l6 4V8l6 4V4h4v16"/></svg></div><h3>Produkcja</h3><p>Zamówienia z etapami i terminami, wpisywanie wykonanych sztuk, zgłaszanie braków surowca jednym kliknięciem.</p></div>
+      <div class="card"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></div><h3>Magazyn</h3><p>Przyjęcie towaru z produkcji, plan wyjazdów, pakowanie z licznikiem czasu, etykiety FBA/DHL, partie z datą ważności.</p></div>
+      <div class="card"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg></div><h3>Zakupy</h3><p>Surowce powiązane z produktami: ile surowca potrzeba na sprzedaż, czego brakuje, co zgłosiła produkcja.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="flow">
+  <div class="wrap">
+    <div class="eyebrow">Jak to działa</div>
+    <h2>Droga produktu od liczby w arkuszu do kartonu u kuriera</h2>
+    <div class="steps">
+      <div class="step"><h3>Sprzedaż</h3><p>Panel pobiera dane i pokazuje, czego zaraz zabraknie na Amazonie i w magazynie.</p><small>Biuro</small></div>
+      <div class="step"><h3>Zamówienie</h3><p>Zamówienie do produkcji tworzy się z braków jednym kliknięciem.</p><small>Biuro → produkcja</small></div>
+      <div class="step"><h3>Produkcja</h3><p>Etapy, terminy, wykonane sztuki. Gotowe wysyła na magazyn.</p><small>Produkcja</small></div>
+      <div class="step"><h3>Przyjęcie</h3><p>Magazyn przyjmuje towar. Biuro widzi to od razu.</p><small>Magazyn</small></div>
+      <div class="step"><h3>Wysyłka FBA</h3><p>Pakowanie, etykiety, MM, wyjazd do Amazona.</p><small>Magazyn</small></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">W liczbach</div>
+    <h2>Mały zespół, poważne narzędzie</h2>
+    <div class="nums">
+      <div class="num"><b>4</b><span>działy z własnym menu, pulpitem i uprawnieniami</span></div>
+      <div class="num"><b>~53 tys.</b><span>linii kodu w 116 plikach</span></div>
+      <div class="num"><b>178</b><span>operacji API, 32 tabele bazy, 22 migracje</span></div>
+      <div class="num"><b>89</b><span>testów automatycznych, w tym zgodność obliczeń ze starym arkuszem</span></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow">Ekrany</div>
+    <h2>Jak to wygląda</h2>
+    <p style="color:var(--mut);margin:0">Kliknij zrzut, żeby go powiększyć.</p>
+    <div class="gallery">
+      <figure><img src="zrzuty/03-sprzedaz-i-zapasy.png" alt="Sprzedaż i zapasy"><figcaption><b>Sprzedaż i zapasy</b>Co wysłać na Amazon, a co zamówić do magazynu, policzone dla każdego produktu.</figcaption></figure>
+      <figure><img src="zrzuty/04-zamowienie-do-produkcji.png" alt="Zamówienie do produkcji"><figcaption><b>Zamówienie do produkcji</b>Etapy, terminy, wykonane sztuki, braki surowca i notatki w jednym miejscu.</figcaption></figure>
+      <figure><img src="zrzuty/05-wysylka-pakowanie.png" alt="Pakowanie wysyłki"><figcaption><b>Pakowanie wysyłki FBA</b>Pasek etapów, licznik kartonów, etykiety, MM i kto pakował.</figcaption></figure>
+      <figure><img src="zrzuty/06-wysylki-plan.png" alt="Plan wysyłek"><figcaption><b>Widok magazynu</b>Magazyn widzi tylko swoje: plan wyjazdów na tydzień i limit palet.</figcaption></figure>
+      <figure><img src="zrzuty/07-terminy-waznosci.png" alt="Terminy ważności"><figcaption><b>Terminy ważności</b>Skaner kodów, partie z datą i comiesięczne kontrole półek.</figcaption></figure>
+      <figure><img src="zrzuty/09-surowce.png" alt="Surowce i zakupy"><figcaption><b>Surowce i zakupy</b>Ile surowca potrzeba na sprzedaż i co zgłosiła produkcja.</figcaption></figure>
+      <figure><img src="zrzuty/02-przewodnik.png" alt="Przewodnik"><figcaption><b>Przewodnik przy pierwszym uruchomieniu</b>Każdy dział dostaje krótki, interaktywny przewodnik po swoich ekranach.</figcaption></figure>
+      <figure><img src="zrzuty/08-instrukcja.png" alt="Instrukcja"><figcaption><b>Instrukcja dla działu</b>Krok po kroku, z przyciskiem „Pokaż mi na ekranie”.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow">Jak powstał</div>
+    <h2>Ja decydowałem, AI pisało kod</h2>
+    <p style="max-width:66ch">Panel zbudowałem w około miesiąc, pracując z AI (Claude) jako programistą. Nie pisałem kodu ręcznie. Moja praca polegała na tym, żeby wiedzieć, co ma powstać, dla kogo i dlaczego, i sprawdzać, czy powstało dobrze.</p>
+    <div class="roles">
+      <div class="role me"><h3>Moja rola</h3><ul>
+        <li>zbieranie potrzeb od biura, produkcji, magazynu i zakupów</li>
+        <li>projektowanie procesu: kto co widzi, kto zmienia etap, co jest pilne</li>
+        <li>sprawdzanie każdej zmiany na zrzutach ekranu przed wdrożeniem</li>
+        <li>wdrożenia z kopią bazy i testowanie z zespołem</li>
+      </ul></div>
+      <div class="role"><h3>Rola AI</h3><ul>
+        <li>pisanie kodu, bazy danych i testów</li>
+        <li>propozycje rozwiązań i wyłapywanie luk w logice</li>
+        <li>zrzuty ekranu do akceptacji, kopie i paczki do uruchomienia</li>
+        <li>instrukcje i dokumentacja techniczna</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap two">
+    <div><div class="eyebrow">Co to dało firmie</div><p class="quote">Wszystkie działy patrzą na te same liczby, a decyzje o wysyłkach i produkcji przestały zależeć od pamięci jednej osoby.</p><p style="color:var(--mut);margin-top:14px">Panel pokazał też, gdzie proces miał luki, na przykład produkty, których dawny arkusz nie kazał zamawiać, choć brakowało ich na wysyłkę.</p></div>
+    <div>
+      <div class="eyebrow">Technologia</div>
+      <p style="margin:0">Aplikacja webowa działająca lokalnie na firmowym laptopie (jeden plik serwera i przenośny Node), przygotowana do przeniesienia na serwer.</p>
+      <div class="stack"><span>React 19</span><span>TypeScript</span><span>Vite</span><span>Tailwind</span><span>Express</span><span>tRPC</span><span>Drizzle ORM</span><span>SQLite</span><span>Vitest</span><span>Google Sheets API</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span><b>Oskar Monasterski</b> · Panel Zielona Esencja · 2026</span>
+    <span>Narzędzie wewnętrzne firmy Zielona Esencja</span>
+  </div>
+</footer>
+
+<div id="lb"><img alt=""></div>
+<script>
+const lb=document.getElementById('lb'),li=lb.querySelector('img');
+document.querySelectorAll('figure img,.shot').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();li.src=el.src||el.getAttribute('href');li.alt=el.alt||'';lb.style.display='flex'}));
+lb.addEventListener('click',()=>lb.style.display='none');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.style.display='none'});
+</script>
+</body>
+</html>

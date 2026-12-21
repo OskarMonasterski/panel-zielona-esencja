@@ -27,8 +27,8 @@ import { requireRole, roleFrom } from "./products";
 import { TRPCError } from "@trpc/server";
 import { ENV } from "./_core/env";
 
-/** Domyślny arkusz „Braki” (aktualizowany codziennie o 7:30). */
-export const DEFAULT_SALES_SHEET = "ID_ARKUSZA_GOOGLE";
+/** Domyślny arkusz „Braki” (aktualizowany codziennie o 7:30) – ID z ustawień serwera (.env). */
+export const DEFAULT_SALES_SHEET = process.env.SALES_SHEET_ID ?? "";
 const SYNC_AFTER = { hour: 7, minute: 45 };
 
 async function getSetting(key: string) {

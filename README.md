@@ -1,14 +1,77 @@
 # Panel Zielona Esencja
 
-Wewnętrzny panel operacyjny Zielonej Esencji. Autor: **Oskar Monasterski**.
+**Panel operacyjny dla firmy e-commerce sprzedającej na Amazonie (FBA i FBM), eBayu i polskich platformach.**
+Jedno miejsce zamiast kilku arkuszy, maili i karteczek: sprzedaż i zapasy, plan wysyłek na Amazon, zamówienia
+do produkcji, pakowanie, terminy ważności i wiadomości od klientów – każdy dział widzi swoją część.
+
+Autor: **Oskar Monasterski** · listopad–grudzień 2026 · zbudowane z pomocą AI (Claude) · w codziennym użyciu w firmie.
+
+Strona projektu (case study): [`docs/index.html`](docs/index.html) – po włączeniu GitHub Pages z folderu `docs` działa pod adresem `https://<twoj-login>.github.io/panel-zielona-esencja/`.
+
+![Pulpit](docs/zrzuty/01-pulpit.png)
+
+## Problem
+
+- Decyzje „co wysłać na Amazon” i „co zamówić z produkcji” liczone ręcznie w arkuszach – łatwo o pomyłkę i brak towaru.
+- Zamówienia do produkcji, pakowanie wysyłek i terminy ważności rozproszone między ludzi, maile i papier.
+- Każdy dział (biuro, magazyn, produkcja, zakupy) potrzebuje innych informacji, a widział wszystko albo nic.
+
+## Rozwiązanie
+
+| Obszar | Co robi panel |
+|---|---|
+| **Sprzedaż i zapasy** | Codziennie pobiera dane z Amazona (przez arkusz Google) i liczy, ile dosłać do magazynów Amazona i ile zamówić do własnego magazynu – w tym przypadki, których arkusz nie wyłapywał. |
+| **Zamówienia do produkcji** | Zamówienie „z braków” jednym kliknięciem, etapy (u produkcji → wysłane na magazyn → przyjęte), terminy, zgłaszanie braków surowca, notatki. |
+| **Wysyłki na Amazon** | Plan wyjazdów i limit palet, etykiety FBA/DHL (PDF), pakowanie z licznikiem czasu i statystykami, MM, „pilne”, kilka osób przy pakowaniu. |
+| **Magazyn** | Partie z datą ważności, comiesięczne kontrole półek, przyjęcie towaru z produkcji. |
+| **Obsługa klienta** | Wiadomości z wielu platform (DE/PL) w jednym miejscu, szablony odpowiedzi; dostęp tylko dla biura (RODO). |
+| **Dla ludzi** | Pulpit „Na dziś”, powiadomienia, interaktywny przewodnik przy pierwszym uruchomieniu, instrukcja dla każdego działu, tryb ciemny i style wyglądu. |
+
+<table><tr>
+<td><img src="docs/zrzuty/03-sprzedaz-i-zapasy.png" alt="Sprzedaż i zapasy"></td>
+<td><img src="docs/zrzuty/04-zamowienie-do-produkcji.png" alt="Zamówienie do produkcji"></td>
+</tr><tr>
+<td><img src="docs/zrzuty/05-wysylka-pakowanie.png" alt="Wysyłka – pakowanie"></td>
+<td><img src="docs/zrzuty/06-wysylki-plan.png" alt="Plan wysyłek (widok magazynu)"></td>
+</tr><tr>
+<td><img src="docs/zrzuty/07-terminy-waznosci.png" alt="Terminy ważności"></td>
+<td><img src="docs/zrzuty/09-surowce.png" alt="Surowce i zakupy"></td>
+</tr><tr>
+<td><img src="docs/zrzuty/02-przewodnik.png" alt="Przewodnik przy pierwszym uruchomieniu"></td>
+<td><img src="docs/zrzuty/08-instrukcja.png" alt="Instrukcja dla działu"></td>
+</tr></table>
+
+## W liczbach
+
+- **4 działy**, każdy z własnym menu, pulpitem i uprawnieniami; konta z logowaniem (hasła scrypt, blokada po błędnych próbach, sesje).
+- **~53 tys. linii** TypeScript/CSS w 116 plikach, **32 tabele** bazy, **22 migracje**, **178 operacji API**.
+- **89 testów automatycznych**, w tym testy zgodności obliczeń z arkuszem, na którym firma pracowała wcześniej.
+- Działa lokalnie na laptopie (jeden plik serwera + przenośny Node) i jest przygotowany do wdrożenia na serwer.
+
+## Jak powstał
+
+Panel zbudowałem w ok. miesiąc, pracując z AI (Claude) jako programistą. Moja rola:
+
+- **zbieranie wymagań** od działów i decyzje, co ma powstać, a co nie;
+- **projektowanie procesu** – np. jak ma przebiegać zamówienie od biura do produkcji i magazynu, kto co widzi i zatwierdza;
+- **sprawdzanie każdej zmiany** na zrzutach przed wdrożeniem i testowanie z zespołem;
+- **wdrożenia** z kopią bazy przed każdą zmianą i historią wersji.
+
+Kod pisało AI na podstawie tych decyzji – widać to w historii zmian (`Co-Authored-By: Claude`).
+Przy okazji powstały automatyzacje wokół panelu: codzienne pobieranie danych z Amazona do arkusza i poranny raport sprzedaży na Slacku.
+
+> **In English:** an internal operations panel for an Amazon FBA/FBM e-commerce business – sales & stock planning,
+> production orders, FBA shipment packing, expiry tracking and multi-marketplace customer messages, with role-based
+> views for four departments. Built in about a month with AI (Claude) as the coder; I owned requirements, process design,
+> review and rollout. React 19 · Express · tRPC · Drizzle · SQLite · 89 automated tests.
+
+---
+
+## Dokumentacja techniczna
 
 Na start: [`PRZECZYTAJ-NAJPIERW.md`](PRZECZYTAJ-NAJPIERW.md). Wdrożenie na serwer, przeprowadzka bazy, aktualizacje: [`docs/WDROZENIE.md`](docs/WDROZENIE.md).
 
-Moduły: Pulpit · Sprzedaż FBA/FBM (z arkusza Google „Braki”) · Surowce i zakupy · Zamówienia do produkcji ·
-Wysyłki FBA · Terminy ważności (partie, kontrole) · Menedżer produktów · Wiadomości (Amazon, eBay, Allegro…,
-rynki DE/PL) · Reklamacje (w budowie).
-
-## Technologia
+### Technologia
 
 | Część | Co |
 |---|---|
@@ -17,7 +80,7 @@ rynki DE/PL) · Reklamacje (w budowie).
 | Baza | SQLite przez Drizzle ORM (`@libsql/client`), migracje SQL w `drizzle-sqlite/` |
 | Testy | Vitest – logika bez bazy w plikach `*Logic.ts` + `*.test.ts` |
 
-## Struktura
+### Struktura
 
 ```
 client/src/
@@ -38,7 +101,7 @@ drizzle/schema.ts   opis tabel bazy
 drizzle-sqlite/     migracje SQL (generowane: `pnpm drizzle-kit generate --name opis`)
 ```
 
-## Uruchomienie
+### Uruchomienie
 
 ```bash
 pnpm install
@@ -52,7 +115,7 @@ pnpm start                # produkcja (czyta .env)
 Przy starcie panel sam wykonuje brakujące migracje bazy i (przy `PANEL_LOGIN=1`, gdy nie ma kont) tworzy
 konto administratora z `.env`.
 
-### Dwa tryby
+#### Dwa tryby
 
 * **Serwer (`PANEL_LOGIN=1`)** – logowanie loginem i hasłem. Dział (biuro, magazyn, produkcja, zakupy) jest
   przypisany do konta i sprawdzany na serwerze. Uprawnienia: pracownik / kierownik (podgląd wszystkich działów) /
@@ -60,14 +123,14 @@ konto administratora z `.env`.
 * **Laptop (bez `PANEL_LOGIN`)** – jedno wspólne konto, dział wybierany w przeglądarce. Wersja na laptopa to jeden
   plik: `pnpm build:laptop` → `build/server.mjs` + `dist/public`.
 
-## Dane
+### Dane
 
 * Baza: plik SQLite (`DATABASE_FILE`). Kopie: folder `kopie/` obok bazy (codziennie, 14 ostatnich) i ręcznie
   w Ustawienia → Kopie zapasowe.
 * Klucz konta serwisowego Google (Arkusze) jest zapisany w bazie, zaszyfrowany (`JWT_SECRET`).
 * Pliki dla przeglądarki (`/api/kopie`, `/api/pliki`) wymagają zalogowania; kopie bazy – administratora.
 
-## Zasady pracy
+### Zasady pracy
 
 1. Każda zmiana: zrzuty ekranu do zatwierdzenia → piaskownica → test → strona.
 2. Przed wgraniem: kopia bazy.

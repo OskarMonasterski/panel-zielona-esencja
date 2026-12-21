@@ -93,7 +93,7 @@ function normalizeTicket(input: z.infer<typeof ticketFields>) {
 /** Ochrona: reklamacje nie mogą zapisywać się do arkusza sprzedaży „Braki”. */
 const SALES_SHEET_GUARD =
   "W ustawieniach Arkusza Google wpisany jest arkusz sprzedaży „Braki”. Wskaż arkusz z reklamacjami – zgłoszenie zapisano tylko w panelu.";
-const isSalesSheet = (id: string) => id === DEFAULT_SALES_SHEET;
+const isSalesSheet = (id: string) => !!id && id === DEFAULT_SALES_SHEET;
 
 async function syncTicket(
   userId: number,
