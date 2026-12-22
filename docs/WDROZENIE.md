@@ -9,7 +9,8 @@ Szkic z 16.12.2026. Opis aplikacji i struktury kodu: `README.md`. Wzór ustawie�
   i bez kilku instancji na jednej bazie.
 * Migracje bazy wykonują się same przy pierwszym zapytaniu po starcie (`drizzle-sqlite/`).
 * Logowanie kontami włącza `PANEL_LOGIN=1`. Działy (biuro, magazyn, produkcja, zakupy) i uprawnienia
-  (pracownik / kierownik / administrator) są przypisane do kont i sprawdzane na serwerze.
+  (pracownik / kierownik / administrator) są przypisane do kont. Serwer sprawdza dane klientów, funkcje
+  administratora i uprawnienia do akcji; ukrywanie pozostałych sekcji działu jest na razie w interfejsie.
 * Strona startowa z linkami jest osobna. Panel potrzebuje tylko własnej (sub)domeny albo ścieżki za reverse proxy.
 
 ## Wymagania

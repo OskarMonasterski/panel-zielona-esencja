@@ -6,7 +6,7 @@ do produkcji, pakowanie, terminy ważności i wiadomości od klientów – każd
 
 Autor: **Oskar Monasterski** · listopad–grudzień 2026 · zbudowane z pomocą AI (Claude) · w codziennym użyciu w firmie.
 
-Strona projektu (case study): [`docs/index.html`](docs/index.html) – po włączeniu GitHub Pages z folderu `docs` działa pod adresem `https://<twoj-login>.github.io/panel-zielona-esencja/`.
+Strona projektu (case study): [`docs/index.html`](docs/index.html) – gotowa do opublikowania przez GitHub Pages (Settings → Pages → folder `docs`).
 
 ![Pulpit](docs/zrzuty/01-pulpit.png)
 
@@ -43,7 +43,9 @@ Strona projektu (case study): [`docs/index.html`](docs/index.html) – po włąc
 
 ## W liczbach
 
-- **4 działy**, każdy z własnym menu, pulpitem i uprawnieniami; konta z logowaniem (hasła scrypt, blokada po błędnych próbach, sesje).
+- **4 działy**, każdy z własnym menu i pulpitem; konta z logowaniem (hasła scrypt, blokada po błędnych próbach, sesje).
+  Serwer pilnuje sesji, danych klientów, funkcji administratora i uprawnień do konkretnych akcji (np. kto może zmienić etap zamówienia);
+  ukrywanie całych sekcji przed innymi działami jest dziś po stronie interfejsu – pełne egzekwowanie ról na serwerze jest w planach.
 - **~53 tys. linii** TypeScript/CSS w 116 plikach, **32 tabele** bazy, **22 migracje**, **178 operacji API**.
 - **89 testów automatycznych**, w tym testy zgodności obliczeń z arkuszem, na którym firma pracowała wcześniej.
 - Działa lokalnie na laptopie (jeden plik serwera + przenośny Node) i jest przygotowany do wdrożenia na serwer.
@@ -68,7 +70,10 @@ z bieżącego dnia, porównywalnych między kanałami.
 Pozostałe plany:
 
 - przeniesienie panelu na serwer z logowaniem dostępnym spoza biura;
-- podział na działy pilnowany w całości po stronie serwera (dziś serwer chroni dane klientów, pozostałe widoki ogranicza interfejs);
+- pełne egzekwowanie ról działów po stronie serwera (dziś serwer pilnuje sesji, danych klientów, funkcji administratora
+  i uprawnień do konkretnych akcji, a dostęp do pozostałych sekcji ogranicza interfejs);
+- osobny klucz do szyfrowania sekretów w bazie (dziś wyprowadzany z `JWT_SECRET`, tego samego co dla sesji)
+  i wymagany `JWT_SECRET` przy starcie serwera zamiast wartości zapasowej;
 - powiadomienia o brakach towaru i kończących się terminach ważności.
 
 ## Jak powstał
@@ -143,7 +148,8 @@ konto administratora z `.env`.
 #### Dwa tryby
 
 * **Serwer (`PANEL_LOGIN=1`)** – logowanie loginem i hasłem. Dział (biuro, magazyn, produkcja, zakupy) jest
-  przypisany do konta i sprawdzany na serwerze. Uprawnienia: pracownik / kierownik (podgląd wszystkich działów) /
+  przypisany do konta. Serwer sprawdza dostęp do danych klientów, funkcji administratora i uprawnienia
+  do konkretnych akcji; ograniczenia pozostałych sekcji działu pilnuje na razie interfejs (zob. „Co dalej”). Uprawnienia: pracownik / kierownik (podgląd wszystkich działów) /
   administrator (konta, kopie bazy). Konta zakłada administrator w Ustawienia → Konto → Konta i działy.
 * **Laptop (bez `PANEL_LOGIN`)** – jedno wspólne konto, dział wybierany w przeglądarce. Wersja na laptopa to jeden
   plik: `pnpm build:laptop` → `build/server.mjs` + `dist/public`.
@@ -152,7 +158,8 @@ konto administratora z `.env`.
 
 * Baza: plik SQLite (`DATABASE_FILE`). Kopie: folder `kopie/` obok bazy (codziennie, 14 ostatnich) i ręcznie
   w Ustawienia → Kopie zapasowe.
-* Klucz konta serwisowego Google (Arkusze) jest zapisany w bazie, zaszyfrowany (`JWT_SECRET`).
+* Klucz konta serwisowego Google (Arkusze) jest zapisany w bazie w postaci zaszyfrowanej (AES-256-GCM). Klucz szyfrujący
+  jest dziś wyprowadzany z `JWT_SECRET` – osobny klucz szyfrowania jest na liście planów.
 * Pliki dla przeglądarki (`/api/kopie`, `/api/pliki`) wymagają zalogowania; kopie bazy – administratora.
 
 ### Zasady pracy
