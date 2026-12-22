@@ -68,6 +68,16 @@ figcaption b{color:var(--ink);display:block;font-size:16px}
 .quote{font-family:Fraunces,Georgia,serif;font-size:clamp(22px,2.6vw,30px);line-height:1.35;max-width:36ch;margin:0;color:var(--g)}
 .stack{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .stack span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-size:14.5px}
+.next{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.apis{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:30px}
+.api{border:1px solid var(--line);border-radius:14px;padding:20px 22px;background:var(--bg)}
+.api b{display:block;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:20px;color:var(--g);margin-bottom:6px}
+.api p{margin:0;color:var(--mut);font-size:15.5px}
+.api.main{grid-column:1/-1;background:var(--g);border-color:var(--g)}
+.api.main b{color:#fff}.api.main p{color:#cfe2d4}
+.badge{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:#0d2c1d;background:var(--lime);border-radius:99px;padding:3px 10px;margin-bottom:10px}
+.more{margin:28px 0 0;padding-left:20px;color:var(--mut)}.more li{margin:6px 0}
+@media (max-width:900px){.apis{grid-template-columns:1fr}}
 footer{background:#0b2a1c;color:#a9c2b0;padding:40px 0;font-size:15px}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 footer b{color:#fff}
@@ -197,6 +207,24 @@ footer b{color:#fff}
       <p style="margin:0">Aplikacja webowa działająca lokalnie na firmowym laptopie (jeden plik serwera i przenośny Node), przygotowana do przeniesienia na serwer.</p>
       <div class="stack"><span>React 19</span><span>TypeScript</span><span>Vite</span><span>Tailwind</span><span>Express</span><span>tRPC</span><span>Drizzle ORM</span><span>SQLite</span><span>Vitest</span><span>Google Sheets API</span></div>
     </div>
+  </div>
+</section>
+
+<section class="next">
+  <div class="wrap">
+    <div class="eyebrow">Co dalej</div>
+    <h2>To nie jest wersja końcowa</h2>
+    <p style="max-width:68ch;margin:0">Dziś dane z platform sprzedażowych trafiają do panelu przez arkusze Google uzupełniane raportami. To działa, ale każdy ręczny krok to ryzyko błędu i opóźnienie. Następny etap to bezpośrednie połączenie z API platform: mniej pomyłek i dokładniejsze dane z różnych źródeł w jednym miejscu.</p>
+    <div class="apis">
+      <div class="api main"><span class="badge">Najważniejsze</span><b>Amazon Selling Partner API</b><p>Sprzedaż, stany FBA, dostawy w drodze i rezerwacje prosto z Amazona (Niemcy i Polska), aktualizowane kilka razy dziennie. Wysyłki FBA i etykiety bez ręcznego wgrywania plików.</p></div>
+      <div class="api"><b>Pozostałe platformy sprzedaży</b><p>Sprzedaż FBM i wiadomości od klientów ze wszystkich kanałów w jednej skrzynce, bez kopiowania.</p></div>
+      <div class="api"><b>Program magazynowy i kurier</b><p>Stany magazynu i dokumenty MM bez przepisywania, etykiety i numery przesyłek z poziomu wysyłki.</p></div>
+    </div>
+    <ul class="more">
+      <li>przeniesienie na serwer z logowaniem dostępnym spoza biura,</li>
+      <li>podział na działy pilnowany w całości po stronie serwera,</li>
+      <li>powiadomienia o brakach towaru i kończących się terminach ważności.</li>
+    </ul>
   </div>
 </section>
 

@@ -48,6 +48,29 @@ Strona projektu (case study): [`docs/index.html`](docs/index.html) – po włąc
 - **89 testów automatycznych**, w tym testy zgodności obliczeń z arkuszem, na którym firma pracowała wcześniej.
 - Działa lokalnie na laptopie (jeden plik serwera + przenośny Node) i jest przygotowany do wdrożenia na serwer.
 
+## Co dalej – plany rozwoju
+
+Panel jest w codziennym użyciu i to nie jest jego wersja końcowa. Dziś dane z platform sprzedażowych trafiają do panelu
+pośrednio – przez arkusze Google uzupełniane raportami. To działa, ale każdy ręczny krok to ryzyko błędu, a liczby
+mają opóźnienie. **Najważniejszy kolejny etap to bezpośrednie połączenie z API platform**, żeby wyeliminować błędy
+przy przenoszeniu danych i mieć dokładniejsze, świeższe dane z różnych źródeł w jednym miejscu.
+
+| Połączenie | Co da |
+|---|---|
+| **Amazon Selling Partner API** (Niemcy i Polska) | Sprzedaż, stany FBA, dostawy w drodze i rezerwacje prosto z Amazona, aktualizowane kilka razy dziennie. Tworzenie wysyłek FBA i etykiet bez ręcznego wgrywania plików. |
+| **API pozostałych platform sprzedaży** | Sprzedaż FBM i wiadomości od klientów ze wszystkich kanałów w jednej skrzynce, bez kopiowania. |
+| **Program magazynowy (ERP)** | Stany własnego magazynu i dokumenty MM bez przepisywania. |
+| **Kurier** | Etykiety i numery przesyłek generowane z poziomu wysyłki. |
+
+Efekt: mniej ręcznej pracy i pomyłek, dokładniejsze liczby, a decyzje o wysyłkach i zamówieniach oparte na danych
+z bieżącego dnia, porównywalnych między kanałami.
+
+Pozostałe plany:
+
+- przeniesienie panelu na serwer z logowaniem dostępnym spoza biura;
+- podział na działy pilnowany w całości po stronie serwera (dziś serwer chroni dane klientów, pozostałe widoki ogranicza interfejs);
+- powiadomienia o brakach towaru i kończących się terminach ważności.
+
 ## Jak powstał
 
 Panel zbudowałem w ok. miesiąc, pracując z AI (Claude) jako programistą. Moja rola:
@@ -64,6 +87,8 @@ Przy okazji powstały automatyzacje wokół panelu: codzienne pobieranie danych 
 > production orders, FBA shipment packing, expiry tracking and multi-marketplace customer messages, with role-based
 > views for four departments. Built in about a month with AI (Claude) as the coder; I owned requirements, process design,
 > review and rollout. React 19 · Express · tRPC · Drizzle · SQLite · 89 automated tests.
+> **Next:** direct marketplace API integrations (Amazon Selling Partner API and other sales channels) to replace
+> spreadsheet imports, cut manual errors and get more accurate, up-to-date data.
 
 ---
 
