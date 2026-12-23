@@ -78,6 +78,14 @@ figcaption b{color:var(--ink);display:block;font-size:16px}
 .badge{display:inline-block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:#0d2c1d;background:var(--lime);border-radius:99px;padding:3px 10px;margin-bottom:10px}
 .more{margin:28px 0 0;padding-left:20px;color:var(--mut)}.more li{margin:6px 0}
 @media (max-width:900px){.apis{grid-template-columns:1fr}}
+.story{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;position:relative}
+.st .n{font-family:Fraunces,Georgia,serif;font-size:34px;color:var(--g);line-height:1}
+.st h3{font-size:19px;margin:10px 0 6px}
+.st p{margin:0;color:var(--mut);font-size:15px}
+.st.now{background:var(--g);border-color:var(--g)}.st.now .n,.st.now h3{color:#fff}.st.now p{color:#cfe2d4}
+@media (max-width:900px){.story{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.story{grid-template-columns:1fr}}
 footer{background:#0b2a1c;color:#a9c2b0;padding:40px 0;font-size:15px}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 footer b{color:#fff}
@@ -116,6 +124,19 @@ footer b{color:#fff}
       <li>Każdy dział potrzebuje innych informacji, a widział wszystko albo nic.</li>
       <li>Nowa osoba nie miała gdzie sprawdzić, jak coś zrobić.</li>
     </ul>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="eyebrow">Jak to się zaczęło</div>
+    <h2>Od arkusza do panelu</h2>
+    <div class="story">
+      <div class="st"><div class="n">1</div><h3>Arkusz Google</h3><p>Liczył stany FBA i FBM, ile zamówić i czego może zabraknąć.</p></div>
+      <div class="st"><div class="n">2</div><h3>Arkusz + Claude</h3><p>Claude połączony z Amazonem codziennie uzupełniał dane i rozbijał zestawy na sztuki – 2 kg soli to u nas 2 × 1 kg.</p></div>
+      <div class="st"><div class="n">3</div><h3>Ściana</h3><p>Arkusz liczył dobrze, ale rozumiała go tylko osoba, która go zbudowała. Osobna strona do zamówień była okrojona i nieczytelna.</p></div>
+      <div class="st now"><div class="n">4</div><h3>Panel operacyjny</h3><p>Te same obliczenia, ale czytelne dla każdego działu: sprzedaż, produkcja, magazyn, terminy i wiadomości w jednym miejscu.</p></div>
+    </div>
   </div>
 </section>
 

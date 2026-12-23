@@ -16,6 +16,11 @@ Strona projektu (case study): [`docs/index.html`](docs/index.html) – gotowa do
 - Zamówienia do produkcji, pakowanie wysyłek i terminy ważności rozproszone między ludzi, maile i papier.
 - Każdy dział (biuro, magazyn, produkcja, zakupy) potrzebuje innych informacji, a widział wszystko albo nic.
 
+**Jak to się zaczęło:** od arkusza Google liczącego stany FBA i FBM. Claude połączony z Amazonem codziennie
+uzupełniał go danymi i rozbijał zestawy na pojedyncze sztuki (2 kg soli to u nas 2 × 1 kg – Amazon tego nie sumuje).
+Arkusz liczył dobrze, ale był czytelny tylko dla osoby, która go zbudowała. Panel liczy to samo i rozumie go każdy dział.
+Cała historia projektu: [`docs/HISTORIA.md`](docs/HISTORIA.md).
+
 ## Rozwiązanie
 
 | Obszar | Co robi panel |
@@ -78,7 +83,7 @@ Pozostałe plany:
 
 ## Jak powstał
 
-Panel zbudowałem w ok. miesiąc, pracując z AI (Claude) jako programistą. Moja rola:
+Panel zbudowałem w ok. miesiąc, pracując z AI (Claude) jako programistą (pełna historia: [`docs/HISTORIA.md`](docs/HISTORIA.md)). Moja rola:
 
 - **zbieranie wymagań** od działów i decyzje, co ma powstać, a co nie;
 - **projektowanie procesu** – np. jak ma przebiegać zamówienie od biura do produkcji i magazynu, kto co widzi i zatwierdza;
