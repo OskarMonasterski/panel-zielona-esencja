@@ -6,7 +6,7 @@ do produkcji, pakowanie, terminy ważności i wiadomości od klientów – każd
 
 Autor: **Oskar Monasterski** · listopad–grudzień 2026 · zbudowane z pomocą AI (Claude) · w codziennym użyciu w firmie.
 
-Strona projektu (case study): [`docs/index.html`](docs/index.html) – gotowa do opublikowania przez GitHub Pages (Settings → Pages → folder `docs`).
+Strona projektu (case study): **https://oskarmonasterski.github.io/panel-zielona-esencja/** (źródło: [`docs/index.html`](docs/index.html)).
 
 ![Pulpit](docs/zrzuty/01-pulpit.png)
 
